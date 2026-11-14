@@ -1,0 +1,42 @@
+[
+  {
+    "flag": "-ac",
+    "name": "Auto Calibration",
+    "purpose": "Automatically detect and filter common baseline responses",
+    "use_case": "Reduce false positives on applications returning wildcard responses",
+    "category": "auto_calibration",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -ac"
+  },
+  {
+    "flag": "-acc",
+    "name": "Custom Auto Calibration String",
+    "purpose": "Use custom calibration payloads during baseline detection",
+    "use_case": "Improve filtering accuracy against dynamic applications",
+    "category": "auto_calibration",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -ac -acc randomtest"
+  },
+  {
+    "flag": "-acs",
+    "name": "Auto Calibration Strategy",
+    "purpose": "Specify auto calibration strategy mode",
+    "use_case": "Control baseline detection behavior for noisy targets",
+    "category": "auto_calibration",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -ac -acs basic"
+  },
+  {
+    "flag": "-ach",
+    "name": "Per Host Auto Calibration",
+    "purpose": "Enable auto calibration separately for each host",
+    "use_case": "Handle multiple virtual hosts with different response patterns",
+    "category": "auto_calibration",
+    "example": "ffuf -w vhosts.txt -u http://target -H 'Host: FUZZ.target.com' -ac -ach"
+  },
+  {
+    "flag": "-ac",
+    "name": "WAF-Aware Baseline Detection",
+    "purpose": "Generate calibration requests before fuzzing begins",
+    "use_case": "Identify repeated WAF or CDN responses automatically",
+    "category": "auto_calibration",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -ac -fc 403"
+  }
+]

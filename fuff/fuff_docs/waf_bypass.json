@@ -1,0 +1,42 @@
+[
+  {
+    "flag": "-p",
+    "name": "Request Delay",
+    "purpose": "Add delay between requests",
+    "use_case": "Reduce detection by rate limiting systems",
+    "category": "waf_bypass",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -p 0.5"
+  },
+  {
+    "flag": "-rate",
+    "name": "Request Rate Limit",
+    "purpose": "Limit requests per second",
+    "use_case": "Avoid triggering WAF protections",
+    "category": "waf_bypass",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -rate 10"
+  },
+  {
+    "flag": "-ac",
+    "name": "Auto Calibration",
+    "purpose": "Automatically detect baseline responses",
+    "use_case": "Reduce false positives behind WAFs",
+    "category": "waf_bypass",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -ac"
+  },
+  {
+    "flag": "-H",
+    "name": "Header Manipulation",
+    "purpose": "Modify HTTP headers during fuzzing",
+    "use_case": "Bypass weak filtering mechanisms",
+    "category": "waf_bypass",
+    "example": "ffuf -H 'X-Forwarded-For: 127.0.0.1' -w dirs.txt -u http://target/FUZZ"
+  },
+  {
+    "flag": "-x",
+    "name": "Proxy Support",
+    "purpose": "Route requests through a proxy",
+    "use_case": "Use Burp Suite or rotating proxies",
+    "category": "waf_bypass",
+    "example": "ffuf -x http://127.0.0.1:8080 -w dirs.txt -u http://target/FUZZ"
+  }
+]

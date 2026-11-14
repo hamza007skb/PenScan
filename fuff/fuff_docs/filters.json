@@ -1,0 +1,42 @@
+[
+  {
+    "flag": "-fc",
+    "name": "Filter Status Code",
+    "purpose": "Hide responses with specified status codes",
+    "use_case": "Ignore 404 responses",
+    "category": "filters",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -fc 404"
+  },
+  {
+    "flag": "-fs",
+    "name": "Filter Response Size",
+    "purpose": "Hide responses by content length",
+    "use_case": "Remove default wildcard responses",
+    "category": "filters",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -fs 4242"
+  },
+  {
+    "flag": "-fw",
+    "name": "Filter Word Count",
+    "purpose": "Hide responses by word count",
+    "use_case": "Filter dynamic false positives",
+    "category": "filters",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -fw 120"
+  },
+  {
+    "flag": "-fl",
+    "name": "Filter Line Count",
+    "purpose": "Hide responses by line count",
+    "use_case": "Ignore repeated template pages",
+    "category": "filters",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -fl 35"
+  },
+  {
+    "flag": "-fr",
+    "name": "Filter Regex",
+    "purpose": "Filter responses matching regex patterns",
+    "use_case": "Remove known error messages",
+    "category": "filters",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -fr 'Not Found'"
+  }
+]

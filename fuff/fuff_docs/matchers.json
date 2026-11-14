@@ -1,0 +1,42 @@
+[
+  {
+    "flag": "-mc",
+    "name": "Match Status Code",
+    "purpose": "Match responses by HTTP status code",
+    "use_case": "Show only valid 200 responses",
+    "category": "matchers",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -mc 200"
+  },
+  {
+    "flag": "-ms",
+    "name": "Match Response Size",
+    "purpose": "Match responses by content length",
+    "use_case": "Identify unique response sizes",
+    "category": "matchers",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -ms 1200"
+  },
+  {
+    "flag": "-mw",
+    "name": "Match Word Count",
+    "purpose": "Match responses by word count",
+    "use_case": "Detect valid pages with static word counts",
+    "category": "matchers",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -mw 150"
+  },
+  {
+    "flag": "-ml",
+    "name": "Match Line Count",
+    "purpose": "Match responses by line count",
+    "use_case": "Detect pages with similar structure",
+    "category": "matchers",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -ml 20"
+  },
+  {
+    "flag": "-mr",
+    "name": "Match Regex",
+    "purpose": "Match responses using regular expressions",
+    "use_case": "Identify responses containing sensitive strings",
+    "category": "matchers",
+    "example": "ffuf -w payloads.txt -u http://target/FUZZ -mr 'admin'"
+  }
+]

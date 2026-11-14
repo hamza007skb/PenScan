@@ -1,0 +1,26 @@
+[
+ {
+  "flag": "-sL",
+  "name": "List Scan",
+  "purpose": "Lists targets without scanning",
+  "use_case": "Verify targets"
+ },
+ {
+  "flag": "-sn",
+  "name": "Ping Scan",
+  "purpose": "Checks which hosts are alive",
+  "use_case": "Host discovery phase"
+ },
+ {
+  "flag": "-Pn",
+  "name": "No Ping",
+  "purpose": "Skip host discovery",
+  "use_case": "Scan firewalled hosts"
+ },
+ {
+  "flag": "-PR",
+  "name": "ARP Scan",
+  "purpose": "Use ARP for local discovery",
+  "use_case": "Local network scanning"
+ }
+]

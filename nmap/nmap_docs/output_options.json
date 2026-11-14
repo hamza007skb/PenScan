@@ -1,0 +1,26 @@
+[
+ {
+  "flag": "-oX",
+  "name": "XML Output",
+  "purpose": "Save scan results in XML format",
+  "use_case": "Machine-readable parsing"
+ },
+ {
+  "flag": "-oN",
+  "name": "Normal Output",
+  "purpose": "Save output in readable text format",
+  "use_case": "Human review"
+ },
+ {
+  "flag": "-oG",
+  "name": "Grepable Output",
+  "purpose": "Save output in grep-friendly format",
+  "use_case": "Text processing"
+ },
+ {
+  "flag": "-oA",
+  "name": "All Output Formats",
+  "purpose": "Save output in multiple formats",
+  "use_case": "Multi-format logging"
+ }
+]

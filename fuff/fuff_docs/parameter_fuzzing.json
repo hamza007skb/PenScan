@@ -1,0 +1,42 @@
+[
+  {
+    "flag": "-u",
+    "name": "GET Parameter Fuzzing",
+    "purpose": "Fuzz GET parameter names or values",
+    "use_case": "Discover hidden GET parameters",
+    "category": "parameter_fuzzing",
+    "example": "ffuf -w params.txt -u http://target/page.php?FUZZ=test"
+  },
+  {
+    "flag": "-X POST",
+    "name": "POST Request Fuzzing",
+    "purpose": "Use POST method during fuzzing",
+    "use_case": "Fuzz login forms and APIs",
+    "category": "parameter_fuzzing",
+    "example": "ffuf -X POST -w passwords.txt -d 'username=admin&password=FUZZ' -u http://target/login.php"
+  },
+  {
+    "flag": "-d",
+    "name": "POST Data",
+    "purpose": "Specify POST request body",
+    "use_case": "Inject fuzz payloads into form data",
+    "category": "parameter_fuzzing",
+    "example": "ffuf -X POST -d 'id=FUZZ' -u http://target/api"
+  },
+  {
+    "flag": "-H",
+    "name": "Custom Header",
+    "purpose": "Add custom HTTP headers",
+    "use_case": "Fuzz authenticated endpoints",
+    "category": "parameter_fuzzing",
+    "example": "ffuf -H 'Authorization: Bearer TOKEN' -w ids.txt -u http://target/api/FUZZ"
+  },
+  {
+    "flag": "--input-cmd",
+    "name": "External Mutator",
+    "purpose": "Use external programs to generate fuzz payloads",
+    "use_case": "Generate mutated JSON payloads with Radamsa",
+    "category": "parameter_fuzzing",
+    "example": "ffuf --input-cmd 'radamsa --seed $FFUF_NUM example.json' -X POST -u http://target/FUZZ"
+  }
+]

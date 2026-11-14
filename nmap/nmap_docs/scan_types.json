@@ -1,0 +1,52 @@
+[
+ {
+  "flag": "-sS",
+  "name": "TCP SYN Scan",
+  "purpose": "Performs a stealth SYN scan to detect open ports without completing connections",
+  "use_case": "Default reconnaissance scan",
+  "privilege_required": true
+ },
+ {
+  "flag": "-sT",
+  "name": "TCP Connect Scan",
+  "purpose": "Completes full TCP connection to detect open ports",
+  "use_case": "Used when raw socket privileges are unavailable",
+  "privilege_required": false
+ },
+ {
+  "flag": "-sU",
+  "name": "UDP Scan",
+  "purpose": "Scans UDP ports to identify services like DNS or SNMP",
+  "use_case": "Discover UDP services"
+ },
+ {
+  "flag": "-sA",
+  "name": "ACK Scan",
+  "purpose": "Used to determine firewall rules",
+  "use_case": "Firewall detection"
+ },
+ {
+  "flag": "-sN",
+  "name": "NULL Scan",
+  "purpose": "Sends packets without flags",
+  "use_case": "Firewall evasion testing"
+ },
+ {
+  "flag": "-sF",
+  "name": "FIN Scan",
+  "purpose": "Uses FIN packets to bypass simple filters",
+  "use_case": "Stealth scanning"
+ },
+ {
+  "flag": "-sX",
+  "name": "XMAS Scan",
+  "purpose": "Sets multiple flags to evade detection",
+  "use_case": "Advanced stealth scan"
+ },
+ {
+  "flag": "-sI",
+  "name": "Idle Scan",
+  "purpose": "Uses zombie host for anonymous scanning",
+  "use_case": "Highly stealth reconnaissance"
+ }
+]

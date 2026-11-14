@@ -1,0 +1,27 @@
+# Secrets — never commit the real .env (contains live API keys)
+.env
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# Node / frontend
+frontend/node_modules/
+frontend/dist/
+
+# OS / editor junk
+.DS_Store
+.vscode/
+.idea/
+
+# Logs / scan output noise
+*.log
+*.xml
+/artifacts
+/docker/kali-home/.local/share/sqlmap
+/docker/kali-home/.cache/
+/docker/kali-home/.config/ffuf/history/

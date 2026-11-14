@@ -1,0 +1,38 @@
+[
+ {
+  "flag": "-T0",
+  "name": "Paranoid Timing",
+  "purpose": "Very slow scan to evade IDS",
+  "use_case": "Stealth scanning"
+ },
+ {
+  "flag": "-T1",
+  "name": "Sneaky Timing",
+  "purpose": "Slow scan to avoid detection",
+  "use_case": "Low-noise scanning"
+ },
+ {
+  "flag": "-T2",
+  "name": "Polite Timing",
+  "purpose": "Reduce network load",
+  "use_case": "Respectful scanning"
+ },
+ {
+  "flag": "-T3",
+  "name": "Normal Timing",
+  "purpose": "Default timing",
+  "use_case": "Balanced scanning"
+ },
+ {
+  "flag": "-T4",
+  "name": "Aggressive Timing",
+  "purpose": "Faster scanning",
+  "use_case": "Fast reconnaissance"
+ },
+ {
+  "flag": "-T5",
+  "name": "Insane Timing",
+  "purpose": "Very fast scan",
+  "use_case": "High-speed environments"
+ }
+]

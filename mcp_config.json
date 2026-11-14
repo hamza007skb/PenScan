@@ -1,0 +1,16 @@
+{
+  "servers": {
+    "_example_stdio_server": {
+      "enabled": false,
+      "transport": "stdio",
+      "command": "python3",
+      "args": ["/absolute/path/to/some_mcp_server.py"],
+      "env": {}
+    },
+    "_example_http_server": {
+      "enabled": false,
+      "transport": "streamable_http",
+      "url": "http://localhost:9000/mcp"
+    }
+  }
+}

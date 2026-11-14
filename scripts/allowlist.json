@@ -1,0 +1,14 @@
+{
+  "_comment": "Flags the agent may pick for itself (via nmap_scan/sqli_scan/sqli_exploit's own parameters, or run_security_tool). This bounds WHAT nmap/sqlmap are allowed to do, not whether the agent can tune HOW they scan — deliberately excludes command-execution-escalation flags (nmap --script, sqlmap --os-shell/--os-cmd/--os-pwn/--file-read/--file-write/--sql-shell) since those go beyond 'find and confirm/dump a vulnerability' into arbitrary code execution on the target.",
+  "nmap": {
+    "allowed_flags": ["-sS","-sT","-sV","-sU","-sC","-sN","-p","-p-","-F","-A","-O",
+      "-Pn","-n","-T2","-T3","-T4","-T5","--top-ports","-oX","--name"],
+    "max_args": 16
+  },
+  "sqlmap": {
+    "allowed_flags": ["-u","--data","--batch","--level","--risk","--cookie",
+      "--random-agent","--output-dir","--technique","--threads","--dbms",
+      "--time-sec","--dump-all","--exclude-sysdbs","--tamper"],
+    "max_args": 16
+  }
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "flag": "-u",
+    "name": "Target URL",
+    "purpose": "Specify target URL for directory fuzzing",
+    "use_case": "Discover hidden directories and files",
+    "category": "directory_discovery",
+    "example": "ffuf -w wordlist.txt -u http://target/FUZZ"
+  },
+  {
+    "flag": "-w",
+    "name": "Wordlist",
+    "purpose": "Specify wordlist for fuzzing payloads",
+    "use_case": "Use directory names from a wordlist",
+    "category": "directory_discovery",
+    "example": "ffuf -w common.txt -u http://target/FUZZ"
+  },
+  {
+    "flag": "-e",
+    "name": "Extensions",
+    "purpose": "Append file extensions during fuzzing",
+    "use_case": "Discover PHP, TXT, and backup files",
+    "category": "directory_discovery",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -e .php,.txt,.bak"
+  },
+  {
+    "flag": "-maxtime",
+    "name": "Maximum Execution Time",
+    "purpose": "Stop fuzzing after a specific duration",
+    "use_case": "Limit long-running scans",
+    "category": "directory_discovery",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -maxtime 60"
+  },
+  {
+    "flag": "-c",
+    "name": "Colored Output",
+    "purpose": "Enable colored terminal output",
+    "use_case": "Improve readability of fuzzing results",
+    "category": "directory_discovery",
+    "example": "ffuf -c -w dirs.txt -u http://target/FUZZ"
+  }
+]

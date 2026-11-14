@@ -1,0 +1,72 @@
+[
+  {
+    "tool": "sqlmap",
+    "category": "basic_detection",
+    "description": "Detect SQL injection vulnerabilities in GET parameters",
+    "command": "sqlmap -u \"http://target.com/page.php?id=1\"",
+    "intent": [
+      "detect sql injection",
+      "basic vulnerability scan",
+      "identify injectable parameters"
+    ],
+    "dbms": [
+      "MySQL",
+      "PostgreSQL",
+      "MSSQL",
+      "Oracle"
+    ],
+    "risk_level": "low"
+  },
+  {
+    "tool": "sqlmap",
+    "category": "basic_detection",
+    "description": "Test POST request parameters for SQL injection",
+    "command": "sqlmap -u \"http://target.com/login\" --data=\"username=admin&password=test\"",
+    "intent": [
+      "test post parameters",
+      "authentication form testing",
+      "login injection testing"
+    ],
+    "dbms": [
+      "MySQL",
+      "PostgreSQL"
+    ],
+    "risk_level": "medium"
+  },
+  {
+    "tool": "sqlmap",
+    "category": "basic_detection",
+    "description": "Load HTTP request from Burp Suite file for SQL injection testing",
+    "command": "sqlmap -r request.txt",
+    "intent": [
+      "burp request testing",
+      "raw request injection",
+      "advanced request testing"
+    ],
+    "risk_level": "medium"
+  },
+  {
+    "tool": "sqlmap",
+    "category": "basic_detection",
+    "description": "Specify injectable parameter manually",
+    "command": "sqlmap -u \"http://target.com/item.php?id=1&cat=2\" -p id",
+    "intent": [
+      "test specific parameter",
+      "manual parameter targeting",
+      "focused injection testing"
+    ],
+    "risk_level": "low"
+  },
+  {
+    "tool": "sqlmap",
+    "category": "basic_detection",
+    "description": "Increase testing depth and risk level",
+    "command": "sqlmap -u \"http://target.com/page.php?id=1\" --level=5 --risk=3",
+    "intent": [
+      "deep testing",
+      "aggressive scanning",
+      "advanced vulnerability assessment"
+    ],
+    "risk_level": "high"
+  }
+]

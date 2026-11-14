@@ -1,0 +1,26 @@
+[
+ {
+  "flag": "-sV",
+  "name": "Service Version Detection",
+  "purpose": "Detect service version numbers",
+  "use_case": "Identify software versions"
+ },
+ {
+  "flag": "--version-intensity",
+  "name": "Version Intensity",
+  "purpose": "Control depth of service detection",
+  "use_case": "Balance speed vs accuracy"
+ },
+ {
+  "flag": "--version-light",
+  "name": "Light Version Scan",
+  "purpose": "Faster version detection",
+  "use_case": "Quick identification"
+ },
+ {
+  "flag": "--version-all",
+  "name": "Full Version Scan",
+  "purpose": "Maximum detection depth",
+  "use_case": "Detailed analysis"
+ }
+]

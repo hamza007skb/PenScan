@@ -1,0 +1,42 @@
+[
+  {
+    "flag": "-mc all",
+    "name": "Match All Responses",
+    "purpose": "Match every HTTP response",
+    "use_case": "Analyze all server responses before filtering",
+    "category": "response_analysis",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -mc all"
+  },
+  {
+    "flag": "-fs",
+    "name": "Analyze Response Size",
+    "purpose": "Identify anomalies using response size",
+    "use_case": "Detect hidden endpoints with unique sizes",
+    "category": "response_analysis",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -fs 4242"
+  },
+  {
+    "flag": "-fw",
+    "name": "Analyze Word Count",
+    "purpose": "Compare responses using word count",
+    "use_case": "Reduce false positives in dynamic applications",
+    "category": "response_analysis",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -fw 100"
+  },
+  {
+    "flag": "-mr",
+    "name": "Regex Analysis",
+    "purpose": "Search responses using regex patterns",
+    "use_case": "Detect sensitive keywords in responses",
+    "category": "response_analysis",
+    "example": "ffuf -w payloads.txt -u http://target/FUZZ -mr 'token|admin|root'"
+  },
+  {
+    "flag": "-replay-proxy",
+    "name": "Replay Proxy",
+    "purpose": "Forward matched requests to a proxy",
+    "use_case": "Analyze valid findings in Burp Suite",
+    "category": "response_analysis",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -mc 200 -replay-proxy http://127.0.0.1:8080"
+  }
+]

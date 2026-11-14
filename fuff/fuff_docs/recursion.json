@@ -1,0 +1,42 @@
+[
+  {
+    "flag": "-recursion",
+    "name": "Recursive Scanning",
+    "purpose": "Enable recursive fuzzing into discovered directories",
+    "use_case": "Automatically scan discovered subdirectories",
+    "category": "recursion",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -recursion"
+  },
+  {
+    "flag": "-recursion-depth",
+    "name": "Recursion Depth",
+    "purpose": "Set maximum recursion depth",
+    "use_case": "Limit recursive scanning levels",
+    "category": "recursion",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -recursion -recursion-depth 2"
+  },
+  {
+    "flag": "-maxtime-job",
+    "name": "Per Job Time Limit",
+    "purpose": "Limit execution time for recursive jobs",
+    "use_case": "Prevent recursive scans from hanging",
+    "category": "recursion",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -recursion -maxtime-job 30"
+  },
+  {
+    "flag": "-r",
+    "name": "Follow Redirects",
+    "purpose": "Follow HTTP redirects during fuzzing",
+    "use_case": "Handle redirected recursive paths",
+    "category": "recursion",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -r -recursion"
+  },
+  {
+    "flag": "-e",
+    "name": "Recursive Extension Discovery",
+    "purpose": "Search for file extensions recursively",
+    "use_case": "Find backup and source files in nested directories",
+    "category": "recursion",
+    "example": "ffuf -w dirs.txt -u http://target/FUZZ -e .php,.bak -recursion"
+  }
+]

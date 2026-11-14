@@ -1,0 +1,26 @@
+[
+ {
+  "flag": "-p",
+  "name": "Port Specification",
+  "purpose": "Scan specific ports",
+  "use_case": "Target selected services"
+ },
+ {
+  "flag": "-p-",
+  "name": "All Ports Scan",
+  "purpose": "Scan all 65535 ports",
+  "use_case": "Full reconnaissance scan"
+ },
+ {
+  "flag": "--top-ports",
+  "name": "Top Ports Scan",
+  "purpose": "Scan most common ports",
+  "use_case": "Fast reconnaissance"
+ },
+ {
+  "flag": "-F",
+  "name": "Fast Scan",
+  "purpose": "Scan fewer common ports",
+  "use_case": "Quick scanning"
+ }
+]

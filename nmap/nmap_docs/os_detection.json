@@ -1,0 +1,20 @@
+[
+ {
+  "flag": "-O",
+  "name": "OS Detection",
+  "purpose": "Identify operating system",
+  "use_case": "Target profiling"
+ },
+ {
+  "flag": "--osscan-limit",
+  "name": "Limit OS Detection",
+  "purpose": "Skip OS detection when conditions unsuitable",
+  "use_case": "Improve scan efficiency"
+ },
+ {
+  "flag": "--osscan-guess",
+  "name": "Guess OS",
+  "purpose": "Guess OS when detection uncertain",
+  "use_case": "Increase detection coverage"
+ }
+]

