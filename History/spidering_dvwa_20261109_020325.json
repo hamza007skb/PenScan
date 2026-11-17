@@ -1,1 +1,0 @@
-{"technique": "spidering", "target": "dvwa", "command": ["bash", "-c", "gospider -s http://dvwa:80 -o json -d 2 -t 10 -c 10 > /root/output/gospider_dvwa.json"], "result": "bash: line 1: gospider: command not found\n"}

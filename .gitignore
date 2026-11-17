@@ -1,6 +1,9 @@
 # Secrets — never commit the real .env (contains live API keys)
 .env
 !.env.example
+# Local operator accounts (bcrypt password hashes) — generated at runtime,
+# not something to ship in the repo.
+scripts/users.json
 
 # Python
 __pycache__/
@@ -22,6 +25,13 @@ frontend/dist/
 *.log
 *.xml
 /artifacts
-/docker/kali-home/.local/share/sqlmap
-/docker/kali-home/.cache/
-/docker/kali-home/.config/ffuf/history/
+
+# The Kali container's whole home-directory mount — tool caches, installed
+# binaries, BurpSuite/nuclei/go/npm state, and ad-hoc scan output. Entirely
+# runtime/regenerable, not source (several GB once the lab has been used).
+/docker/kali-home/
+
+# Raw Evaluator training datasets (hundreds of MB, one file alone over
+# GitHub's 100MB limit) — provenance and reproduction steps are documented
+# in evaluator_data/README.md instead of vendoring the data itself.
+/evaluator_data/

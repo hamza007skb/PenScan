@@ -1,0 +1,18 @@
+{
+  "technique": "nuclei",
+  "target": "juice-shop",
+  "command": [
+    "nuclei",
+    "-u",
+    "http://juice-shop:3000",
+    "-jsonl",
+    "-o",
+    "/root/output/nuclei_juice-shop.jsonl",
+    "-silent",
+    "-severity",
+    "medium,high",
+    "-tags",
+    "exposure,misconfig"
+  ],
+  "result": ""
+}

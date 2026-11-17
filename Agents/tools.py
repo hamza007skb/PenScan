@@ -27,6 +27,12 @@ TOOL_RECIPES: Dict[str, InstallRecipe] = {
     "go": InstallRecipe(apt_package="golang-go"),
     "nikto": InstallRecipe(apt_package="nikto"),
     "whatweb": InstallRecipe(apt_package="whatweb"),
+    # apt_package deliberately left unset on these two — install_tool()
+    # tries apt first only if apt_package is set, so leaving it None routes
+    # straight to `go install` (which bootstraps `go` itself via its own
+    # apt fallback) instead of a likely-stale/missing apt package.
+    "nuclei": InstallRecipe(go_module="github.com/projectdiscovery/nuclei/v3/cmd/nuclei"),
+    "dalfox": InstallRecipe(go_module="github.com/hahwul/dalfox/v2"),
 }
 
 # Per-tool execution timeout overrides (seconds). Anything not listed uses
@@ -35,6 +41,8 @@ TOOL_TIMEOUTS: Dict[str, int] = {
     "nmap": 600,
     "sqlmap": 600,
     "ffuf": 180,
+    "nuclei": 420,
+    "dalfox": 300,
 }
 
 

@@ -9,6 +9,9 @@ import os
 
 from dotenv import load_dotenv
 
+def _parse_csv(raw: str) -> list[str]:
+    return [p.strip() for p in raw.split(",") if p.strip()]
+
 # Loads FinalYearProject/.env if present (silently does nothing if it's
 # missing) *before* the os.getenv() calls below run, so a key dropped into
 # .env takes effect without exporting it into the shell manually.
@@ -21,10 +24,15 @@ class Settings:
     NEO4J_USER: str = os.getenv("NEO4J_USER", "neo4j")
     NEO4J_PASSWORD: str = os.getenv("NEO4J_PASSWORD", "testpassword")
 
-    # --- LLM provider: OpenAI only ---
-    # See llm.py's get_llm() for the factory that reads these.
+    # --- LLM provider ---
+    # FR05-07: support both a cloud-hosted API and a locally-deployed
+    # open-source model as the planning backend. See llm.py's get_llm()
+    # for the factory that switches on LLM_PROVIDER.
+    LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "openai")  # "openai" | "ollama"
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
     OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+    OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "llama3.1")
+    OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
     # --- Milvus (RAG retriever classes) ---
     MILVUS_HOST: str = os.getenv("MILVUS_HOST", "localhost")
@@ -41,6 +49,23 @@ class Settings:
     # target can't spin the agent indefinitely.
     MAX_LOOP_ITERATIONS: int = int(os.getenv("MAX_LOOP_ITERATIONS", "10"))
 
+    # How long a pending exploit approval (sqli_exploit / exploit_finding,
+    # via Agents/coded_tools.py:_request_approval) waits for the operator
+    # to click approve/deny before auto-denying — so a run never hangs
+    # forever waiting on a browser tab that's gone.
+    APPROVAL_TIMEOUT_SECONDS: int = int(os.getenv("APPROVAL_TIMEOUT_SECONDS", "600"))
+
+    # --- Parallel multi-agent run (agent.py:run_parallel_agents) ---
+    # These are safety ceilings on an autonomous process, not a prescribed
+    # agent count — the planning step decides how many assignments to run
+    # (up to MAX_PARALLEL_AGENTS) and whether another round is warranted
+    # (up to MAX_PLANNING_ROUNDS); it can legitimately decide to use fewer.
+    MAX_PARALLEL_AGENTS: int = int(os.getenv("MAX_PARALLEL_AGENTS", "4"))
+    MAX_PLANNING_ROUNDS: int = int(os.getenv("MAX_PLANNING_ROUNDS", "2"))
+    # Smaller than MAX_LOOP_ITERATIONS since each assignment agent is
+    # narrower-scoped than the single do-everything agent.
+    MAX_LOOP_ITERATIONS_PARALLEL: int = int(os.getenv("MAX_LOOP_ITERATIONS_PARALLEL", "8"))
+
     # --- Tool execution / install timeouts (seconds) ---
     TOOL_TIMEOUT_DEFAULT: int = int(os.getenv("TOOL_TIMEOUT_DEFAULT", "300"))
     TOOL_TIMEOUT_INSTALL: int = int(os.getenv("TOOL_TIMEOUT_INSTALL", "300"))
@@ -56,6 +81,31 @@ class Settings:
     # (e.g. "unknown", "ppp") — used to decide whether planning/execution
     # has anything in its toolkit to point at this target.
     WEB_PORT_HINTS = (80, 443, 3000, 8000, 8080, 8081, 8443)
+
+    # --- Engagement scope (scope.py) ---
+    # FR02/FR03-07/FR04-06/FR06-01: the "engagement allowlist" a proposed
+    # action's target is checked against — a different concern from
+    # ALLOWLIST_PATH above (which bounds tool FLAGS, not targets). Defaults
+    # cover this lab's own docker-compose services; override via env for a
+    # different testbed. CIDR covers the Docker-assigned bridge network
+    # range so a raw container IP (seen in practice, not just hostnames)
+    # still resolves as in-scope.
+    ALLOWED_TARGET_HOSTS: set[str] = {h.lower() for h in _parse_csv(os.getenv(
+        "ALLOWED_TARGET_HOSTS", "dvwa,juice-shop,vulnerable-host,localhost,127.0.0.1"
+    ))}
+    ALLOWED_TARGET_CIDRS: list[str] = _parse_csv(os.getenv("ALLOWED_TARGET_CIDRS", "172.16.0.0/12"))
+
+    # --- Auth (auth.py / sessions.py) ---
+    # FR01 / NFR02-04. The default account is seeded once, on first run,
+    # only if no users exist yet (auth.py:ensure_default_user) — change
+    # this via env or create a real account before exposing this beyond
+    # localhost.
+    DEFAULT_ADMIN_USERNAME: str = os.getenv("DEFAULT_ADMIN_USERNAME", "admin")
+    DEFAULT_ADMIN_PASSWORD: str = os.getenv("DEFAULT_ADMIN_PASSWORD", "changeme123")
+    SESSION_IDLE_TIMEOUT_SECONDS: int = int(os.getenv("SESSION_IDLE_TIMEOUT_SECONDS", str(30 * 60)))
+
+    # --- Engagements (engagements.py) ---
+    ENGAGEMENTS_PATH: str = os.getenv("ENGAGEMENTS_PATH", "scripts/engagements.json")
 
 
 settings = Settings()

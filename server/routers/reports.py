@@ -1,6 +1,6 @@
 """
 Lists and reads the pentest reports Agents/report.py writes to
-History/reports/report_<target>_<timestamp>.{md,json} — the new report
+History/reports/report_<target>_<timestamp>.{md,json,pdf} — the report
 node that runs as the graph's last step on every exit path. Read-only,
 same path-sanitization pattern as server/routers/history.py.
 """
@@ -9,7 +9,7 @@ import os
 import re
 
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 
 from server.config import settings
 
@@ -61,3 +61,27 @@ async def get_report(filename: str):
     import json
     with open(requested_path, "r") as f:
         return json.load(f)
+
+
+@router.get("/{filename}/pdf")
+async def get_report_pdf(filename: str):
+    """`filename` is the report's .md name (as listed by GET /api/reports) —
+    returns that same report rendered as a PDF. `inline` (not `attachment`)
+    so a browser tab opens/renders it directly; the frontend's own
+    "Download PDF" link still gets a real file via the `download`
+    attribute on an anchor pointing at this same URL."""
+    report_dir = os.path.abspath(_report_dir())
+    if not filename.endswith(".md"):
+        raise HTTPException(status_code=400, detail="filename must be the report's .md name")
+    pdf_name = filename[: -len(".md")] + ".pdf"
+    requested_path = os.path.abspath(os.path.join(report_dir, pdf_name))
+
+    if not requested_path.startswith(report_dir + os.sep):
+        raise HTTPException(status_code=400, detail="Invalid filename")
+    if not os.path.isfile(requested_path):
+        raise HTTPException(status_code=404, detail="PDF not found for this report")
+
+    return FileResponse(
+        requested_path, media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{pdf_name}"'},
+    )

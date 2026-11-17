@@ -1,0 +1,9 @@
+{
+  "technique": "security_tool",
+  "target": "unknown",
+  "command": [
+    "wget",
+    "http://dvwa/robots.txt"
+  ],
+  "result": "Kill-switch is active \u2014 refusing to start a new command."
+}

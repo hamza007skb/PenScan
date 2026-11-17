@@ -10,5 +10,9 @@
       "--random-agent","--output-dir","--technique","--threads","--dbms",
       "--time-sec","--dump-all","--exclude-sysdbs","--tamper"],
     "max_args": 16
+  },
+  "hydra": {
+    "allowed_flags": ["-l","-L","-p","-P","-s","-t","-f","-vV"],
+    "max_args": 12
   }
 }

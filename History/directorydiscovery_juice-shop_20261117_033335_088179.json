@@ -1,0 +1,18 @@
+{
+  "technique": "directorydiscovery",
+  "target": "juice-shop",
+  "command": [
+    "ffuf",
+    "-u",
+    "http://juice-shop:3000/FUZZ",
+    "-w",
+    "/usr/share/wordlists/dirb/common.txt",
+    "-o",
+    "/root/output/ffuf_juice-shop.json",
+    "-of",
+    "json",
+    "-e",
+    ".git,.env"
+  ],
+  "result": "docker exec kali ffuf -u http://juice-shop:3000/FUZZ -w /usr/share/wordlists/dirb/common.txt -o /root/output/ffuf_juice-shop.json -of json -e .git,.env exited 1: Encountered error(s): 1 errors occurred.\n\t* stat /usr/share/wordlists/dirb/common.txt: no such file or directory\n\nEncountered error(s): 1 errors occurred.\n\t* stat /usr/share/wordlists/dirb/common.txt: no such file or directory"
+}

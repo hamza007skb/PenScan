@@ -1,0 +1,10 @@
+{
+  "technique": "security_tool",
+  "target": "unknown",
+  "command": [
+    "nikto",
+    "-h",
+    "http://dvwa/login.php"
+  ],
+  "result": "Kill-switch is active \u2014 refusing to start a new command."
+}

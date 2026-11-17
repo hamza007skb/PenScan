@@ -3,6 +3,44 @@
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:8000'
 
+// --- auth token (FR01-06: every protected route needs this) ---
+
+const TOKEN_KEY = 'penscan_token'
+
+export function getToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function setToken(token: string): void {
+  try {
+    localStorage.setItem(TOKEN_KEY, token)
+  } catch {
+    /* private-window/storage-blocked — session just won't persist across reloads */
+  }
+}
+
+export function clearToken(): void {
+  try {
+    localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    /* ignore */
+  }
+}
+
+// App.tsx listens for this to drop back to the login screen the moment
+// any request comes back 401 — e.g. the NFR02-04 idle timeout firing
+// server-side while the tab was just sitting open.
+const UNAUTHORIZED_EVENT = 'penscan:unauthorized'
+
+export function onUnauthorized(handler: () => void): () => void {
+  window.addEventListener(UNAUTHORIZED_EVENT, handler)
+  return () => window.removeEventListener(UNAUTHORIZED_EVENT, handler)
+}
+
 export class ApiError extends Error {
   status: number
   constructor(status: number, message: string) {
@@ -12,10 +50,18 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getToken()
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     ...init,
   })
+  if (res.status === 401) {
+    clearToken()
+    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
+  }
   if (!res.ok) {
     let detail = res.statusText
     try {
@@ -27,6 +73,29 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(res.status, detail)
   }
   return res.json() as Promise<T>
+}
+
+// --- auth endpoints ---
+
+export async function login(username: string, password: string): Promise<{ token: string; username: string }> {
+  const res = await request<{ token: string; username: string }>('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  })
+  setToken(res.token)
+  return res
+}
+
+export async function logout(): Promise<void> {
+  try {
+    await request('/api/auth/logout', { method: 'POST' })
+  } finally {
+    clearToken()
+  }
+}
+
+export function checkSession() {
+  return request<{ username: string }>('/api/auth/me')
 }
 
 // --- graph (the dynamic tool-calling agent run) ---
@@ -53,11 +122,24 @@ export function runGraph(target: string) {
   })
 }
 
+export interface ApprovalRequest {
+  req_id: string
+  category: string
+  vuln_type: string
+  target_endpoint: string
+  parameter?: string | null
+  // FR06-08: what's actually being proposed (e.g. {"code": "..."} or
+  // {"extra_flags": [...]}) — shown so the operator can see-and-edit it,
+  // not just approve/deny a description with no content to inspect.
+  proposed?: Record<string, unknown> | null
+}
+
 export interface GraphStreamHandlers {
   onLog: (text: string) => void
   onResult: (payload: RunGraphResult) => void
   onError: (message: string) => void
   onDone: () => void
+  onApprovalRequest?: (req: ApprovalRequest) => void
 }
 
 /**
@@ -66,12 +148,15 @@ export interface GraphStreamHandlers {
  * Returns a cleanup function to close the connection early (e.g. on unmount).
  */
 export function streamGraphRun(target: string, handlers: GraphStreamHandlers): () => void {
-  const url = `${API_BASE}/api/graph/run/stream?target=${encodeURIComponent(target)}`
+  // EventSource can't set an Authorization header, so the token rides as
+  // a query param here — server/deps.py's require_auth accepts either.
+  const token = getToken()
+  const url = `${API_BASE}/api/graph/run/stream?target=${encodeURIComponent(target)}${token ? `&token=${encodeURIComponent(token)}` : ''}`
   const source = new EventSource(url)
 
   source.onmessage = (event) => {
     try {
-      const data = JSON.parse(event.data) as { type: string; text?: string; payload?: unknown }
+      const data = JSON.parse(event.data) as { type: string; text?: string; payload?: unknown } & Partial<ApprovalRequest>
       switch (data.type) {
         case 'log':
           if (data.text !== undefined) handlers.onLog(data.text)
@@ -81,6 +166,9 @@ export function streamGraphRun(target: string, handlers: GraphStreamHandlers): (
           break
         case 'error':
           handlers.onError(String(data.payload))
+          break
+        case 'approval_request':
+          if (data.req_id) handlers.onApprovalRequest?.(data as unknown as ApprovalRequest)
           break
         case 'done':
           // Close explicitly on the server's own end-of-stream signal so the
@@ -103,6 +191,162 @@ export function streamGraphRun(target: string, handlers: GraphStreamHandlers): (
   }
 
   return () => source.close()
+}
+
+// --- graph (parallel, agent-planned run) ---
+
+export interface ParallelAssignment {
+  id: string
+  focus: string
+  covers: string[]
+}
+
+export interface ParallelAgentResult {
+  id: string
+  focus: string
+  covers: string[]
+  messages: AgentMessage[]
+  error?: string | null
+}
+
+export interface ParallelRound {
+  round: number
+  assignments: ParallelAssignment[]
+  results: ParallelAgentResult[]
+}
+
+export interface ChecklistItem {
+  id: string
+  name: string
+  description: string
+}
+
+export interface ParallelRunResult {
+  target?: string
+  recon_context?: string
+  rounds?: ParallelRound[]
+  coverage?: { covered: string[]; checklist: ChecklistItem[] } | null
+  report_path?: string | null
+  // FR02-06: set instead of running anything when no active engagement
+  // exists yet — distinct from the SSE "error" event, since this is a
+  // normal "result" payload the run never actually started producing.
+  error?: string | null
+}
+
+export interface ParallelStreamHandlers {
+  onLog: (source: string, text: string) => void
+  onPlan: (round: number, assignments: ParallelAssignment[]) => void
+  onResult: (payload: ParallelRunResult) => void
+  onError: (message: string) => void
+  onDone: () => void
+  onApprovalRequest?: (req: ApprovalRequest) => void
+}
+
+/**
+ * Streams GET /api/graph/run-parallel/stream via SSE. Unlike
+ * streamGraphRun, the set of sources (panels) is NOT known ahead of
+ * time — it's produced at runtime by the planning step, so callers
+ * should build their panel list from onPlan events rather than a fixed
+ * list.
+ */
+export function streamGraphRunParallel(target: string, handlers: ParallelStreamHandlers): () => void {
+  const token = getToken()
+  const url = `${API_BASE}/api/graph/run-parallel/stream?target=${encodeURIComponent(target)}${token ? `&token=${encodeURIComponent(token)}` : ''}`
+  const source = new EventSource(url)
+
+  source.onmessage = (event) => {
+    try {
+      const data = JSON.parse(event.data) as {
+        type: string; text?: string; source?: string; payload?: unknown
+        round?: number; assignments?: ParallelAssignment[]
+      } & Partial<ApprovalRequest>
+      switch (data.type) {
+        case 'log':
+          if (data.text !== undefined) handlers.onLog(data.source ?? 'system', data.text)
+          break
+        case 'plan':
+          if (data.round !== undefined && data.assignments) handlers.onPlan(data.round, data.assignments)
+          break
+        case 'result':
+          handlers.onResult(data.payload as ParallelRunResult)
+          break
+        case 'error':
+          handlers.onError(String(data.payload))
+          break
+        case 'approval_request':
+          if (data.req_id) handlers.onApprovalRequest?.(data as unknown as ApprovalRequest)
+          break
+        case 'done':
+          source.close()
+          handlers.onDone()
+          break
+      }
+    } catch {
+      // ignore a malformed event rather than tearing down the stream
+    }
+  }
+
+  source.onerror = () => {
+    source.close()
+    handlers.onError('Connection to the pipeline stream was lost.')
+    handlers.onDone()
+  }
+
+  return () => source.close()
+}
+
+// `modifiedParams` (FR06-08) lets the operator approve with an edited
+// parameter instead of only ever the agent's original proposal verbatim.
+export function approveExploit(reqId: string, approved: boolean, modifiedParams?: Record<string, unknown>) {
+  const qs = `req_id=${encodeURIComponent(reqId)}&approved=${approved}`
+  return request<{ ok: boolean }>(`/api/graph/approve?${qs}`, {
+    method: 'POST',
+    body: modifiedParams ? JSON.stringify(modifiedParams) : undefined,
+  })
+}
+
+// FR01-07 / FR06-09 / NFR06-01: immediately halts all active testing.
+export function activateKillSwitch() {
+  return request<{ ok: boolean; activated_at: string }>('/api/graph/kill', { method: 'POST' })
+}
+
+// FR01-04: the dashboard's "pending approvals" view.
+export function getPendingApprovals() {
+  return request<ApprovalRequest[]>('/api/graph/pending-approvals')
+}
+
+// --- overview ---
+
+export interface EvaluatorModelMetrics {
+  metrics: {
+    accuracy: number
+    precision: number
+    recall: number
+    f1: number
+    roc_auc: number
+    test_rows: number
+    train_rows: number
+  }
+  feature_importance: [string, number][]
+  dataset_sources?: string[]
+  dataset_rows_by_source?: Record<string, number>
+}
+
+export interface OverviewData {
+  kali_running: boolean
+  host_count: number
+  discovered_path_count: number
+  vulnerability_count: number
+  exploited_count: number
+  vulnerability_by_severity: Record<string, number>
+  latest_report: { filename: string; target: string; timestamp: string } | null
+  // FR07-07: real held-out test-set metrics from evaluator_train.py.
+  evaluator_metrics?: { payload?: EvaluatorModelMetrics; network?: EvaluatorModelMetrics }
+}
+
+export function getOverview(target?: string) {
+  const qs = target ? `?target=${encodeURIComponent(target)}` : ''
+  return request<OverviewData>(`/api/overview${qs}`)
 }
 
 // --- docker ---
@@ -131,9 +375,16 @@ export interface PathRecord {
 
 export interface VulnerabilityRecord {
   host: string
-  parameter: string
+  // SQLiVulnerability-specific fields (present when labels includes it)
+  parameter?: string | null
   type?: string | null
   dbms?: string | null
+  // Generalized Vulnerability fields (store_finding / nuclei_scan / dalfox_scan)
+  category?: string | null
+  vuln_type?: string | null
+  target_endpoint?: string | null
+  evidence?: string | null
+  severity?: string | null
   exploited?: boolean | null
 }
 
@@ -151,6 +402,29 @@ export function getVulnerabilities(target?: string) {
   return request<VulnerabilityRecord[]>(`/api/neo4j/vulnerabilities${qs}`)
 }
 
+export interface GraphNode {
+  id: string
+  label: string
+  type: string
+  properties: Record<string, unknown>
+}
+
+export interface GraphEdge {
+  source: string
+  target: string
+  type: string
+}
+
+export interface GraphData {
+  nodes: GraphNode[]
+  edges: GraphEdge[]
+}
+
+export function getGraph(target?: string) {
+  const qs = target ? `?target=${encodeURIComponent(target)}` : ''
+  return request<GraphData>(`/api/neo4j/graph${qs}`)
+}
+
 // --- history ---
 
 export interface HistoryEntry {
@@ -160,8 +434,44 @@ export interface HistoryEntry {
   timestamp: string | null
 }
 
-export function listHistory() {
-  return request<HistoryEntry[]>('/api/history')
+export interface HistoryFilters {
+  technique?: string
+  target?: string
+  dateFrom?: string // YYYYMMDD
+  dateTo?: string // YYYYMMDD
+  q?: string
+}
+
+function historyQueryString(filters?: HistoryFilters): string {
+  if (!filters) return ''
+  const params = new URLSearchParams()
+  if (filters.technique) params.set('technique', filters.technique)
+  if (filters.target) params.set('target', filters.target)
+  if (filters.dateFrom) params.set('date_from', filters.dateFrom)
+  if (filters.dateTo) params.set('date_to', filters.dateTo)
+  if (filters.q) params.set('q', filters.q)
+  const qs = params.toString()
+  return qs ? `?${qs}` : ''
+}
+
+// FR08-06: filter/search by date range, action type, and component.
+export function listHistory(filters?: HistoryFilters) {
+  return request<HistoryEntry[]>(`/api/history${historyQueryString(filters)}`)
+}
+
+// Appends the auth token as a query param to a URL that will be used in
+// an <a href>/<iframe src> rather than fetched via request() — neither
+// can set an Authorization header, so this is the same fallback the SSE
+// streams use, applied to plain links/downloads too.
+function withTokenParam(url: string): string {
+  const token = getToken()
+  if (!token) return url
+  return `${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`
+}
+
+// FR08-07: export matching entries as a downloadable zip.
+export function getHistoryExportUrl(filters?: HistoryFilters): string {
+  return withTokenParam(`${API_BASE}/api/history/export${historyQueryString(filters)}`)
 }
 
 export function getHistoryFile(filename: string) {
@@ -181,6 +491,60 @@ export function searchRag(tool: 'nmap' | 'sqli' | 'fuff', query: string, categor
     method: 'POST',
     body: JSON.stringify({ query, category }),
   })
+}
+
+// --- engagements (FR02) ---
+
+export interface Engagement {
+  id: string
+  name: string
+  description: string
+  target_environment: string
+  allowed_hosts: string[]
+  allowed_cidrs: string[]
+  enabled_modules: string[]
+  created_at: string
+  status: string
+}
+
+export interface ValidScope {
+  hosts: string[]
+  cidrs: string[]
+  modules: string[]
+}
+
+export function listEngagements() {
+  return request<Engagement[]>('/api/engagements')
+}
+
+export function getActiveEngagement() {
+  return request<Engagement>('/api/engagements/active')
+}
+
+export function getValidScope() {
+  return request<ValidScope>('/api/engagements/valid-scope')
+}
+
+export function createEngagement(payload: {
+  name: string
+  description?: string
+  target_environment?: string
+  allowed_hosts: string[]
+  allowed_cidrs?: string[]
+  enabled_modules: string[]
+}) {
+  return request<Engagement>('/api/engagements', { method: 'POST', body: JSON.stringify(payload) })
+}
+
+export function updateEngagement(id: string, payload: Partial<Omit<Engagement, 'id' | 'created_at'>>) {
+  return request<Engagement>(`/api/engagements/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function activateEngagement(id: string) {
+  return request<{ ok: boolean }>(`/api/engagements/${encodeURIComponent(id)}/activate`, { method: 'POST' })
 }
 
 // --- allowlist ---
@@ -206,7 +570,24 @@ export function listReports() {
 }
 
 export async function getReportMarkdown(filename: string): Promise<string> {
-  const res = await fetch(`${API_BASE}/api/reports/${encodeURIComponent(filename)}`)
+  // A plain fetch() here — like request()'s — needs the auth header now
+  // that reports.router sits behind require_auth; this previously used
+  // a bare fetch with no header at all, which would have 401'd for
+  // every report once auth was added if left as-is.
+  const token = getToken()
+  const res = await fetch(`${API_BASE}/api/reports/${encodeURIComponent(filename)}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (res.status === 401) {
+    clearToken()
+    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
+  }
   if (!res.ok) throw new ApiError(res.status, res.statusText)
   return res.text()
+}
+
+// filename is the .md report's name; the PDF is the same report rendered
+// as a file browsers can display inline (<iframe>) or download directly.
+export function getReportPdfUrl(filename: string): string {
+  return withTokenParam(`${API_BASE}/api/reports/${encodeURIComponent(filename)}/pdf`)
 }

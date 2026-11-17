@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { searchRag, type RagResult, ApiError } from '../lib/api'
-import { Panel, ErrorBox, Spinner } from './Panel'
+import { Panel, ErrorBox, Spinner, EmptyState, Button } from './Panel'
+import { SearchIcon } from './icons'
 
 const TOOLS = ['nmap', 'sqli', 'fuff'] as const
 type Tool = (typeof TOOLS)[number]
@@ -31,6 +32,7 @@ export function RagPanel() {
   return (
     <Panel
       title="RAG doc search"
+      icon={<SearchIcon className="h-5 w-5" />}
       subtitle="Calls the existing RAGRetriever / SQLiRAGRetriever / FFUFRAGRetriever classes (nmap/, sqli/, fuff/) as-is. Requires Milvus + Ollama embeddings running."
     >
       <div className="flex flex-wrap gap-2">
@@ -38,7 +40,7 @@ export function RagPanel() {
           <button
             key={t}
             onClick={() => setTool(t)}
-            className={`rounded-md px-3 py-1.5 text-sm ${
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
               tool === t ? 'bg-purple-600 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'
             }`}
           >
@@ -51,25 +53,22 @@ export function RagPanel() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
           placeholder={`e.g. "${EXAMPLE[tool]}"`}
-          className="min-w-64 flex-1 rounded-md border border-white/10 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500"
+          className="min-w-64 flex-1 rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-purple-500/50 focus:outline-none"
         />
         {tool === 'fuff' && (
           <input
             value={category}
             onChange={(e) => setCategory(e.target.value)}
             placeholder="category (optional)"
-            className="w-48 rounded-md border border-white/10 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500"
+            className="w-48 rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-purple-500/50 focus:outline-none"
           />
         )}
-        <button
-          onClick={handleSearch}
-          disabled={loading}
-          className="flex items-center gap-2 rounded-md bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-50"
-        >
+        <Button onClick={handleSearch} disabled={loading}>
           {loading && <Spinner />}
           Search
-        </button>
+        </Button>
       </div>
 
       {error && (
@@ -81,11 +80,11 @@ export function RagPanel() {
       {result && (
         <div className="mt-4 space-y-2">
           {result.documents.map((doc, i) => (
-            <pre key={i} className="max-h-48 overflow-auto rounded-md bg-black/40 p-3 text-xs text-slate-300">
+            <pre key={i} className="max-h-48 overflow-auto rounded-xl bg-black/40 p-3 text-xs text-slate-300">
               {doc}
             </pre>
           ))}
-          {result.documents.length === 0 && <div className="text-xs text-slate-500">No documents returned.</div>}
+          {result.documents.length === 0 && <EmptyState message="No documents returned." />}
         </div>
       )}
     </Panel>

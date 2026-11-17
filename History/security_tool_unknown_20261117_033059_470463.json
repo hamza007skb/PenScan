@@ -1,0 +1,15 @@
+{
+  "technique": "security_tool",
+  "target": "unknown",
+  "command": [
+    "hydra",
+    "-l",
+    "admin",
+    "-p",
+    "admin",
+    "http://juice-shop:3000",
+    "http.post",
+    "username=admin&password=^PASS^"
+  ],
+  "result": "docker exec kali hydra -l admin -p admin http://juice-shop:3000 http.post username=admin&password=^PASS^ exited 255: "
+}

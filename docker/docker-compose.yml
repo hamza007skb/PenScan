@@ -18,6 +18,7 @@ services:
       - labnet
     tty: true
     stdin_open: true
+    restart: unless-stopped
 
   mariadb:
     image: mariadb:10.5
@@ -32,6 +33,20 @@ services:
     container_name: juice-shop
     ports:
       - "3000:3000"
+    environment:
+      # Confirmed live: under several concurrent pentest agents hammering it
+      # at once (sqlmap --level=3 --risk=2, ffuf with a big wordlist, dalfox,
+      # nuclei, all simultaneously), Node's default V8 old-space heap limit
+      # (~2GB, independent of how much host/VM RAM is actually free) gets
+      # hit and the process OOM-crashes (exit 139) partway through a run —
+      # every exploit attempt after that fails on DNS/"no route to host"
+      # because the target is simply dead, not because of a code bug. The
+      # Docker VM here has 11GB+ free, so raising the heap ceiling is safe.
+      - NODE_OPTIONS=--max-old-space-size=4096
+    # Backstop for the same scenario: if it still dies under load for any
+    # reason, come back up automatically instead of staying dead (and
+    # un-reachable by hostname) for the rest of a run.
+    restart: unless-stopped
     networks:
       - labnet
 
@@ -53,6 +68,10 @@ services:
       - "2222:22"
       - "80:80"
     container_name: vulnerable-host
+    # No restart policy here, unlike juice-shop/dvwa: this image's boot
+    # script exits normally (code 0) once it finishes, with no persistent
+    # foreground process — confirmed live that `restart: unless-stopped`
+    # just made it loop forever rather than recovering from a real crash.
     networks:
       - labnet
 
@@ -64,6 +83,16 @@ services:
       NEO4J_AUTH: neo4j/testpassword
     ports:
       - "7474:7474"
+      # Standard Neo4j ports. NOTE: if a local Neo4j Desktop instance is
+      # ever running at the same time (java, listening on
+      # 127.0.0.1:7687/7474), it will shadow this container's published
+      # port for every connection from the host — looks exactly like a
+      # credentials failure (verified live: cypher-shell *inside* the
+      # container keeps working with the right password; anything from
+      # the host silently hits the Desktop instance instead). If that
+      # happens again, either close Desktop or move this back to a
+      # different host port (e.g. 7688:7687) and update config.py's
+      # NEO4J_URI to match.
       - "7687:7687"
     volumes:
       - neo4j_data:/data

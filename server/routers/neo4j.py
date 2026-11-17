@@ -21,12 +21,27 @@ from server.config import settings
 
 router = APIRouter(prefix="/api/neo4j", tags=["neo4j"])
 
+# A fresh AsyncGraphDatabase.driver() per request (the original pattern
+# here) does a full Bolt handshake + authentication on every single call.
+# Harmless occasionally, but GraphPanel.tsx's live-updates mode polls this
+# router every 3 seconds — sustained over minutes, that's enough rapid
+# repeated authentication to trip Neo4j's own connection-rate safeguards
+# and lock out *everyone*, including requests with the correct password
+# (verified live: cypher-shell with the right password got rejected too,
+# until `docker restart neo4j` cleared it). One shared, long-lived driver
+# is the documented-correct usage — drivers are meant to be created once
+# and reused, not per-request.
+_driver_instance = None
+
 
 def _driver():
-    return AsyncGraphDatabase.driver(
-        settings.NEO4J_URI,
-        auth=(settings.NEO4J_USER, settings.NEO4J_PASSWORD),
-    )
+    global _driver_instance
+    if _driver_instance is None:
+        _driver_instance = AsyncGraphDatabase.driver(
+            settings.NEO4J_URI,
+            auth=(settings.NEO4J_USER, settings.NEO4J_PASSWORD),
+        )
+    return _driver_instance
 
 
 @router.get("/hosts")
@@ -46,8 +61,6 @@ async def get_hosts():
             records = await result.data()
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
-    finally:
-        await driver.close()
     return records
 
 
@@ -74,28 +87,24 @@ async def get_paths(target: Optional[str] = None):
             records = await result.data()
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
-    finally:
-        await driver.close()
     return records
 
 
 @router.get("/vulnerabilities")
 async def get_vulnerabilities(target: Optional[str] = None):
-    """SQLi findings written by Agents/execution.py's _store_sqli_findings."""
-    if target:
-        query = """
-        MATCH (h:Host {ip: $target})-[:HAS_VULNERABILITY]->(v:SQLiVulnerability)
-        RETURN h.ip AS host, v.parameter AS parameter, v.type AS type,
-               v.dbms AS dbms, v.exploited AS exploited
-        """
-        params = {"target": target}
-    else:
-        query = """
-        MATCH (h:Host)-[:HAS_VULNERABILITY]->(v:SQLiVulnerability)
-        RETURN h.ip AS host, v.parameter AS parameter, v.type AS type,
-               v.dbms AS dbms, v.exploited AS exploited
-        """
-        params = {}
+    """Both vulnerability node types: SQLiVulnerability (sqli_scan/
+    sqli_exploit) and the generalized Vulnerability label (store_finding/
+    nuclei_scan/dalfox_scan — every non-SQLi category)."""
+    host_filter = "{ip: $target}" if target else ""
+    query = f"""
+    MATCH (h:Host {host_filter})-[:HAS_VULNERABILITY]->(v)
+    WHERE v:SQLiVulnerability OR v:Vulnerability
+    RETURN h.ip AS host, labels(v) AS labels, v.parameter AS parameter, v.type AS type,
+           v.dbms AS dbms, v.category AS category, v.vuln_type AS vuln_type,
+           v.target_endpoint AS target_endpoint, v.evidence AS evidence,
+           v.severity AS severity, v.exploited AS exploited
+    """
+    params = {"target": target} if target else {}
 
     driver = _driver()
     try:
@@ -104,6 +113,58 @@ async def get_vulnerabilities(target: Optional[str] = None):
             records = await result.data()
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
-    finally:
-        await driver.close()
     return records
+
+
+@router.get("/graph")
+async def get_graph(target: Optional[str] = None):
+    """Every node+relationship for a target in a generic, label-agnostic
+    shape — {"nodes":[{id,label,type,properties}], "edges":[{source,
+    target,type}]} — so a future node type (e.g. a coverage-tracking
+    node) doesn't need a new endpoint shape, and GraphPanel.tsx can
+    render whatever comes back without knowing the schema in advance.
+    Uses a variable-length path match (not nested OPTIONAL MATCHes) so
+    each relationship's own start/end node ids are available directly —
+    no fragile re-linking across traversal depths needed."""
+    host_filter = "{ip: $target}" if target else ""
+    query = f"""
+    MATCH (h:Host {host_filter})
+    OPTIONAL MATCH p = (h)-[*0..2]->(n)
+    RETURN collect(p) AS paths
+    """
+    params = {"target": target} if target else {}
+
+    driver = _driver()
+    nodes: dict = {}
+    edges: dict = {}
+
+    def _add_node(n):
+        node_id = n.element_id
+        if node_id not in nodes:
+            label = next(iter(n.labels), "Node")
+            props = dict(n)
+            display = props.get("ip") or props.get("path") or props.get("vuln_type") \
+                or props.get("name") or props.get("number") or node_id
+            nodes[node_id] = {"id": node_id, "label": f"{label}: {display}", "type": label, "properties": props}
+
+    try:
+        async with driver.session() as session:
+            result = await session.run(query, params)
+            record = await result.single()
+            for path in (record["paths"] or []) if record else []:
+                if path is None:
+                    continue
+                for n in path.nodes:
+                    _add_node(n)
+                for rel in path.relationships:
+                    edge_id = rel.element_id
+                    if edge_id not in edges:
+                        edges[edge_id] = {
+                            "source": rel.start_node.element_id,
+                            "target": rel.end_node.element_id,
+                            "type": rel.type,
+                        }
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    return {"nodes": list(nodes.values()), "edges": list(edges.values())}

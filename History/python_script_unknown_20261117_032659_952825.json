@@ -1,0 +1,9 @@
+{
+  "technique": "python_script",
+  "target": "unknown",
+  "command": [
+    "python3",
+    "<inline>"
+  ],
+  "result": "Script failed: Kill-switch is active \u2014 refusing to start a new command."
+}

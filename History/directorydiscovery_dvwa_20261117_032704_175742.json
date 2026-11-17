@@ -1,0 +1,16 @@
+{
+  "technique": "directorydiscovery",
+  "target": "dvwa",
+  "command": [
+    "ffuf",
+    "-u",
+    "http://dvwa/FUZZ",
+    "-w",
+    "/usr/share/wordlists/dirb/common.txt",
+    "-o",
+    "/root/output/ffuf_dvwa.json",
+    "-of",
+    "json"
+  ],
+  "result": ""
+}

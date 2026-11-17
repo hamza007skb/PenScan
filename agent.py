@@ -15,15 +15,21 @@ coded_tools.py, or pointing mcp_config.json at another MCP server —
 neither requires touching this file, so the tool set is "fully dynamic"
 rather than a fixed pipeline of named steps.
 """
+import asyncio
+import json
 import re
-from typing import Optional
+from typing import List, Optional
 
 from langgraph.prebuilt import create_react_agent
+from pydantic import BaseModel, Field
 
+import engagements
+import killswitch
 from Agents.coded_tools import build_coded_tools
 from Agents.mcp_tools import load_mcp_tools
 from config import settings
 from llm import get_llm
+from log_stream import PLAN_MARKER, log_source
 
 SYSTEM_PROMPT = """You are an autonomous penetration testing agent. Nobody
 is going to tell you which steps to run, in what order, or with which
@@ -68,6 +74,14 @@ try next):
     whatever in a real engagement, just call it.
   - query_knowledge_graph to check what's already been found instead of
     guessing or repeating work.
+  - store_finding the moment you confirm something non-SQLi (sqli_scan
+    stores its own) — then don't stop there. The mission above says
+    "exploited them, where safe and sensible" for a reason: after
+    storing a finding, try exploit_finding (or sqli_exploit for SQLi)
+    to actually prove impact, not just that the bug exists. Both pause
+    for live operator approval before anything real happens, so there's
+    no downside to attempting — a denial or a failed attempt is a
+    normal, useful outcome, not a reason to skip it.
 
 Rules (safety, not strategy — everything above this line is yours to
 decide):
@@ -128,6 +142,18 @@ async def run_agent(target: str) -> dict:
     error, hitting the recursion limit...), a report is still generated
     from whatever ended up in the knowledge graph, instead of the whole
     run producing nothing to show."""
+    # A previous engagement's kill-switch activation must not silently
+    # block a brand new one (FR06-09/NFR06-01's halt is per-run, not
+    # permanent).
+    killswitch.reset()
+    # FR02-06: "prevent the initiation of any scan or test if no valid
+    # scope configuration exists for the current engagement."
+    if not engagements.get_active_engagement():
+        return {
+            "target": target, "messages": [], "report_path": None,
+            "error": "No active engagement/scope configuration exists — create one in the "
+                     "Engagements panel before running.",
+        }
     agent, tools_by_name = await build_agent()
     recursion_limit = settings.MAX_LOOP_ITERATIONS * 4 + 10
 
@@ -156,3 +182,284 @@ async def run_agent(target: str) -> dict:
             error = error or str(e)
 
     return {"target": target, "messages": messages, "report_path": report_path, "error": error}
+
+
+# ======================================================================
+# Parallel, agent-planned run — adds concurrency and broader OWASP
+# black-box coverage alongside run_agent() above (which keeps working
+# exactly as before). The decomposition itself — how many agents run and
+# what each investigates — is an LLM planning decision made at runtime
+# from the actual recon results, never a fixed mapping written here.
+# BLACKBOX_CHECKLIST is a completeness *reference*, not a script: it's
+# used to ask the planner to make sure everything gets addressed and to
+# report what coverage was actually achieved, never to assign tools.
+# ======================================================================
+
+BLACKBOX_CHECKLIST = [
+    {"id": "injection", "name": "Injection",
+     "description": "SQL/NoSQL/command/LDAP/XPath injection, XSS, SSTI, XXE"},
+    {"id": "auth", "name": "Broken Authentication",
+     "description": "weak/default credentials, brute-force & lockout behavior, password reset flow abuse, MFA bypass"},
+    {"id": "session", "name": "Session Management",
+     "description": "session token entropy/fixation, cookie flags, CSRF"},
+    {"id": "access_control", "name": "Broken Access Control",
+     "description": "IDOR, horizontal/vertical privilege escalation, forced browsing to restricted pages"},
+    {"id": "misconfig", "name": "Security Misconfiguration / Info Disclosure",
+     "description": "exposed files (.git/.env/backups), verbose errors, missing security headers, directory listing"},
+    {"id": "business_logic", "name": "Business Logic",
+     "description": "price/quantity manipulation, workflow bypass, race conditions, abuse of rate limits"},
+    {"id": "client_side", "name": "Client-side",
+     "description": "DOM XSS, clickjacking, CORS misconfiguration, insecure postMessage handling"},
+    {"id": "ssrf", "name": "SSRF",
+     "description": "any feature that fetches a URL on the server's behalf (image proxies, webhooks, PDF-from-URL)"},
+]
+
+PARALLEL_PREAMBLE = """You are one of several autonomous penetration testing agents
+running concurrently against the same target, as part of a larger black-box
+assessment. Other agents are investigating different angles at the same time —
+you are not alone and don't need to cover everything yourself.
+
+Mission: don't stop at "confirmed." Where safe and sensible, actually attempt
+exploitation on what you find — sqli_exploit for SQL injection, exploit_finding
+for everything else — to prove real impact, not just that the bug exists.
+Confirming something and never trying to exploit it leaves the final report
+full of "confirmed, not exploited" findings with nothing to show for them.
+
+Rules specific to running in parallel (safety/coordination, not strategy):
+  - Call store_finding the moment you confirm something — don't wait until
+    you're "done." Other agents and the final report depend on seeing it
+    as soon as it's real. sqli_scan/sqli_exploit already store their own
+    findings automatically; use store_finding for everything else.
+  - After storing a finding, attempt to exploit it before moving on to
+    the next thing — sqli_exploit for SQL injection, exploit_finding for
+    everything else. Both pause for live operator approval before doing
+    anything real, so there's no downside to trying; a denial or a
+    failed attempt is a normal, useful outcome, not a reason to avoid
+    calling them.
+  - Don't call generate_report yourself — the orchestrator calls it once,
+    after every agent in this round has finished.
+  - query_knowledge_graph may show partial or no results from sibling
+    agents still running — expected, don't wait on them or treat an empty
+    result as "nothing exists here."
+  - Only act against the target you were given.
+  - Don't repeat an identical call that already gave you an answer.
+  - Be concise in your reasoning between tool calls.
+
+Nobody is telling you which tool to use or in what order — exactly like a
+normal run, that's your call. The only difference here is you have one
+specific focus area (given below) instead of the whole target."""
+
+
+class Assignment(BaseModel):
+    id: str = Field(description="short id for this assignment, e.g. 'a1' or a short slug")
+    focus: str = Field(description=(
+        "A specific, actionable paragraph telling the executing agent what to "
+        "investigate. Never name a tool or technique here — tool choice is the "
+        "executing agent's own decision, not the planner's."
+    ))
+    covers: List[str] = Field(description="BLACKBOX_CHECKLIST id(s) this assignment primarily addresses")
+
+
+class InvestigationPlan(BaseModel):
+    assignments: List[Assignment]
+
+
+_BASE_URL_RE = re.compile(r"Suggested base URL for web tools: (\S+)")
+
+
+async def run_recon_phase(target: str, tools_by_name: dict) -> str:
+    """Deterministic, zero-LLM-call foundational mapping — nmap first
+    (sequential, the base URL every other step needs depends on it),
+    then spider_site + directory_discovery concurrently (independent of
+    each other). This is enumeration, not strategy: a human pentester
+    also maps the surface the same way regardless of target, so staying
+    deterministic here doesn't conflict with leaving every later
+    decision to the agents."""
+    log_source.set("recon")
+    nmap_out = await tools_by_name["nmap_scan"].ainvoke({"target": target})
+    match = _BASE_URL_RE.search(nmap_out)
+    base_url = match.group(1) if match else f"http://{target}"
+    spider_out, dir_out = await asyncio.gather(
+        tools_by_name["spider_site"].ainvoke({"base_url": base_url, "target": target}),
+        tools_by_name["directory_discovery"].ainvoke({"base_url": base_url, "target": target}),
+    )
+    return (
+        f"nmap_scan:\n{nmap_out}\n\n"
+        f"spider_site:\n{spider_out}\n\n"
+        f"directory_discovery:\n{dir_out}"
+    )
+
+
+async def plan_investigation(
+    target: str, recon_context: str, llm, already_covered: Optional[List[str]] = None,
+) -> InvestigationPlan:
+    """The planning step that replaces any fixed category mapping: one
+    structured-output LLM call decides, itself, how many parallel work
+    assignments to create (bounded by MAX_PARALLEL_AGENTS — a safety
+    cap, not a target to hit) and what each should investigate, from the
+    actual recon results. It's told to never specify a tool."""
+    already_covered = already_covered or []
+    checklist_text = "\n".join(
+        f"- {c['id']}: {c['name']} — {c['description']}" for c in BLACKBOX_CHECKLIST
+    )
+    covered_note = (
+        f"Already addressed by a previous round, don't re-plan these unless you see a "
+        f"specific reason to dig further: {', '.join(already_covered)}."
+        if already_covered else
+        "Nothing has been investigated yet beyond the recon phase below."
+    )
+    prompt = f"""You are the Planning agent for an autonomous black-box penetration test.
+
+Target: {target}
+
+Recon summary (attack surface mapped so far):
+{recon_context}
+
+Standard black-box testing areas — a completeness checklist, not a script.
+Make sure that, across all assignments together, every one of these gets
+addressed by at least one assignment, unless the recon summary clearly
+shows it doesn't apply to this target:
+{checklist_text}
+
+{covered_note}
+
+Decide how many parallel investigation assignments to create (between 1 and
+{settings.MAX_PARALLEL_AGENTS}) and what each one should focus on. Each
+assignment's `focus` must be specific and actionable, grounded in what recon
+actually found — not generic. Do not specify which tool to use for
+anything; that is entirely the executing agent's own decision."""
+
+    try:
+        structured_llm = llm.with_structured_output(InvestigationPlan)
+        plan = await structured_llm.ainvoke(prompt)
+    except Exception as e:
+        print(f"[Planner] structured planning call failed ({e}); falling back to one broad assignment.")
+        plan = None
+
+    if not plan or not plan.assignments:
+        plan = InvestigationPlan(assignments=[Assignment(
+            id="a1",
+            focus=f"Investigate {target} broadly across the standard black-box checklist, "
+                  f"using the recon summary above to decide what's actually worth testing.",
+            covers=[c["id"] for c in BLACKBOX_CHECKLIST],
+        )])
+
+    plan.assignments = plan.assignments[:settings.MAX_PARALLEL_AGENTS]
+    return plan
+
+
+async def run_assignment_agent(
+    assignment: Assignment, target: str, recon_context: str, tools_by_name: dict, llm,
+) -> dict:
+    """Builds one ReAct agent for this assignment with the FULL shared
+    tool pool (never a hand-curated subset) so a newly-added tool
+    automatically reaches every agent without further wiring, plus
+    PARALLEL_PREAMBLE + this assignment's own planner-written focus."""
+    log_source.set(assignment.id)
+    tools = list(tools_by_name.values())
+    prompt = f"{PARALLEL_PREAMBLE}\n\nYour specific focus for this run:\n{assignment.focus}"
+    compiled = create_react_agent(llm, tools=tools, prompt=prompt)
+    recursion_limit = settings.MAX_LOOP_ITERATIONS_PARALLEL * 4 + 10
+    seed = f"Target: {target}\n\nKnown attack surface (from the recon phase):\n{recon_context}"
+    try:
+        result = await compiled.ainvoke(
+            {"messages": [{"role": "user", "content": seed}]},
+            config={"recursion_limit": recursion_limit},
+        )
+        return {
+            "id": assignment.id, "focus": assignment.focus, "covers": assignment.covers,
+            "messages": result["messages"], "error": None,
+        }
+    except Exception as e:
+        print(f"[Agent:{assignment.id}] raised: {e}")
+        return {
+            "id": assignment.id, "focus": assignment.focus, "covers": assignment.covers,
+            "messages": [], "error": str(e),
+        }
+
+
+async def run_parallel_agents(target: str) -> dict:
+    """Recon-first (deterministic), then up to MAX_PLANNING_ROUNDS rounds
+    of: plan -> run that round's assignments concurrently (bounded by
+    MAX_PARALLEL_AGENTS) -> check checklist coverage -> stop early if
+    everything's addressed. build_coded_tools(llm) runs exactly ONCE for
+    the whole call, so the existing Neo4j drivers / shared
+    OrchestratorAgent-Kali connection stay at today's count regardless of
+    how many assignments run, and every assignment agent's tool calls go
+    through the exact same _is_denied/_violates_allowlist/TOOL_TIMEOUTS
+    checks — not duplicated, not bypassed, not loosened."""
+    killswitch.reset()
+    if not engagements.get_active_engagement():
+        return {
+            "target": target, "recon_context": "", "rounds": [], "coverage": None,
+            "report_path": None,
+            "error": "No active engagement/scope configuration exists — create one in the "
+                     "Engagements panel before running.",
+        }
+    llm = get_llm()
+    coded = build_coded_tools(llm)
+    mcp = await load_mcp_tools()
+    tools_by_name = {t.name: t for t in coded + mcp}
+    print(f"[Agent] Parallel run: {len(coded)} coded tool(s) + {len(mcp)} MCP tool(s) "
+          f"= {len(tools_by_name)} total.")
+
+    recon_context = await run_recon_phase(target, tools_by_name)
+
+    rounds = []
+    already_covered: List[str] = []
+    for round_num in range(1, settings.MAX_PLANNING_ROUNDS + 1):
+        log_source.set("planner")
+        print(f"[Planner] Round {round_num}: deciding assignments from the recon summary "
+              f"and the black-box checklist...")
+        plan = await plan_investigation(target, recon_context, llm, already_covered=already_covered)
+        # The planner's actual decision IS this — a structured LLM call that
+        # picks assignment count/focus itself, no print() along the way — so
+        # without this, its own log panel on the frontend stays empty even
+        # though it genuinely did the work driving the whole round.
+        print(f"[Planner] Round {round_num}: created {len(plan.assignments)} assignment(s).")
+        for a in plan.assignments:
+            print(f"[Planner]   - {a.id}: {a.focus}")
+            print(f"[Planner]     covers: {', '.join(a.covers) or '(none)'}")
+        print(PLAN_MARKER + json.dumps({
+            "round": round_num,
+            "assignments": [a.model_dump() for a in plan.assignments],
+        }))
+
+        sem = asyncio.Semaphore(settings.MAX_PARALLEL_AGENTS)
+
+        async def _bounded(a: Assignment) -> dict:
+            async with sem:
+                return await run_assignment_agent(a, target, recon_context, tools_by_name, llm)
+
+        results = await asyncio.gather(*[_bounded(a) for a in plan.assignments])
+        rounds.append({
+            "round": round_num,
+            "assignments": [a.model_dump() for a in plan.assignments],
+            "results": results,
+        })
+
+        for a in plan.assignments:
+            already_covered.extend(a.covers)
+        already_covered = list(dict.fromkeys(already_covered))
+
+        remaining = [c["id"] for c in BLACKBOX_CHECKLIST if c["id"] not in already_covered]
+        if not remaining:
+            break
+
+    log_source.set("orchestrator")
+    report_path = None
+    if "generate_report" in tools_by_name:
+        try:
+            report_text = await tools_by_name["generate_report"].ainvoke({"target": target})
+            match = _REPORT_PATH_RE.search(report_text)
+            report_path = match.group(1) if match else None
+        except Exception as e:
+            print(f"[Agent] generate_report failed: {e}")
+
+    return {
+        "target": target,
+        "recon_context": recon_context,
+        "rounds": rounds,
+        "coverage": {"covered": already_covered, "checklist": BLACKBOX_CHECKLIST},
+        "report_path": report_path,
+    }

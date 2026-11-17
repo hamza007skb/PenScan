@@ -71,6 +71,23 @@ class DockerAgent:
         except Exception:
             pass  # best-effort cleanup — a timeout already failed the call
 
+    # Every tool name coded_tools.py actually shells out to, so the
+    # kill-switch (killswitch.py) can stop whatever is in flight — e.g. a
+    # multi-minute sqlmap dump — in one shot instead of waiting for it to
+    # finish on its own. Best-effort/concurrent: one slow or already-dead
+    # process name shouldn't delay killing the rest.
+    _KNOWN_TOOL_PROCESSES = [
+        "nmap", "sqlmap", "ffuf", "nuclei", "dalfox", "wget", "hydra",
+        "medusa", "patator", "ncrack", "commix", "nikto", "gobuster",
+        "whatweb", "python3",
+    ]
+
+    async def kill_all_tools(self) -> None:
+        """The actual 'halt within ~1s' half of the kill-switch (FR06-09 /
+        NFR06-01) — flipping a flag alone doesn't stop a command already
+        running inside the container, this does."""
+        await asyncio.gather(*(self._kill_in_kali(name) for name in self._KNOWN_TOOL_PROCESSES))
+
     # --------------------------------
     # Check if Kali container is running
     # --------------------------------

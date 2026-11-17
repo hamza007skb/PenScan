@@ -457,3 +457,106 @@ agent found the issue — structurally the thing `run_exploit_subagent` was reac
 for. Noted for later, but not something to build toward right now — the user's
 stated want is the simpler fallback-script tool above, not a verifier-separated
 multi-agent fleet.
+
+## 11. Parallel, agent-planned black-box pentest system
+
+The user asked for "a proper black-box AI penetration testing system" covering every
+standard black-box checkbox, with multiple agents running in parallel, the best
+available tools, and the whole thing easy to see/drive from the existing FastAPI+React
+stack. A first draft of this plan proposed a fixed `CATEGORY_AGENTS` dict (4 named
+categories, each with a pre-assigned tool subset) — rejected directly: *"the decisions
+should be from agents, the loop should be autonomous, no hardcoded scripts or rules,
+but the checkbox of all the points should be done which are required for blackbox
+penetration testing."* Also clarified: the earlier "just wanted to add a tool"
+complaint was about keeping future tool/MCP additions low-friction, not a rejection of
+sub-agents as a concept. Both corrections are now saved as standing memory (see the
+project's feedback memory files on dynamic agent decomposition and tool extensibility).
+
+**What got built, additively — `run_agent()`/`sqli_scan`/the single-stream UI all keep
+working exactly as before:**
+
+- **`agent.py`**: `BLACKBOX_CHECKLIST` (8 standard WSTG black-box categories — Injection,
+  Broken Authentication, Session Management, Access Control, Security
+  Misconfiguration/Info Disclosure, Business Logic, Client-side, SSRF) — used only as a
+  completeness reference, never as a tool-mapping. `plan_investigation()` — one
+  structured-output `ChatOpenAI` call (`.with_structured_output(InvestigationPlan)`,
+  Pydantic) that decides, itself, how many parallel assignments to create (bounded by
+  `MAX_PARALLEL_AGENTS`, a safety cap, not a target) and what each should investigate —
+  told explicitly never to name a tool. `run_recon_phase()` — deterministic, zero-LLM
+  foundational mapping (nmap → spider_site + directory_discovery concurrently).
+  `run_assignment_agent()` — one ReAct agent per assignment, always given the FULL
+  shared tool pool, never a hand-curated subset. `run_parallel_agents()` — recon once,
+  then up to `MAX_PLANNING_ROUNDS` rounds of plan → run concurrently (bounded by
+  `asyncio.Semaphore(MAX_PARALLEL_AGENTS)`) → check checklist coverage → stop early if
+  everything's addressed, then one `generate_report` call at the end.
+- **Generalized Neo4j schema**: new `:Vulnerability {category, vuln_type,
+  target_endpoint, parameter, evidence, severity, exploited, source_tool}` label
+  alongside the untouched `:SQLiVulnerability`, written via
+  `ExecutionAgent._store_generic_finding`. New tool `store_finding` any agent can call
+  the moment it confirms something non-SQLi. `Agents/report.py`'s
+  `_fetch_vulnerabilities`/`_render_markdown` generalized to merge both labels and
+  render generically (no more hardcoded `"SQL Injection"` string) — plus a new
+  "Coverage" section in every report, honestly scoped to "categories with a confirmed
+  finding," since the report can't currently distinguish "tested, found nothing" from
+  "not tested."
+- **Two new dedicated tools**: `nuclei_scan` (broad template-based scanning — the
+  single highest-value addition for checklist breadth) and `dalfox_scan` (XSS). New
+  `Agents/tools.py` recipes routing both straight to `go install` (deliberately
+  `apt_package=None`). OWASP ZAP deferred; no third-party MCP server wired in (research
+  found none trustworthy enough to justify the supply-chain risk over native tools).
+- **SSE multiplexing**: new `log_stream.py` (`contextvars.ContextVar`) lets
+  `server/routers/graph.py`'s `_MultiTeeStdout` correctly attribute concurrent agents'
+  output to the right named source without touching any existing `print()` call site.
+  New `GET /api/graph/run-parallel/stream` endpoint, emitting `plan`/`log`/`result`/
+  `error`/`done` events. **Pre-existing bug fixed alongside this**: `POST
+  /api/graph/run` had no `_run_lock` gating at all — fixed.
+- **Live knowledge-graph visualization**: new `GET /api/neo4j/graph` (label-agnostic
+  nodes/edges shape) + new `GraphPanel.tsx` (`react-force-graph-2d`), live-pollable
+  while a run is active — directly requested ("the system should maintain a working
+  graph, which can be shown on frontend"). Sets up the data shape for the user's stated
+  future idea (not implemented now) of cross-checking agent claims against this graph
+  to catch hallucinations.
+- **Frontend**: `RunPanel.tsx` gained a Single-agent/Parallel-scan mode toggle; the
+  parallel view renders a dynamic grid of named log panels driven entirely by `plan`
+  SSE events — the panel count is never hardcoded, matching the backend's own
+  "decisions come from agents" principle.
+
+**Bugs found and fixed during verification, not just assumed working:**
+- A timeout-override bug I introduced while writing `nuclei_scan` (an explicit
+  `timeout_override=TOOL_TIMEOUT_DEFAULT` would have silently overridden the dedicated,
+  longer `TOOL_TIMEOUTS["nuclei"]=420` with the smaller 300s default) — caught and
+  fixed before it ever ran live.
+- `GET /api/neo4j/graph`'s first draft tried to flatten a 2-hop `OPTIONAL MATCH` via
+  `collect()`, which silently dropped every second-hop edge (no way to recover which
+  level-1 node a level-2 relationship came from). Rewritten to use a variable-length
+  path match (`[*0..2]`) instead, so each relationship's real start/end node ids are
+  used directly — verified by re-reading the rewritten query's logic, not just assumed
+  correct.
+- **`dalfox_scan` had a live false-positive**, caught by actually running it against
+  `juice-shop` rather than trusting the parser: dalfox's own "nothing found" output is
+  the string `[{}]` — a single empty object — which the first parser version counted
+  as one confirmed XSS finding. Verified dalfox's real behavior directly (`dalfox url
+  ... --format json` against a non-vulnerable endpoint), fixed the parser to require an
+  actual `poc`/`param` field before counting something as a finding, deleted the two
+  bad records (one false-positive XSS, one manual test entry) the broken version had
+  already written to the live Neo4j.
+- `nuclei`'s `go install` timed out live at the 300s default (it has many
+  dependencies) — the existing generic fallback chain self-healed via `npm` (a
+  legitimate npm package that installs the real ProjectDiscovery binary, confirmed by
+  reading its actual `-h` output afterward, not just trusting the package name).
+  `dalfox`'s `go install` succeeded directly. Both tools' exact CLI flags
+  (`nuclei -u/-jsonl/-o/-silent/-severity/-tags`, `dalfox url ... --format/-o/--silence`)
+  were verified against live `--help` output in the running container, not guessed.
+
+**Verified live, end to end**: `plan_investigation` against a real recon summary
+produced genuinely different, recon-grounded assignments (referencing the actual
+discovered `/ftp`, `/.git/HEAD`, `/api/Users` paths) — not a fixed set. A full
+`run_parallel_agents("juice-shop")` run produced 2 rounds (4 assignments each), with
+round 2 autonomously targeting exactly the categories round 1 hadn't covered
+(misconfig/session/business_logic/client_side), reaching full 7-category coverage with
+one `generate_report` call at the end. Mid-run, the `juice-shop` container happened to
+be down (an infra state issue, not a code bug — confirmed via `nmap` manually
+reporting "Failed to resolve juice-shop" and `docker ps` showing the container
+absent); every tool degraded gracefully (clear failure messages, no crash) rather than
+silently producing a false result, and the system recovered cleanly once the container
+was restarted.

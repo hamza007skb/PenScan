@@ -1,0 +1,9 @@
+{
+  "technique": "approval_decision",
+  "target": "http://juice-shop:3000",
+  "command": [
+    "Web Application",
+    "Missing Security Headers"
+  ],
+  "result": "approved by operator (req_id=e64ec57f, parameter=None)"
+}

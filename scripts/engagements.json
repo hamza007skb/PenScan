@@ -1,0 +1,27 @@
+{
+  "engagements": {
+    "a36e8e62ecde": {
+      "id": "a36e8e62ecde",
+      "name": "Default Lab Engagement",
+      "description": "Auto-seeded on first run so existing scans keep working without requiring manual engagement setup first. Edit or replace this via the Engagements panel.",
+      "target_environment": "local docker-compose lab",
+      "allowed_hosts": [
+        "127.0.0.1",
+        "dvwa",
+        "juice-shop",
+        "localhost",
+        "vulnerable-host"
+      ],
+      "allowed_cidrs": [
+        "172.16.0.0/12"
+      ],
+      "enabled_modules": [
+        "port_scanning",
+        "sql_injection"
+      ],
+      "created_at": "2026-11-17T00:42:06.730935",
+      "status": "active"
+    }
+  },
+  "active_id": "a36e8e62ecde"
+}

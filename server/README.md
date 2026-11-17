@@ -26,7 +26,7 @@ Open **http://localhost:8000/docs** for interactive Swagger UI covering every en
 | `GET /api/allowlist` | none — reads `scripts/allowlist.json` |
 | `GET /api/history`, `GET /api/history/{filename}` | none — reads `History/*.json` |
 | `GET /api/docker/status`, `POST /api/docker/start` | Docker daemon running |
-| `GET /api/neo4j/hosts`, `/paths`, `/vulnerabilities` | Neo4j running at `neo4j://127.0.0.1:7687` (`neo4j`/`11223344`, same as `ReconAgent`/`ExecutionAgent`) |
+| `GET /api/neo4j/hosts`, `/paths`, `/vulnerabilities`, `/graph` | Neo4j running at `neo4j://127.0.0.1:7687` (`neo4j`/`testpassword`, same as `config.py`) |
 | `POST /api/graph/run` | Ollama (`deepseek-llm:7b`), Neo4j, and the Docker lab (`docker compose up -d` in `docker/`) — this is exactly what `python main.py` already requires |
 | `POST /api/rag/{nmap,sqli,fuff}/search` | Milvus (`localhost:19530`) + Ollama embeddings (`nomic-embed-text`) **and** `pip install langchain-community pymilvus` — these were never in the project's top-level `requirements.txt`, same gap that exists for running the standalone RAG scripts today |
 

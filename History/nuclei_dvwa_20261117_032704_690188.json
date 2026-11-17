@@ -1,0 +1,14 @@
+{
+  "technique": "nuclei",
+  "target": "dvwa",
+  "command": [
+    "nuclei",
+    "-u",
+    "http://dvwa/login.php",
+    "-jsonl",
+    "-o",
+    "/root/output/nuclei_dvwa.jsonl",
+    "-silent"
+  ],
+  "result": ""
+}
