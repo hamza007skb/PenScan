@@ -560,3 +560,76 @@ reporting "Failed to resolve juice-shop" and `docker ps` showing the container
 absent); every tool degraded gracefully (clear failure messages, no crash) rather than
 silently producing a false result, and the system recovered cleanly once the container
 was restarted.
+
+## 12. Auth, engagements, the Safety Gate, the Evaluator, and a fourth lab target
+
+A later session added the pieces needed to turn this from a working prototype into a
+system with enforced human-in-the-loop safety and an explainable ML scoring layer,
+plus extended the lab with a real-world (not deliberately-vulnerable) target.
+
+- **Auth & sessions (FR01)** — `auth.py` (bcrypt-hashed credentials, a default account
+  seeded on first run) and `sessions.py` (opaque tokens, 30-minute idle timeout). Every
+  router except `/api/auth/login` requires a valid session (`server/deps.py`).
+- **Engagements & scope (FR02)** — `engagements.py` (named scopes: allowed hosts/CIDRs,
+  enabled modules, exactly one active at a time, validated against `config.py`'s master
+  testbed range) and `scope.py` (the actual per-tool-call check every coded tool runs
+  before touching the network). A default engagement is auto-seeded so existing
+  single-target workflows keep working without forcing manual setup.
+- **Safety Gate (FR06)** — `approval.py` (a pending-approval registry of asyncio
+  futures) and `killswitch.py` (process-wide flag, checked before every shell call, plus
+  `/api/graph/kill` directly killing in-flight tool processes inside Kali). Real
+  exploitation (`sqli_exploit`'s `--dump-all`, the new `exploit_finding` tool) always
+  pauses for an operator decision — approve/deny/**modify** — regardless of confidence
+  score. This was a deliberate choice, not an oversight: the Evaluator's payload
+  classifier was tested directly against a real Python exploit script before any
+  confidence-threshold auto-approval was built, and scored it *lower* than two benign
+  scripts — the model's lexical features describe attack-payload strings, not source
+  code, so the signal was actively backwards on this input shape. Building
+  auto-approval on it would have made the system less likely to pause on a real attack
+  than on benign code, so both exploitation tools stayed unconditionally
+  approval-gated instead.
+- **`exploit_finding`** — a new tool extending the approval-gated exploitation pattern
+  to every non-SQLi finding category: runs a demonstration script after approval, saves
+  it as a reusable `ExploitScript` node (`EXPLOITED_VIA` relationship) on success, and
+  **replays** the saved script (ignoring any newly-proposed code) on a repeat call for
+  the same finding — still requiring a fresh approval every time.
+- **Evaluator (FR07)** — `evaluator.py`/`evaluator_features.py`/`evaluator_train.py`:
+  a rule-based heuristic blended with two LightGBM classifiers. The payload classifier
+  is trained on 117,856 rows combined from three real, independently-sourced public
+  datasets (not synthetic data, a deliberate departure from the original FYP-1 plan to
+  generate synthetic recon-to-command pairs); the network/port-scan classifier is
+  trained on the CIC-IDS2017 PortScan slice (59,933 rows). Both ship with SHAP
+  `TreeExplainer` feature importance. Held-out test metrics: payload 98.97% accuracy /
+  0.999 ROC-AUC; network 100% / 1.000 — the network model's perfect score comes with an
+  explicit caveat (CIC-IDS2017's PortScan traffic is unusually cleanly separable on raw
+  packet-volume features in this specific slice, confirmed by EDA, not evidence the
+  model generalizes to novel traffic).
+- **`ground_truth.py` (FR03-08)** — an empirically built ground-truth table (one entry
+  per lab target, confirmed via live `nmap` scans cross-checked against each
+  container's own boot logs) compared against whatever a real scan stored in Neo4j.
+  Matches on `(port, protocol)` only, deliberately not also requiring the service-name
+  guess to match (Nmap mislabels Juice Shop's port 3000 as `ppp?` even though the port
+  and underlying HTTP service are both genuinely, correctly detected — requiring a
+  service-name match too would have double-counted that one correct detection as both
+  a false positive and a false negative).
+- **Reporting** — `Agents/report.py` gained `generate_pdf()` (WeasyPrint) and a curated
+  graph image (host + services + vulnerabilities + exploit scripts only —
+  `DiscoveredPath` nodes deliberately excluded, since a crawled site can have thousands
+  and would make the embedded image unreadable). A silent regression was found and
+  fixed here too: an earlier cleanup pass had removed the only code writing
+  `History/*.json` step records without anyone noticing `report.py`'s "Steps Executed"
+  section still depended on that file shape — restored as a shared `_write_history`
+  helper called from every tool, not just the one call site that had been noticed
+  missing.
+- **A fourth lab target: a custom-built HRMS testbed** — a real multi-tenant ASP.NET
+  Core 10 / SQL Server HR-management application (JWT auth, 2FA, rate limiting, tenant
+  isolation — not deliberately vulnerable), containerized with its own multi-stage
+  Dockerfile and wired into `config.py`'s allowed hosts, the active engagement's scope,
+  and the frontend's target selector. A real end-to-end run against it found and
+  exploited Session Fixation and Missing Security Headers.
+- **`ML/`** — two Jupyter notebooks reproducing the Evaluator end to end: dataset EDA
+  (including the scatter plot that visually explains the network model's near-perfect
+  separability), training, SHAP, confusion matrices/ROC curves computed against the
+  *production* models, a leakage sanity-check (reconstructed test-set metrics matched
+  the original training run's saved metrics to 16 significant digits), and the
+  real-payload-vs-exploit-script domain-mismatch test.
