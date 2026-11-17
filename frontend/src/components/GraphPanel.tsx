@@ -5,7 +5,7 @@ import { Panel, ErrorBox, Button, EmptyState } from './Panel'
 import { ShareIcon, RefreshIcon } from './icons'
 
 // Matches the target names used as service names in docker-compose.yml
-const TARGETS = ['dvwa', 'juice-shop', 'vulnerable-host'] as const
+const TARGETS = ['dvwa', 'juice-shop', 'vulnerable-host', 'hrms-web'] as const
 
 const COLOR_BY_TYPE: Record<string, string> = {
   Host: '#a855f7',

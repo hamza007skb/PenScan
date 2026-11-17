@@ -111,7 +111,7 @@ function ApprovalCard({
 }
 
 // Matches the target names used as service names in docker-compose.yml
-const TARGETS = ['dvwa', 'juice-shop', 'vulnerable-host'] as const
+const TARGETS = ['dvwa', 'juice-shop', 'vulnerable-host', 'hrms-web'] as const
 type Mode = 'single' | 'parallel'
 
 export function RunPanel() {

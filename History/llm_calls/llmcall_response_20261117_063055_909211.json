@@ -1,0 +1,8 @@
+{
+  "run_id": "01a1e720-e24a-7716-bfeb-94ace1065ec6",
+  "event": "response",
+  "texts": [
+    "The penetration test conducted on the hrms-web identified critical security vulnerabilities, particularly related to session fixation and missing security headers. High-severity issues included the lack of HttpOnly and Secure flags on session and CSRF tokens, making the application susceptible to attacks. Additionally, only the X-Frame-Options header was present, with other essential security headers missing. Immediate remediation recommendations involve enhancing session management practices and implementing necessary security headers to safeguard user data and application integrity."
+  ],
+  "timestamp": "2026-11-17T06:30:55.909211"
+}

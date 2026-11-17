@@ -123,6 +123,54 @@ services:
     networks:
       - labnet
 
+  # HRMS testbed (real multi-tenant ASP.NET Core app, our own code — a more
+  # realistic pentest target than DVWA/Juice Shop: JWT mobile API, 2FA,
+  # rate limiting, PIN-locked/AES-256 payslip PDFs, tenant isolation).
+  hrms-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: hrms-db
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "HrmsLab_2026!"
+      MSSQL_PID: "Developer"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    volumes:
+      - hrms_db_data:/var/opt/mssql
+    networks:
+      - labnet
+    restart: unless-stopped
+
+  hrms-web:
+    build:
+      context: ../../../sgi-hrms-main
+      dockerfile: src/Hrms.Web/Dockerfile
+    container_name: hrms-web
+    ports:
+      - "8082:8080"
+    environment:
+      ConnectionStrings__Hrms: "Server=hrms-db,1433;Database=Hrms_Dev;User Id=sa;Password=HrmsLab_2026!;TrustServerCertificate=True"
+      Jwt__Key: "lab-only-signing-key-not-for-production-0123456789"
+      Bootstrap__SuperAdminEmail: "superadmin@hrms.local"
+      Bootstrap__SuperAdminPassword: "Admin@123"
+      Seed__DemoData: "true"
+      App__BaseUrl: "http://localhost:8082"
+      Storage__Root: "/var/hrms-storage"
+      Security__RequireTwoFactorForAdmins: "false"
+      Email__Mode: "Disabled"
+    volumes:
+      - hrms_storage:/var/hrms-storage
+    depends_on:
+      hrms-db:
+        condition: service_healthy
+    networks:
+      - labnet
+    restart: unless-stopped
+
 networks:
   labnet:
     driver: bridge
@@ -130,3 +178,5 @@ networks:
 volumes:
   neo4j_data:
   minio_data:
+  hrms_db_data:
+  hrms_storage:

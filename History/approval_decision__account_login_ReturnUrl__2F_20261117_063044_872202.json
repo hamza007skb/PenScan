@@ -1,0 +1,9 @@
+{
+  "technique": "approval_decision",
+  "target": "/account/login?ReturnUrl=%2F",
+  "command": [
+    "Security Misconfiguration",
+    "Weak Security Headers"
+  ],
+  "result": "approved by operator (req_id=0f11d7e6, parameter=None)"
+}

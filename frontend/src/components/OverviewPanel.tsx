@@ -6,7 +6,7 @@ import {
 import { Panel, Badge, StatCard, ErrorBox, EmptyState, Skeleton, Button } from './Panel'
 import { LayoutIcon, ContainerIcon, RadarIcon, PathsIcon, AlertIcon, ShieldIcon, FileIcon, ClockIcon, RefreshIcon } from './icons'
 
-const TARGETS = ['dvwa', 'juice-shop', 'vulnerable-host'] as const
+const TARGETS = ['dvwa', 'juice-shop', 'vulnerable-host', 'hrms-web'] as const
 
 // FR01-04: "the dashboard shall display the current engagement status,
 // pending approvals, and recent activity" — polled every few seconds so

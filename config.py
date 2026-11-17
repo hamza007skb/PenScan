@@ -91,7 +91,7 @@ class Settings:
     # range so a raw container IP (seen in practice, not just hostnames)
     # still resolves as in-scope.
     ALLOWED_TARGET_HOSTS: set[str] = {h.lower() for h in _parse_csv(os.getenv(
-        "ALLOWED_TARGET_HOSTS", "dvwa,juice-shop,vulnerable-host,localhost,127.0.0.1"
+        "ALLOWED_TARGET_HOSTS", "dvwa,juice-shop,vulnerable-host,hrms-web,localhost,127.0.0.1"
     ))}
     ALLOWED_TARGET_CIDRS: list[str] = _parse_csv(os.getenv("ALLOWED_TARGET_CIDRS", "172.16.0.0/12"))
 

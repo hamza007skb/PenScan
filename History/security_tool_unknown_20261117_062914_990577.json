@@ -1,0 +1,10 @@
+{
+  "technique": "security_tool",
+  "target": "unknown",
+  "command": [
+    "nikto",
+    "-host",
+    "http://hrms-web:8080"
+  ],
+  "result": "- Nikto v2.6.1\n---------------------------------------------------------------------------\n+ Target IP:          172.18.0.9\n+ Target Hostname:    hrms-web\n+ Target Port:        8080\n+ Platform:           Unknown\n+ Start Time:         2026-11-17 01:28:25 (GMT0)\n---------------------------------------------------------------------------\n+ Server: Kestrel\n+ No CGI Directories found (use '-C all' to force check all possible dirs). CGI tests skipped.\n+ [013587] /: Suggested security header missing: x-content-type-options. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options\n+ [013587] /: Suggested security header missing: content-security-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP\n+ [013587] /: Suggested security header missing: strict-transport-security. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security\n+ [013587] /: Suggested security header missing: referrer-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy\n+ [013587] /: Suggested security header missing: permissions-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy\n+ [007342] /: X-Frame-Options header is deprecated and was replaced with the Content-Security-Policy HTTP header with the frame-ancestors directive. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options\n+ [007352] /: The X-Content-Type-Options header is not set. This could allow the user agent to render the content of the site in a different fashion to the MIME type. See: https://www.netsparker.com/web-vulnerability-scanner/vulnerabilities/missing-content-type-header/\n+ 7958 requests: 0 errors and 7 items reported on the remote host\n+ End Time:           2026-11-17 01:29:14 (GMT0) (49 seconds)\n---------------------------------------------------------------------------\n+ 1 host(s) tested\n"
+}
