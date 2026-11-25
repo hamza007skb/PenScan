@@ -1,0 +1,18 @@
+{
+  "technique": "nuclei",
+  "target": "hrms-web",
+  "command": [
+    "nuclei",
+    "-u",
+    "http://hrms-web:8080",
+    "-jsonl",
+    "-o",
+    "/root/output/nuclei_hrms-web.jsonl",
+    "-silent",
+    "-severity",
+    "medium",
+    "-tags",
+    "misconfig,exposure"
+  ],
+  "result": ""
+}

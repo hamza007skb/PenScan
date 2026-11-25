@@ -85,6 +85,15 @@ GROUND_TRUTH: dict[str, list[dict]] = {
     "juice-shop": [
         {"port": 3000, "protocol": "tcp", "service": "http"},
     ],
+    # hrms-web: confirmed via `docker exec kali nmap -p- -sV hrms-web` -> exactly
+    # one open TCP port, 8080/http, correctly fingerprinted by Nmap as "Microsoft
+    # Kestrel httpd" (the real .NET/ASP.NET Core Kestrel server this container
+    # runs) — a normally-running container, same confidence level as dvwa/
+    # juice-shop. hrms-db (SQL Server) is a separate container, not part of
+    # this host's own exposed surface.
+    "hrms-web": [
+        {"port": 8080, "protocol": "tcp", "service": "http"},
+    ],
     # See the module docstring above — this target's container does not
     # stay up under `docker start` long enough for a normal full scan;
     # this list is the union of what repeated live nmap scans actually

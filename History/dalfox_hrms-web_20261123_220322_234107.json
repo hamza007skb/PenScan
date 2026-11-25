@@ -1,0 +1,15 @@
+{
+  "technique": "dalfox",
+  "target": "hrms-web",
+  "command": [
+    "dalfox",
+    "url",
+    "http://hrms-web:8080/account/ForgotPassword",
+    "--format",
+    "json",
+    "-o",
+    "/root/output/dalfox_hrms-web.json",
+    "--silence"
+  ],
+  "result": ""
+}

