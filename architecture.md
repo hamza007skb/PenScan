@@ -277,8 +277,8 @@ exploit-script test described in §5.
 ## 7. Ground truth / false-positive measurement (`ground_truth.py`)
 
 A hardcoded, empirically verified ground-truth table (one entry per lab target:
-dvwa/juice-shop/vulnerable-host) compared against whatever `nmap_scan` has actually
-stored in Neo4j for that target. Matches on `(port, protocol)` only, deliberately not
+dvwa/juice-shop/vulnerable-host/hrms-web) compared against whatever `nmap_scan` has
+actually stored in Neo4j for that target. Matches on `(port, protocol)` only, deliberately not
 also requiring the service-name guess to match (Nmap's own fingerprint database can
 mislabel a correctly-detected port, which would otherwise double-count as both a false
 positive and a false negative) — a service-name mismatch on an otherwise-correct match

@@ -633,3 +633,24 @@ plus extended the lab with a real-world (not deliberately-vulnerable) target.
   *production* models, a leakage sanity-check (reconstructed test-set metrics matched
   the original training run's saved metrics to 16 significant digits), and the
   real-payload-vs-exploit-script domain-mismatch test.
+
+## 13. Live-verified run against the HRMS testbed, and a session handover doc
+
+- **`ground_truth.py` gained its `hrms-web` entry** (port 8080/http), confirmed the
+  same way as `dvwa`/`juice-shop`: a live `nmap -p- -sV hrms-web` against the
+  normally-running container, correctly fingerprinted as "Microsoft Kestrel httpd" —
+  same confidence tier as the other two always-up targets, unlike `vulnerable-host`'s
+  boot-window-limited entry.
+- **The full approval/exploitation pipeline (§12) was exercised live, end to end,
+  against `hrms-web`** — not just implemented and unit-checked. A real run produced
+  `nmap`/spidering/directory-discovery, SQLi probing, `dalfox`/`nuclei` scans, several
+  `exploit_finding` calls (a mix of approved and denied requests, including an
+  operator-modified parameter), and a `kill_switch_all` event. Every step's
+  `History/*.json` record and every LLM call log from that run is committed to the
+  repo as real audit-trail evidence, per the project's existing precedent of treating
+  `History/` as legitimate output rather than disposable runtime noise.
+- **`CONTEXT.md`** added at the repo root: a running handover log of what was built,
+  why, and what's still open (the dormant network model, the unresolved Milvus
+  standalone-launch issue, the not-yet-built graph-vs-claims hallucination check) —
+  separate from `CHANGES.md`'s full chronological history, meant to be the first
+  thing a future session (human or AI) reads to pick up without re-deriving context.

@@ -2,6 +2,8 @@
 
 See `architecture.md` (component architecture) and `dfd.md` (data flow) for the
 authoritative, detailed reference — this document is a higher-level project review.
+See `CONTEXT.md` for a session-by-session handover log of recent implementation work
+and open/known-incomplete items, and `CHANGES.md` for the full chronological history.
 
 ---
 
