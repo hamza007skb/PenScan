@@ -19,10 +19,18 @@ load_dotenv()
 
 
 class Settings:
-    # --- Neo4j ---
+    # --- Neo4j (working graph: live per-engagement recon/exploit state) ---
     NEO4J_URI: str = os.getenv("NEO4J_URI", "neo4j://127.0.0.1:7687")
     NEO4J_USER: str = os.getenv("NEO4J_USER", "neo4j")
     NEO4J_PASSWORD: str = os.getenv("NEO4J_PASSWORD", "testpassword")
+
+    # --- Neo4j (knowledge graph: separate instance for the curated CVE/
+    # AttackPattern/WeaknessCategory/Impact/Software reference graph, kept
+    # physically apart from the working graph above so a leak into one
+    # can't pull in the other) ---
+    NEO4J_KG_URI: str = os.getenv("NEO4J_KG_URI", "neo4j://127.0.0.1:7688")
+    NEO4J_KG_USER: str = os.getenv("NEO4J_KG_USER", "neo4j")
+    NEO4J_KG_PASSWORD: str = os.getenv("NEO4J_KG_PASSWORD", "testpassword")
 
     # --- LLM provider ---
     # FR05-07: support both a cloud-hosted API and a locally-deployed

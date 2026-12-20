@@ -418,11 +418,20 @@ export interface GraphEdge {
 export interface GraphData {
   nodes: GraphNode[]
   edges: GraphEdge[]
+  truncated?: boolean
 }
 
 export function getGraph(target?: string) {
   const qs = target ? `?target=${encodeURIComponent(target)}` : ''
   return request<GraphData>(`/api/neo4j/graph${qs}`)
+}
+
+// The curated CVE reference graph lives in its own separate Neo4j
+// instance (see Agents/coded_tools.py's _kg_driver) — a distinct
+// endpoint, not just another `target` on /api/neo4j/graph, so the UI can
+// treat it as a different kind of view rather than one more target.
+export function getKnowledgeGraph() {
+  return request<GraphData>('/api/neo4j/knowledge-graph')
 }
 
 // --- history ---
@@ -590,4 +599,46 @@ export async function getReportMarkdown(filename: string): Promise<string> {
 // as a file browsers can display inline (<iframe>) or download directly.
 export function getReportPdfUrl(filename: string): string {
   return withTokenParam(`${API_BASE}/api/reports/${encodeURIComponent(filename)}/pdf`)
+}
+
+// --- deployed GitHub-repo targets (server/routers/targets.py) ---
+
+export interface DeployedTarget {
+  slug: string
+  repo_url?: string
+  branch?: string | null
+  hostname?: string
+  port?: number
+  container_name?: string | null
+  build_method?: string
+  status: string // deploying | running | unreachable | failed | removed
+  step?: string
+  error?: string | null
+  created_at?: string
+  log?: string[]
+}
+
+export function listTargets() {
+  return request<DeployedTarget[]>('/api/targets')
+}
+
+export function deployTarget(repoUrl: string, branch?: string) {
+  return request<{ slug: string; status: string; message: string }>('/api/targets/deploy', {
+    method: 'POST',
+    body: JSON.stringify({ repo_url: repoUrl, branch: branch || null }),
+  })
+}
+
+export function getTargetStatus(slug: string) {
+  return request<DeployedTarget>(`/api/targets/${encodeURIComponent(slug)}/status`)
+}
+
+export function getTargetLogs(slug: string) {
+  return request<{ slug: string; logs: string }>(`/api/targets/${encodeURIComponent(slug)}/logs`)
+}
+
+export function deleteTarget(slug: string) {
+  return request<{ slug: string; status: string }>(`/api/targets/${encodeURIComponent(slug)}`, {
+    method: 'DELETE',
+  })
 }

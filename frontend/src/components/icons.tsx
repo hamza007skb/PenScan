@@ -131,3 +131,12 @@ export const PathsIcon = (p: SVGProps<SVGSVGElement>) => (
     <circle cx="20" cy="19" r="1.4" fill="currentColor" stroke="none" />
   </Icon>
 )
+
+export const RocketIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 00-2.91-.09z" />
+    <path d="M12 15l-3-3a22 22 0 014-9 11.5 11.5 0 017 7 22 22 0 01-9 4z" />
+    <path d="M9 12H4s.55-3.03 2-4a5 5 0 014-1" />
+    <path d="M15 12v5s3.03-.55 4-2a5 5 0 001-4" />
+  </Icon>
+)

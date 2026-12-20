@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  streamGraphRun, streamGraphRunParallel, approveExploit,
+  streamGraphRun, streamGraphRunParallel, approveExploit, listTargets,
   type RunGraphResult, type ParallelRunResult, type ParallelAssignment, type ApprovalRequest,
 } from '../lib/api'
 import { Panel, ErrorBox, LogStreamBox, Button, Badge } from './Panel'
@@ -116,6 +116,10 @@ type Mode = 'single' | 'parallel'
 
 export function RunPanel() {
   const [target, setTarget] = useState<string>(TARGETS[0])
+  // Deployed GitHub-repo targets (server/routers/targets.py) are added to
+  // the selector dynamically — a repo stood up via the Deploy panel becomes
+  // pentestable here the moment it's running, without any code change.
+  const [deployedTargets, setDeployedTargets] = useState<string[]>([])
   const [mode, setMode] = useState<Mode>('single')
   const [running, setRunning] = useState(false)
   const [logLines, setLogLines] = useState<string[]>([])
@@ -147,6 +151,13 @@ export function RunPanel() {
   const bufferRef = useRef('') // accumulates partial writes (print() emits text then "\n" as two writes)
 
   useEffect(() => () => stopRef.current(), []) // close the stream if the panel unmounts mid-run
+
+  // Pull in any running GitHub-repo targets so they appear in the selector.
+  useEffect(() => {
+    listTargets()
+      .then((ts) => setDeployedTargets(ts.filter((t) => t.status === 'running').map((t) => t.hostname || t.slug)))
+      .catch(() => {})
+  }, [])
 
   function resetState() {
     setRunning(true)
@@ -257,11 +268,22 @@ export function RunPanel() {
           disabled={running}
           className="rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-sm text-slate-100 disabled:opacity-50"
         >
-          {TARGETS.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
+          <optgroup label="Lab targets">
+            {TARGETS.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </optgroup>
+          {deployedTargets.length > 0 && (
+            <optgroup label="Deployed from GitHub">
+              {deployedTargets.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
 
         <div className="flex rounded-lg border border-white/10 bg-white/[0.02] p-1 text-sm">

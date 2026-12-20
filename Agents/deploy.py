@@ -1,0 +1,610 @@
+"""
+GitHub-repo -> live, pentestable target.
+
+Given any valid public GitHub repo URL, DeployAgent:
+  1. shallow-clones it into docker/deployed_repos/<slug>,
+  2. ANALYZES how to run it — an existing docker-compose, an existing
+     Dockerfile, or (when neither exists) an LLM-GENERATED Dockerfile
+     inferred from the repo's stack files (package.json / requirements.txt
+     / go.mod / *.csproj / composer.json / ...),
+  3. BUILDS a container image (or brings a compose project up),
+  4. RUNS it on the SAME isolated docker bridge network the lab targets
+     use (docker_labnet), hardened (memory / cpu / pids caps,
+     no-new-privileges) because the repo's build+run is untrusted code,
+  5. HEALTH-CHECKS it from inside the Kali container (lab hostnames only
+     resolve there),
+  6. REGISTERS the new hostname into the active engagement's scope so the
+     Safety Gate (scope.py) permits scanning it, then
+  7. the existing agent pipeline black-box pentests it unchanged.
+
+Long builds run as a background asyncio task; callers poll _status(slug).
+Teardown removes the container, the scope entry and the persisted record.
+"""
+import asyncio
+import datetime
+import json
+import os
+import re
+import shutil
+from pathlib import Path
+from typing import Optional
+
+from pydantic import BaseModel, Field
+
+import engagements
+from config import settings
+
+# The lab's docker-compose network (project "docker" -> "docker_labnet").
+# Every deployed target joins it so Kali can reach it by hostname, exactly
+# like dvwa / juice-shop.
+LAB_NETWORK = os.getenv("PENSCAN_LAB_NETWORK", "docker_labnet")
+KALI_CONTAINER = "kali"
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+DEPLOY_WORKDIR = _REPO_ROOT / "docker" / "deployed_repos"
+DEPLOYED_TARGETS_PATH = os.getenv(
+    "DEPLOYED_TARGETS_PATH", str(_REPO_ROOT / "scripts" / "deployed_targets.json")
+)
+
+# Hardening for `docker run` of an untrusted image. Deliberately moderate:
+# memory/cpu/pids caps + no-new-privileges stop runaway resource use and
+# privilege escalation without breaking ordinary web apps the way
+# --read-only / --cap-drop ALL often would.
+RUN_SECURITY_FLAGS = [
+    # 2g (not 512m) because Node/Angular/JVM apps OOM below that; swap==mem
+    # so a target can't swap-thrash the host. --cap-drop ALL / --read-only
+    # are deliberately NOT used: they break the common cases (binding :80
+    # needs NET_BIND_SERVICE, SQLite-backed apps need a writable rootfs),
+    # which defeats "any repo just works". no-new-privileges + pids/cpu/mem
+    # caps are the hardening that holds without breaking ordinary web apps.
+    "--memory=2g", "--memory-swap=2g", "--cpus=2.0", "--pids-limit=512",
+    "--security-opt", "no-new-privileges",
+]
+
+BUILD_TIMEOUT = int(os.getenv("DEPLOY_BUILD_TIMEOUT", "1200"))   # 20 min
+CLONE_TIMEOUT = int(os.getenv("DEPLOY_CLONE_TIMEOUT", "180"))
+HEALTH_TIMEOUT = int(os.getenv("DEPLOY_HEALTH_TIMEOUT", "180"))
+
+_COMPOSE_NAMES = ["docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"]
+
+# stack signal file -> (human stack name, default listen port)
+_STACK_SIGNALS = [
+    ("package.json", ("node", 3000)),
+    ("requirements.txt", ("python", 8000)),
+    ("Pipfile", ("python", 8000)),
+    ("pyproject.toml", ("python", 8000)),
+    ("manage.py", ("python-django", 8000)),
+    ("go.mod", ("go", 8080)),
+    ("pom.xml", ("java", 8080)),
+    ("build.gradle", ("java", 8080)),
+    ("composer.json", ("php", 80)),
+    ("Gemfile", ("ruby", 3000)),
+]
+
+
+# ---------------------------------------------------------------------------
+# Persistence: scripts/deployed_targets.json
+# ---------------------------------------------------------------------------
+def _load_targets() -> dict:
+    if os.path.exists(DEPLOYED_TARGETS_PATH):
+        try:
+            with open(DEPLOYED_TARGETS_PATH) as f:
+                return json.load(f)
+        except Exception:
+            return {"targets": {}}
+    return {"targets": {}}
+
+
+def _save_targets(data: dict) -> None:
+    os.makedirs(os.path.dirname(DEPLOYED_TARGETS_PATH) or ".", exist_ok=True)
+    with open(DEPLOYED_TARGETS_PATH, "w") as f:
+        json.dump(data, f, indent=2)
+
+
+def list_targets() -> list[dict]:
+    """Persisted targets merged with any live in-flight deploy status."""
+    data = _load_targets()
+    out = []
+    for slug, rec in data.get("targets", {}).items():
+        merged = dict(rec)
+        if slug in _STATUS:
+            merged.update({k: _STATUS[slug][k] for k in ("status", "step", "error") if k in _STATUS[slug]})
+        out.append(merged)
+    # include deploys that are in-flight but not yet persisted
+    for slug, st in _STATUS.items():
+        if slug not in data.get("targets", {}):
+            out.append({"slug": slug, **st})
+    return sorted(out, key=lambda r: r.get("created_at", ""), reverse=True)
+
+
+def get_target(slug: str) -> Optional[dict]:
+    rec = _load_targets().get("targets", {}).get(slug)
+    if rec and slug in _STATUS:
+        rec = {**rec, **{k: _STATUS[slug][k] for k in ("status", "step", "error") if k in _STATUS[slug]}}
+    if not rec and slug in _STATUS:
+        return {"slug": slug, **_STATUS[slug]}
+    return rec
+
+
+# In-memory live status for in-flight/background deploys.
+# slug -> {"status", "step", "log": [...], "error"}
+_STATUS: dict[str, dict] = {}
+
+
+def status(slug: str) -> Optional[dict]:
+    live = _STATUS.get(slug)
+    rec = _load_targets().get("targets", {}).get(slug)
+    if live and rec:
+        return {**rec, **live}
+    return live or rec
+
+
+# ---------------------------------------------------------------------------
+class EnvVar(BaseModel):
+    key: str
+    value: str
+
+
+class GeneratedBuild(BaseModel):
+    """Structured output when we have to synthesise a Dockerfile. `env` is a
+    LIST of {key,value} (not a free-form dict) because OpenAI strict
+    structured-output rejects an open-ended object — a dict's JSON schema
+    lacks the required `additionalProperties: false`."""
+    dockerfile: str = Field(description="A complete, valid Dockerfile that builds and runs this repo as a web service. Must end with a CMD/ENTRYPOINT that starts the server in the foreground and EXPOSE the listen port.")
+    port: int = Field(description="The TCP port the app listens on inside the container.")
+    env: list[EnvVar] = Field(default_factory=list, description="Environment variables the app needs, with safe lab defaults, as key/value pairs.")
+    notes: str = Field(default="", description="One line on how the app was detected / any caveat.")
+
+
+def _slugify(repo_url: str) -> str:
+    name = repo_url.rstrip("/").split("/")[-1]
+    name = re.sub(r"\.git$", "", name)
+    name = re.sub(r"[^a-zA-Z0-9]+", "-", name).strip("-").lower()
+    return (name or "repo")[:40]
+
+
+class DeployAgent:
+    def __init__(self, llm=None):
+        self._llm = llm  # lazily created via get_llm() only if AI-gen is needed
+        DEPLOY_WORKDIR.mkdir(parents=True, exist_ok=True)
+
+    # -- subprocess helper (host side), same shape as DockerAgent --
+    async def _run(self, cmd: list[str], timeout: int, cwd: Optional[str] = None) -> tuple[int, str]:
+        proc = await asyncio.create_subprocess_exec(
+            *cmd, cwd=cwd,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+        )
+        try:
+            out, _ = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+        except asyncio.TimeoutError:
+            proc.kill()
+            await proc.wait()
+            return 124, f"timed out after {timeout}s: {' '.join(cmd)}"
+        return proc.returncode, out.decode(errors="replace")
+
+    def _log(self, slug: str, line: str) -> None:
+        st = _STATUS.setdefault(slug, {"status": "deploying", "step": "", "log": [], "error": None})
+        st["log"].append(line)
+        st["log"] = st["log"][-200:]  # bound
+        print(f"[Deploy:{slug}] {line}")
+
+    def _step(self, slug: str, step: str) -> None:
+        st = _STATUS.setdefault(slug, {"status": "deploying", "step": "", "log": [], "error": None})
+        st["step"] = step
+        self._log(slug, f"== {step} ==")
+
+    # -- stage 1: clone --
+    async def clone(self, slug: str, repo_url: str, branch: Optional[str]) -> Path:
+        dest = DEPLOY_WORKDIR / slug
+        if dest.exists():
+            shutil.rmtree(dest, ignore_errors=True)
+        cmd = ["git", "clone", "--depth", "1"]
+        if branch:
+            cmd += ["--branch", branch]
+        cmd += [repo_url, str(dest)]
+        rc, out = await self._run(cmd, timeout=CLONE_TIMEOUT)
+        if rc != 0:
+            raise RuntimeError(f"git clone failed: {out[-400:]}")
+        return dest
+
+    # -- stage 2: analyze --
+    def analyze(self, repo_dir: Path) -> dict:
+        for name in _COMPOSE_NAMES:
+            if (repo_dir / name).exists():
+                return {"method": "compose", "compose_file": name}
+        if (repo_dir / "Dockerfile").exists():
+            port = self._port_from_dockerfile(repo_dir / "Dockerfile")
+            return {"method": "dockerfile", "dockerfile": "Dockerfile", "port": port}
+        # nested Dockerfile (e.g. src/App/Dockerfile) — pick the shallowest
+        nested = sorted(repo_dir.rglob("Dockerfile"), key=lambda p: len(p.parts))
+        if nested:
+            rel = nested[0].relative_to(repo_dir)
+            return {"method": "dockerfile", "dockerfile": str(rel),
+                    "port": self._port_from_dockerfile(nested[0])}
+        return {"method": "ai"}
+
+    @staticmethod
+    def _port_from_dockerfile(path: Path) -> Optional[int]:
+        try:
+            for line in path.read_text(errors="replace").splitlines():
+                m = re.match(r"\s*EXPOSE\s+(\d+)", line, re.IGNORECASE)
+                if m:
+                    return int(m.group(1))
+        except Exception:
+            pass
+        return None
+
+    def _detect_stack(self, repo_dir: Path) -> tuple[str, int]:
+        for fname, (stack, port) in _STACK_SIGNALS:
+            if (repo_dir / fname).exists():
+                return stack, port
+        return "unknown", 8080
+
+    def _detect_dotnet(self, repo_dir: Path) -> Optional[dict]:
+        """A .NET repo has no manifest in _STACK_SIGNALS, so detect it from
+        *.csproj and pick the web entrypoint project (the one whose folder
+        has Program.cs/Startup.cs), reading its TargetFramework so the build
+        uses a matching SDK/runtime image instead of guessing a version."""
+        csprojs = [p for p in repo_dir.rglob("*.csproj")
+                   if not any(part in {"bin", "obj", ".git"} for part in p.parts)]
+        if not csprojs:
+            return None
+
+        def score(p: Path) -> int:
+            d, name, s = p.parent, p.stem.lower(), 0
+            if (d / "Program.cs").exists() or (d / "Startup.cs").exists():
+                s += 10
+            if any(k in name for k in ("web", "api", "server", "site", "app")):
+                s += 3
+            if any(k in name for k in ("test", "mobile", "maui", "benchmark")):
+                s -= 8
+            return s
+
+        main = max(csprojs, key=score)
+        tfm = "net8.0"
+        try:
+            m = re.search(r"<TargetFramework>\s*([^<\s]+)\s*</TargetFramework>",
+                          main.read_text(errors="replace"))
+            if m:
+                tfm = m.group(1).strip()
+        except Exception:
+            pass
+        return {"tfm": tfm, "csproj": main.relative_to(repo_dir).as_posix()}
+
+    def _detect_php(self, repo_dir: Path) -> Optional[dict]:
+        """A plain PHP site often has no manifest in _STACK_SIGNALS — detect
+        it from a top-level index.php / *.php presence (or composer.json) so
+        the build uses an official php:-apache image with the common
+        extensions, instead of the model guessing a base image."""
+        if (repo_dir / "composer.json").exists():
+            return {"composer": True}
+        shallow_php = [p for p in repo_dir.rglob("*.php")
+                       if len(p.relative_to(repo_dir).parts) <= 2
+                       and not any(part in {"vendor", ".git"} for part in p.parts)]
+        if (repo_dir / "index.php").exists() or len(shallow_php) >= 3:
+            return {"composer": False}
+        return None
+
+    def _repo_digest(self, repo_dir: Path) -> str:
+        """A compact description of the repo for the LLM: a shallow file
+        tree plus the content of the key manifest files it finds."""
+        lines = ["FILE TREE (top levels):"]
+        for p in sorted(repo_dir.rglob("*")):
+            rel = p.relative_to(repo_dir)
+            if len(rel.parts) > 3 or any(part in {".git", "node_modules", "vendor", "dist", "build"} for part in rel.parts):
+                continue
+            lines.append(("  " * (len(rel.parts) - 1)) + rel.parts[-1] + ("/" if p.is_dir() else ""))
+            if len(lines) > 400:
+                break
+        lines.append("\nKEY MANIFEST FILES:")
+        for fname, _ in _STACK_SIGNALS:
+            f = repo_dir / fname
+            if f.exists() and f.is_file():
+                try:
+                    content = f.read_text(errors="replace")[:2500]
+                except Exception:
+                    continue
+                lines.append(f"\n----- {fname} -----\n{content}")
+        return "\n".join(lines)[:12000]
+
+    # -- stage 2b: AI-generated Dockerfile --
+    async def ai_generate(self, slug: str, repo_dir: Path) -> dict:
+        if self._llm is None:
+            from llm import get_llm
+            self._llm = get_llm()
+        stack, default_port = self._detect_stack(repo_dir)
+        dotnet = self._detect_dotnet(repo_dir)
+        if dotnet:
+            stack, default_port = f"dotnet {dotnet['tfm']}", 8080
+        php = None if dotnet else self._detect_php(repo_dir)
+        if php:
+            stack, default_port = "php", 80
+        digest = self._repo_digest(repo_dir)
+        prompt = (
+            "You are a DevOps engineer. Below is a GitHub repo's file tree and key manifest "
+            "files. Produce a COMPLETE, working Dockerfile that builds and runs this repository "
+            "as a single foreground web service, suitable to run in an isolated lab for security "
+            "testing. Rules:\n"
+            "- use an appropriate official base image for the detected stack; install dependencies; "
+            "build if needed; end with a CMD that starts the server in the FOREGROUND.\n"
+            "- Determine the ACTUAL port the app listens on by reading the code/config (look for "
+            "app.listen(...), .run(port=...), runserver 0.0.0.0:PORT, server.port, process.env.PORT "
+            "fallbacks, etc.) — do NOT just assume the stack default.\n"
+            "- The app MUST bind 0.0.0.0, not localhost/127.0.0.1, or it is unreachable on the network.\n"
+            "- If the app reads its port from a PORT environment variable, you MUST also add "
+            "`ENV PORT=<port>` so it binds the port you EXPOSE. Keep EXPOSE, ENV PORT and the real "
+            "listen port all equal. Report that same number as `port`.\n"
+            "Do not use docker-compose. Keep it minimal and correct. "
+            f"Detected stack hint: {stack} (typical port {default_port}, but VERIFY from the code).\n\n"
+            f"{digest}"
+        )
+        if dotnet:
+            _sdk = dotnet["tfm"].replace("net", "")
+            _dll = Path(dotnet["csproj"]).stem
+            prompt += (
+                "\n\n=== .NET BUILD RULES (FOLLOW EXACTLY) ===\n"
+                f"This is a .NET project, TargetFramework {dotnet['tfm']}. "
+                f"Main web project: {dotnet['csproj']}.\n"
+                "Produce a multi-stage Dockerfile with these EXACT lines (only change nothing):\n"
+                f"FROM mcr.microsoft.com/dotnet/sdk:{_sdk} AS build\n"
+                "WORKDIR /src\n"
+                "COPY . .\n"
+                f"RUN dotnet restore \"{dotnet['csproj']}\"\n"
+                f"RUN dotnet publish \"{dotnet['csproj']}\" -c Release -o /app/publish --no-restore\n"
+                f"FROM mcr.microsoft.com/dotnet/aspnet:{_sdk}\n"
+                "WORKDIR /app\n"
+                "COPY --from=build /app/publish .\n"
+                "ENV ASPNETCORE_URLS=http://0.0.0.0:8080\n"
+                "EXPOSE 8080\n"
+                f"CMD [\"dotnet\", \"{_dll}.dll\"]\n"
+                "Report port 8080. Do NOT add HEALTHCHECK, extra services, or a database container.\n"
+            )
+        if php:
+            prompt += (
+                "\n\n=== PHP BUILD RULES (FOLLOW EXACTLY) ===\n"
+                "This is a PHP web app. Produce a Dockerfile with these EXACT lines:\n"
+                "FROM php:8.3-apache\n"
+                "RUN apt-get update && apt-get install -y --no-install-recommends "
+                "libzip-dev libpng-dev libonig-dev unzip && "
+                "docker-php-ext-install mbstring gd zip && a2enmod rewrite && "
+                "rm -rf /var/lib/apt/lists/*\n"
+                + ("COPY . /var/www/html/\n" if not php.get("composer") else
+                   "COPY . /var/www/html/\nRUN if [ -f /var/www/html/composer.json ]; then "
+                   "curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin "
+                   "--filename=composer && cd /var/www/html && composer install --no-dev --no-interaction "
+                   "|| true; fi\n")
+                + "RUN chown -R www-data:www-data /var/www/html\n"
+                "EXPOSE 80\n"
+                "CMD [\"apache2-foreground\"]\n"
+                "The app is served by Apache on port 80. Report port 80. Do NOT add a database container.\n"
+            )
+        self._log(slug, f"AI: detected stack '{stack}', asking the model for a Dockerfile...")
+        structured = self._llm.with_structured_output(GeneratedBuild)
+        plan: GeneratedBuild = await structured.ainvoke(prompt)
+        dockerfile_path = repo_dir / "Dockerfile.penscan"
+        dockerfile_path.write_text(plan.dockerfile)
+        env = {e.key: e.value for e in (plan.env or [])}
+        self._log(slug, f"AI: generated Dockerfile (port {plan.port}). {plan.notes}")
+        return {"method": "ai", "dockerfile": "Dockerfile.penscan",
+                "port": plan.port, "env": env}
+
+    # -- stage 3: build + run --
+    async def _build_image(self, slug: str, repo_dir: Path, dockerfile_rel: str) -> str:
+        image = f"penscan-target-{slug}:latest"
+        self._step(slug, f"Building image (Dockerfile: {dockerfile_rel})")
+        rc, out = await self._run(
+            ["docker", "build", "-t", image, "-f", str(repo_dir / dockerfile_rel), str(repo_dir)],
+            timeout=BUILD_TIMEOUT,
+        )
+        self._log(slug, out[-1200:])
+        if rc != 0:
+            raise RuntimeError(f"docker build failed (rc={rc}). Tail: {out[-500:]}")
+        return image
+
+    async def _run_container(self, slug: str, image: str, port: int, env: dict) -> str:
+        container = f"penscan-target-{slug}"
+        await self._run(["docker", "rm", "-f", container], timeout=30)  # clear any stale one
+        self._step(slug, f"Starting container on {LAB_NETWORK} (hostname '{slug}', port {port})")
+        cmd = ["docker", "run", "-d", "--name", container,
+               "--network", LAB_NETWORK, "--network-alias", slug, "--hostname", slug,
+               "--restart", "unless-stopped", *RUN_SECURITY_FLAGS]
+        for k, v in (env or {}).items():
+            cmd += ["-e", f"{k}={v}"]
+        cmd += [image]
+        rc, out = await self._run(cmd, timeout=120)
+        if rc != 0:
+            raise RuntimeError(f"docker run failed: {out[-400:]}")
+        return container
+
+    async def _compose_up(self, slug: str, repo_dir: Path, compose_file: str) -> tuple[str, int]:
+        """Best-effort path for repos that ship their own compose file:
+        bring the project up, then attach its web container to the lab
+        network with the slug as alias so Kali can reach it by hostname."""
+        project = f"penscan-{slug}"
+        self._step(slug, f"Bringing up compose project '{project}'")
+        rc, out = await self._run(
+            ["docker", "compose", "-p", project, "-f", str(repo_dir / compose_file), "up", "-d", "--build"],
+            timeout=BUILD_TIMEOUT, cwd=str(repo_dir),
+        )
+        self._log(slug, out[-1200:])
+        if rc != 0:
+            raise RuntimeError(f"docker compose up failed: {out[-500:]}")
+        # find the project's containers and their published/exposed ports
+        rc, ps = await self._run(
+            ["docker", "ps", "--filter", f"label=com.docker.compose.project={project}",
+             "--format", "{{.Names}}|{{.Ports}}"], timeout=30)
+        rows = [r for r in ps.splitlines() if r.strip()]
+        if not rows:
+            raise RuntimeError("compose came up but no running containers were found.")
+        # pick the container that looks like the web service (lowest exposed port)
+        best_name, best_port = None, None
+        for row in rows:
+            name = row.split("|", 1)[0]
+            ports = re.findall(r"(?::|->)(\d+)", row)
+            cport = re.findall(r"(\d+)/tcp", row)
+            candidate = None
+            for p in (cport or ports):
+                pi = int(p)
+                if pi in (80, 443, 3000, 8000, 8080, 5000, 8081, 4000, 9000):
+                    candidate = pi
+                    break
+            if candidate and (best_port is None or candidate < best_port):
+                best_name, best_port = name, candidate
+        if not best_name:
+            best_name = rows[0].split("|", 1)[0]
+            best_port = 80
+        await self._run(["docker", "network", "connect", "--alias", slug, LAB_NETWORK, best_name], timeout=30)
+        self._log(slug, f"Attached compose web container '{best_name}' to {LAB_NETWORK} as '{slug}' (port {best_port})")
+        return best_name, best_port
+
+    # -- stage 4: health check from Kali --
+    async def health_check(self, slug: str, port: int) -> bool:
+        self._step(slug, f"Health check: waiting for {slug}:{port} from Kali")
+        deadline = HEALTH_TIMEOUT
+        probe = (f"for i in $(seq 1 {deadline // 3}); do "
+                 f"(exec 3<>/dev/tcp/{slug}/{port}) 2>/dev/null && {{ echo UP; exit 0; }}; sleep 3; done; echo DOWN; exit 1")
+        rc, out = await self._run(
+            ["docker", "exec", KALI_CONTAINER, "bash", "-c", probe], timeout=deadline + 20)
+        up = "UP" in out
+        self._log(slug, f"Health check: {'reachable' if up else 'NOT reachable'} at {slug}:{port}")
+        return up
+
+    async def _detect_listening_port(self, container: str) -> Optional[int]:
+        """When the declared/EXPOSE port is wrong (a very common AI-gen /
+        Heroku-style case: the app reads PORT and binds something else), find
+        the port the container is ACTUALLY listening on by parsing
+        /proc/net/tcp{,6} inside it — no tools needed, works on any image
+        with a shell. Returns the lowest 0.0.0.0-bound LISTEN port (ignoring
+        loopback-only and SSH), or None."""
+        rc, out = await self._run(
+            ["docker", "exec", container, "sh", "-c",
+             "cat /proc/net/tcp /proc/net/tcp6 2>/dev/null"], timeout=20)
+        if rc != 0 or not out:
+            return None
+        ports = set()
+        for line in out.splitlines():
+            parts = line.split()
+            if len(parts) < 4 or parts[3] != "0A":  # 0A == LISTEN
+                continue
+            try:
+                addr_hex, port_hex = parts[1].rsplit(":", 1)
+                p = int(port_hex, 16)
+            except ValueError:
+                continue
+            # only ports bound to all interfaces are reachable over the bridge
+            if addr_hex in ("00000000", "00000000000000000000000000000000") and p not in (22,):
+                ports.add(p)
+        return min(ports) if ports else None
+
+    # -- orchestration --
+    async def deploy(self, repo_url: str, branch: Optional[str] = None,
+                     env_overrides: Optional[dict] = None, port_override: Optional[int] = None) -> dict:
+        slug = _slugify(repo_url)
+        _STATUS[slug] = {"status": "deploying", "step": "starting", "log": [], "error": None}
+        self._log(slug, f"Deploying {repo_url} (branch={branch or 'default'}) as '{slug}'")
+        try:
+            self._step(slug, "Cloning repository")
+            repo_dir = await self.clone(slug, repo_url, branch)
+
+            plan = self.analyze(repo_dir)
+            self._log(slug, f"Analysis: method={plan['method']}")
+
+            container = None
+            if plan["method"] == "compose":
+                container, port = await self._compose_up(slug, repo_dir, plan["compose_file"])
+                env = {}
+                build_method = "compose"
+            else:
+                if plan["method"] == "ai":
+                    plan = await self.ai_generate(slug, repo_dir)
+                    build_method = "ai-dockerfile"
+                else:
+                    build_method = "dockerfile"
+                port = port_override or plan.get("port") or self._detect_stack(repo_dir)[1]
+                env = {**(plan.get("env") or {}), **(env_overrides or {})}
+                image = await self._build_image(slug, repo_dir, plan["dockerfile"])
+                container = await self._run_container(slug, image, port, env)
+
+            reachable = await self.health_check(slug, port)
+            # Port-detection fallback: the declared/EXPOSE port is often wrong
+            # for apps that pick their own port (PORT env, Heroku-style). If
+            # it's unreachable but the container is up, find the port it's
+            # really listening on and switch to it.
+            if not reachable and container:
+                detected = await self._detect_listening_port(container)
+                if detected and detected != port:
+                    self._log(slug, f"Declared port {port} unreachable — container is actually "
+                                     f"listening on {detected}; switching and re-checking.")
+                    if await self.health_check(slug, detected):
+                        port = detected
+                        reachable = True
+
+            self._step(slug, "Registering target in engagement scope")
+            engagements.register_deployed_host(slug)
+
+            record = {
+                "slug": slug, "repo_url": repo_url, "branch": branch,
+                "hostname": slug, "port": port, "container_name": container,
+                "build_method": build_method, "env": env,
+                "status": "running" if reachable else "unreachable",
+                "created_at": datetime.datetime.now().isoformat(),
+                "error": None if reachable else "Built and started but not reachable on its port yet — it may still be booting, or the detected port is wrong.",
+            }
+            data = _load_targets()
+            data.setdefault("targets", {})[slug] = record
+            _save_targets(data)
+
+            _STATUS[slug].update({"status": record["status"], "step": "done",
+                                  "error": record["error"], "target": record})
+            self._log(slug, f"DONE — status={record['status']}, reachable from Kali at {slug}:{port}")
+            return record
+        except Exception as e:
+            msg = str(e)
+            self._log(slug, f"FAILED: {msg}")
+            _STATUS[slug].update({"status": "failed", "step": "error", "error": msg})
+            # persist the failure so the UI can show it + offer teardown/retry
+            data = _load_targets()
+            data.setdefault("targets", {})[slug] = {
+                "slug": slug, "repo_url": repo_url, "branch": branch, "hostname": slug,
+                "status": "failed", "error": msg,
+                "created_at": datetime.datetime.now().isoformat(),
+            }
+            _save_targets(data)
+            return {"slug": slug, "status": "failed", "error": msg}
+
+    async def logs(self, slug: str, tail: int = 200) -> str:
+        container = f"penscan-target-{slug}"
+        rec = _load_targets().get("targets", {}).get(slug)
+        if rec and rec.get("container_name"):
+            container = rec["container_name"]
+        rc, out = await self._run(["docker", "logs", "--tail", str(tail), container], timeout=30)
+        return out
+
+    async def teardown(self, slug: str) -> dict:
+        rec = _load_targets().get("targets", {}).get(slug)
+        container = (rec or {}).get("container_name") or f"penscan-target-{slug}"
+        await self._run(["docker", "rm", "-f", container], timeout=60)
+        # if it was a compose project, best-effort down it too
+        if rec and rec.get("build_method") == "compose":
+            repo_dir = DEPLOY_WORKDIR / slug
+            for name in _COMPOSE_NAMES:
+                if (repo_dir / name).exists():
+                    await self._run(["docker", "compose", "-p", f"penscan-{slug}", "-f",
+                                     str(repo_dir / name), "down", "-v"], timeout=120, cwd=str(repo_dir))
+                    break
+        await self._run(["docker", "rmi", "-f", f"penscan-target-{slug}:latest"], timeout=60)
+        engagements.unregister_deployed_host(slug)
+        shutil.rmtree(DEPLOY_WORKDIR / slug, ignore_errors=True)
+        data = _load_targets()
+        data.get("targets", {}).pop(slug, None)
+        _save_targets(data)
+        _STATUS.pop(slug, None)
+        return {"slug": slug, "status": "removed"}
+
+
+def restore_deployed_scope() -> None:
+    """On server startup, re-add every persisted running target's hostname
+    to the runtime master range so scope.py keeps permitting it after a
+    restart (settings.ALLOWED_TARGET_HOSTS is rebuilt fresh each process)."""
+    for slug, rec in _load_targets().get("targets", {}).items():
+        if rec.get("status") in ("running", "unreachable"):
+            settings.ALLOWED_TARGET_HOSTS.add((rec.get("hostname") or slug).lower())

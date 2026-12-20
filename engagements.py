@@ -141,6 +141,48 @@ def module_enabled(module: str) -> bool:
     return module in active.get("enabled_modules", [])
 
 
+def register_deployed_host(host: str) -> None:
+    """Add a freshly deployed GitHub-repo target's hostname to BOTH the
+    runtime master testbed range (settings.ALLOWED_TARGET_HOSTS, so the
+    testbed-range guard accepts it) and the ACTIVE engagement's
+    allowed_hosts (so scope.py permits scanning it), persisting the
+    latter. This is a sanctioned, SYSTEM-initiated scope expansion for a
+    target the operator explicitly asked us to stand up via the Deploy
+    panel — deliberately NOT routed through _validate_within_testbed,
+    which guards an operator HAND-TYPING a host, a different trust case."""
+    host = (host or "").strip().lower()
+    if not host:
+        return
+    settings.ALLOWED_TARGET_HOSTS.add(host)
+    data = _load()
+    active_id = data.get("active_id")
+    eng = data.get("engagements", {}).get(active_id) if active_id else None
+    if not eng:
+        return
+    hosts = eng.setdefault("allowed_hosts", [])
+    if host not in [h.lower() for h in hosts]:
+        hosts.append(host)
+        _save(data)
+
+
+def unregister_deployed_host(host: str) -> None:
+    """Reverse of register_deployed_host — on teardown, drop the hostname
+    from the runtime master range and from every engagement's scope."""
+    host = (host or "").strip().lower()
+    if not host:
+        return
+    settings.ALLOWED_TARGET_HOSTS.discard(host)
+    data = _load()
+    changed = False
+    for eng in data.get("engagements", {}).values():
+        new_hosts = [h for h in eng.get("allowed_hosts", []) if h.lower() != host]
+        if len(new_hosts) != len(eng.get("allowed_hosts", [])):
+            eng["allowed_hosts"] = new_hosts
+            changed = True
+    if changed:
+        _save(data)
+
+
 def ensure_default_engagement() -> Optional[dict]:
     """Seeds one engagement covering today's existing defaults on first
     run, same reasoning as auth.ensure_default_user() — FR02-06 ("block

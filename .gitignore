@@ -35,3 +35,9 @@ frontend/dist/
 # GitHub's 100MB limit) — provenance and reproduction steps are documented
 # in evaluator_data/README.md instead of vendoring the data itself.
 /evaluator_data/
+
+# GitHub repos cloned by Agents/deploy.py for live pentest targets — each
+# has its own .git directory, so adding them directly creates broken
+# "embedded repository" entries instead of real submodules. Regenerable by
+# re-running the deploy flow, not source.
+/docker/deployed_repos/

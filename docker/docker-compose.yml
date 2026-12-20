@@ -42,7 +42,7 @@ services:
       # every exploit attempt after that fails on DNS/"no route to host"
       # because the target is simply dead, not because of a code bug. The
       # Docker VM here has 11GB+ free, so raising the heap ceiling is safe.
-      - NODE_OPTIONS=--max-old-space-size=4096
+      - NODE_OPTIONS=--max-old-space-size=8192
     # Backstop for the same scenario: if it still dies under load for any
     # reason, come back up automatically instead of staying dead (and
     # un-reachable by hostname) for the rest of a run.
@@ -96,6 +96,28 @@ services:
       - "7687:7687"
     volumes:
       - neo4j_data:/data
+    networks:
+      - labnet
+
+  # Separate Neo4j instance for the curated CVE knowledge graph (CVE /
+  # AttackPattern / WeaknessCategory / Impact / Software). Kept physically
+  # apart from the working graph above — the two used to live in the same
+  # database distinguished only by a query-time sentinel, which let an
+  # unfiltered match on the live recon graph leak thousands of per-host
+  # nodes into what was supposed to be a small, static reference graph.
+  # A relationship can't span two Neo4j instances, so the agent links the
+  # two via a lightweight :CVERef pointer node on the working graph instead
+  # of a real edge into this instance (see Agents/coded_tools.py).
+  neo4j-knowledge:
+    image: neo4j:5
+    container_name: neo4j-knowledge
+    environment:
+      NEO4J_AUTH: neo4j/testpassword
+    ports:
+      - "7475:7474"
+      - "7688:7687"
+    volumes:
+      - neo4j_kg_data:/data
     networks:
       - labnet
 
@@ -177,6 +199,7 @@ networks:
 
 volumes:
   neo4j_data:
+  neo4j_kg_data:
   minio_data:
   hrms_db_data:
   hrms_storage:

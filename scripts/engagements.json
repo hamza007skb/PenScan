@@ -11,7 +11,11 @@
         "juice-shop",
         "localhost",
         "vulnerable-host",
-        "hrms-web"
+        "hrms-web",
+        "tiredful-api",
+        "node-js-getting-started",
+        "sgi-hr",
+        "bludit"
       ],
       "allowed_cidrs": [
         "172.16.0.0/12"

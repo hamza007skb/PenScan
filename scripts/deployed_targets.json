@@ -1,0 +1,66 @@
+{
+  "targets": {
+    "tiredful-api": {
+      "slug": "tiredful-api",
+      "repo_url": "https://github.com/payatu/Tiredful-API",
+      "branch": null,
+      "hostname": "tiredful-api",
+      "port": 8000,
+      "container_name": "penscan-target-tiredful-api",
+      "build_method": "dockerfile",
+      "env": {},
+      "status": "running",
+      "created_at": "2026-11-27T03:44:25.076872",
+      "error": null
+    },
+    "node-js-getting-started": {
+      "slug": "node-js-getting-started",
+      "repo_url": "https://github.com/heroku/node-js-getting-started",
+      "branch": null,
+      "hostname": "node-js-getting-started",
+      "port": 3000,
+      "container_name": "penscan-target-node-js-getting-started",
+      "build_method": "ai-dockerfile",
+      "env": {
+        "PORT": "3000"
+      },
+      "status": "running",
+      "created_at": "2026-11-27T03:55:56.208928",
+      "error": null
+    },
+    "sgi-hr": {
+      "slug": "sgi-hr",
+      "repo_url": "https://github.com/hamza007skb/sgi-hr",
+      "branch": null,
+      "hostname": "sgi-hr",
+      "port": 8080,
+      "container_name": "penscan-target-sgi-hr",
+      "build_method": "ai-dockerfile",
+      "env": {
+        "ASPNETCORE_URLS": "http://0.0.0.0:8080",
+        "ConnectionStrings__Hrms": "Server=hrms-mssql;Database=Hrms;User Id=sa;Password=Str0ng!Passw0rd;TrustServerCertificate=True;Encrypt=False",
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Seed__DemoData": "true",
+        "Bootstrap__SuperAdminEmail": "admin@hrms.local",
+        "Bootstrap__SuperAdminPassword": "Admin!2345",
+        "Jwt__Key": "penscan-demo-signing-key-0123456789-abcdefghijklmnop-qrstuv"
+      },
+      "status": "running",
+      "created_at": "2026-11-28T06:50:17.089280",
+      "error": null
+    },
+    "bludit": {
+      "slug": "bludit",
+      "repo_url": "https://github.com/bludit/bludit",
+      "branch": null,
+      "hostname": "bludit",
+      "port": 80,
+      "container_name": "penscan-target-bludit",
+      "build_method": "ai-dockerfile",
+      "env": {},
+      "status": "running",
+      "created_at": "2026-11-28T07:03:16.364034",
+      "error": null
+    }
+  }
+}

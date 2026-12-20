@@ -1,7 +1,20 @@
 import asyncio
+import os
 
 from Agents.tools import recipe_for
 from config import settings
+
+# The docker-compose directory lives at <repo>/docker, one level up from
+# this file's Agents/ package — resolved absolutely so it's valid no matter
+# what the process's current working directory is, and regardless of what
+# the repo folder itself is named (the old hardcoded "../FinalYearProject/
+# docker" relative default broke the instant the repo wasn't named exactly
+# "FinalYearProject" or wasn't launched from its parent, since
+# create_subprocess_exec requires cwd to exist — FileNotFoundError on every
+# docker call otherwise).
+_DEFAULT_DOCKER_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docker"
+)
 
 
 class CommandFailed(Exception):
@@ -17,9 +30,9 @@ class CommandFailed(Exception):
 
 
 class DockerAgent:
-    def __init__(self, working_dir="../FinalYearProject/docker",
+    def __init__(self, working_dir=None,
                  kali_container="kali"):
-        self.working_dir = working_dir
+        self.working_dir = working_dir or _DEFAULT_DOCKER_DIR
         self.kali_container = kali_container
         self._apt_updated = False  # avoid re-running `apt-get update` for every tool
 

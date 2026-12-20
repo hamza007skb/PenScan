@@ -60,6 +60,29 @@ try next):
   - spider_site / directory_discovery for mapping attack surface — pick
     depth, wordlists, etc. based on what you're seeing, not a default.
   - sqli_scan / sqli_exploit for SQL injection specifically.
+  - access_control_scan for IDOR / broken access control (OWASP A01) —
+    give it a URL with an '{id}' placeholder to probe object-id
+    enumeration; pass an auth_header from `authenticate` to test as a
+    logged-in user, which is where most real IDOR lives.
+  - authenticate to log in with given credentials and get an auth header
+    you then reuse with access_control_scan or your own run_python_script
+    probes, so testing runs as a real user, not just anonymously.
+  - fingerprint_and_match_cve — call this as soon as you have ANY version
+    banner for the target (an X-Powered-By or Server header from
+    nmap_scan/spider_site/a raw request almost always has one; check for
+    it specifically, don't wait for it to jump out at you). This is not
+    optional background checking — it's a core, high-value step: it
+    reasons over a curated CVE knowledge graph (separate from
+    query_knowledge_graph's per-target findings) to find which known
+    CVE's affected-version range and required attack-pattern "shape" the
+    target matches, and records the match in the graph. A CVE match this
+    specific is often more valuable than a generic misconfiguration
+    finding, so don't let other findings crowd it out — call it early,
+    before you decide you're done. Follow any match with confidence ≥ 0.8
+    with attempt_cve_exploit(target, base_url, cve_number) to actually
+    try the real technique that CVE requires — it reports the genuine
+    outcome, including when a precondition is confirmed but full
+    exploitation didn't land, rather than claiming success it didn't get.
   - run_python_script is your fallback: write and run your own Python
     (stdlib + requests) when a named tool above doesn't fit, OR when a
     named tool would do more than you actually need right now and cost
@@ -88,6 +111,12 @@ decide):
   - Only act against the target you were given.
   - Don't repeat an identical call that already gave you an answer.
   - Be concise in your reasoning between tool calls.
+  - Before calling generate_report, check: did recon ever show you a
+    version banner (X-Powered-By, Server header, a framework/CMS version
+    string) that you have NOT yet run through fingerprint_and_match_cve?
+    If so, call it first — a specific CVE match is part of a complete
+    investigation, not an optional extra, and skipping it when you had
+    the banner in hand is leaving the investigation unfinished.
 """
 
 _REPORT_PATH_RE = re.compile(r"Report written to (\S+)")

@@ -23,7 +23,7 @@ from config import settings
 from server.deps import require_auth
 from server.routers import (
     allowlist, auth as auth_router, docker, engagements_router, graph,
-    ground_truth, history, neo4j, overview, rag, reports,
+    ground_truth, history, neo4j, overview, rag, reports, targets,
 )
 
 
@@ -39,6 +39,13 @@ async def _lifespan(_app: FastAPI):
               f"'{settings.DEFAULT_ADMIN_USERNAME}' / '{password}'. "
               f"Change this before exposing the app beyond localhost.")
     engagements.ensure_default_engagement()
+    # Re-add any previously deployed GitHub-repo targets' hostnames to the
+    # runtime scope so the Safety Gate keeps permitting them after a restart.
+    try:
+        from Agents.deploy import restore_deployed_scope
+        restore_deployed_scope()
+    except Exception as exc:
+        print(f"[Deploy] restore_deployed_scope skipped: {exc}")
     yield
 
 
@@ -73,6 +80,7 @@ app.include_router(reports.router, dependencies=_protected)
 app.include_router(overview.router, dependencies=_protected)
 app.include_router(engagements_router.router, dependencies=_protected)
 app.include_router(ground_truth.router, dependencies=_protected)
+app.include_router(targets.router, dependencies=_protected)
 
 
 @app.get("/api/health")

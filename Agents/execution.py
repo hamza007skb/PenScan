@@ -22,7 +22,7 @@ coded_tools.py so they have exactly one definition each:
   flag's value instead of its name.
 - ExecutionAgent.run_custom_sqli_poc(): a lightweight, independent
   custom-PoC validator (FR04-03) — sends a hand-crafted boolean-true /
-  boolean-false payload pair straight via `requests`, no sqlmap, as
+  boolean-false payload pair straight via stdlib urllib, no sqlmap, as
   corroborating evidence for a sqlmap-confirmed finding.
 """
 import base64
@@ -104,7 +104,7 @@ class ExecutionAgent:
         on `url`'s `parameter` (a GET query-string param) — sqlmap's own
         built-in payload set is otherwise the ONLY signal a finding ever
         gets. Sends a hand-crafted boolean-true ("' OR '1'='1") vs
-        boolean-false ("' OR '1'='2") payload pair via plain `requests`,
+        boolean-false ("' OR '1'='2") payload pair via stdlib urllib,
         no sqlmap involved, and reports whether the two responses
         diverge (status code, or body length by more than a small
         tolerance) in a way consistent with real injection.
@@ -154,15 +154,30 @@ class ExecutionAgent:
         if contains_destructive_sql(true_url) or contains_destructive_sql(false_url):
             return {"ok": False, "diverges": False, "detail": "refused: crafted PoC payload matched the destructive-SQL-keyword guard."}
 
+        # Uses stdlib urllib.request instead of `requests` so the probe
+        # needs nothing installed in the Kali container (python3 is always
+        # present; `requests` was NOT, which silently broke this
+        # corroboration with ModuleNotFoundError). HTTPError is caught on
+        # purpose: an error-based SQLi (e.g. juice-shop's `q` param)
+        # returns HTTP 500 on the TRUE payload — that status/body IS the
+        # divergence signal, so a non-2xx must be recorded, not raised away.
         script = (
-            "import json, requests\n"
-            f"r1 = requests.get({true_url!r}, timeout=10)\n"
-            f"r2 = requests.get({false_url!r}, timeout=10)\n"
+            "import json, time, urllib.request, urllib.error\n"
+            "def _probe(u):\n"
+            "    t0 = time.perf_counter()\n"
+            "    try:\n"
+            "        resp = urllib.request.urlopen(u, timeout=10)\n"
+            "        body = resp.read(); status = resp.getcode()\n"
+            "    except urllib.error.HTTPError as e:\n"
+            "        body = e.read(); status = e.code\n"
+            "    ms = round((time.perf_counter() - t0) * 1000, 1)\n"
+            "    return status, len(body), ms\n"
+            f"ts, tl, tms = _probe({true_url!r})\n"
+            f"fs, fl, fms = _probe({false_url!r})\n"
             "print(json.dumps({\n"
-            "    'true_status': r1.status_code, 'false_status': r2.status_code,\n"
-            "    'true_len': len(r1.content), 'false_len': len(r2.content),\n"
-            "    'true_ms': round(r1.elapsed.total_seconds() * 1000, 1),\n"
-            "    'false_ms': round(r2.elapsed.total_seconds() * 1000, 1),\n"
+            "    'true_status': ts, 'false_status': fs,\n"
+            "    'true_len': tl, 'false_len': fl,\n"
+            "    'true_ms': tms, 'false_ms': fms,\n"
             "}))\n"
         )
         encoded = base64.b64encode(script.encode()).decode()

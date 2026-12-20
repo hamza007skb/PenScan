@@ -10,14 +10,16 @@ import { ReportsPanel } from './components/ReportsPanel'
 import { GraphPanel } from './components/GraphPanel'
 import { OverviewPanel } from './components/OverviewPanel'
 import { EngagementsPanel } from './components/EngagementsPanel'
+import { DeployPanel } from './components/DeployPanel'
 import { LoginPage } from './components/LoginPage'
 import {
-  LayoutIcon, BoltIcon, ContainerIcon, RadarIcon, ShareIcon, FileIcon, ClockIcon, SearchIcon, ShieldIcon,
+  LayoutIcon, BoltIcon, ContainerIcon, RadarIcon, ShareIcon, FileIcon, ClockIcon, SearchIcon, ShieldIcon, RocketIcon,
 } from './components/icons'
 
 const TABS = [
   { key: 'overview', label: 'Overview', icon: LayoutIcon },
   { key: 'run', label: 'Run', icon: BoltIcon },
+  { key: 'deploy', label: 'Deploy', icon: RocketIcon },
   { key: 'engagements', label: 'Engagements', icon: ShieldIcon },
   { key: 'docker', label: 'Docker', icon: ContainerIcon },
   { key: 'recon', label: 'Recon', icon: RadarIcon },
@@ -201,6 +203,9 @@ function Dashboard({ username }: { username: string }) {
           </div>
           <div className={active === 'run' ? '' : 'hidden'}>
             <RunPanel />
+          </div>
+          <div className={active === 'deploy' ? '' : 'hidden'}>
+            <DeployPanel />
           </div>
           <div className={active === 'engagements' ? '' : 'hidden'}>
             <EngagementsPanel />

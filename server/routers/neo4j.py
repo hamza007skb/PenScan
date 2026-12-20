@@ -44,6 +44,23 @@ def _driver():
     return _driver_instance
 
 
+# The curated CVE knowledge graph lives in its own separate Neo4j instance
+# (see Agents/coded_tools.py's _kg_driver for why) — a second lazy
+# singleton, same pattern as _driver() above, just pointed at
+# NEO4J_KG_URI instead of NEO4J_URI.
+_kg_driver_instance = None
+
+
+def _kg_driver():
+    global _kg_driver_instance
+    if _kg_driver_instance is None:
+        _kg_driver_instance = AsyncGraphDatabase.driver(
+            settings.NEO4J_KG_URI,
+            auth=(settings.NEO4J_KG_USER, settings.NEO4J_KG_PASSWORD),
+        )
+    return _kg_driver_instance
+
+
 @router.get("/hosts")
 async def get_hosts():
     """Hosts with their ports and the service running on each port."""
@@ -125,7 +142,13 @@ async def get_graph(target: Optional[str] = None):
     render whatever comes back without knowing the schema in advance.
     Uses a variable-length path match (not nested OPTIONAL MATCHes) so
     each relationship's own start/end node ids are available directly —
-    no fragile re-linking across traversal depths needed."""
+    no fragile re-linking across traversal depths needed.
+
+    The curated CVE knowledge graph used to be reachable here too, as a
+    `target == "__cve__"` sentinel running a different query against this
+    same database — that's gone now (see GET /knowledge-graph below). It
+    lives in a physically separate Neo4j instance, so there's nothing left
+    for a traversal from a Host here to accidentally leak into."""
     host_filter = "{ip: $target}" if target else ""
     query = f"""
     MATCH (h:Host {host_filter})
@@ -137,15 +160,32 @@ async def get_graph(target: Optional[str] = None):
     driver = _driver()
     nodes: dict = {}
     edges: dict = {}
+    # A directory-discovery tool (ffuf/directory_discovery) can legitimately
+    # find thousands of DiscoveredPath nodes for one host — useful data for
+    # the report, but a force-directed graph of 4000+ nodes renders as an
+    # unreadable blob and makes the whole panel unusable. Cap how many of
+    # THIS type render here; nothing else is capped, and query_knowledge_
+    # graph / the generated report still include every path found.
+    _DISCOVERED_PATH_CAP = 60
+    _discovered_path_count = 0
 
-    def _add_node(n):
+    def _add_node(n) -> bool:
+        """Returns False if this node was dropped (over the DiscoveredPath
+        cap) so the caller can skip edges that would dangle."""
+        nonlocal _discovered_path_count
         node_id = n.element_id
-        if node_id not in nodes:
-            label = next(iter(n.labels), "Node")
-            props = dict(n)
-            display = props.get("ip") or props.get("path") or props.get("vuln_type") \
-                or props.get("name") or props.get("number") or node_id
-            nodes[node_id] = {"id": node_id, "label": f"{label}: {display}", "type": label, "properties": props}
+        if node_id in nodes:
+            return True
+        label = next(iter(n.labels), "Node")
+        if label == "DiscoveredPath":
+            if _discovered_path_count >= _DISCOVERED_PATH_CAP:
+                return False
+            _discovered_path_count += 1
+        props = dict(n)
+        display = props.get("ip") or props.get("path") or props.get("vuln_type") \
+            or props.get("name") or props.get("number") or node_id
+        nodes[node_id] = {"id": node_id, "label": f"{label}: {display}", "type": label, "properties": props}
+        return True
 
     try:
         async with driver.session() as session:
@@ -154,17 +194,67 @@ async def get_graph(target: Optional[str] = None):
             for path in (record["paths"] or []) if record else []:
                 if path is None:
                     continue
+                kept = {n.element_id: _add_node(n) for n in path.nodes}
+                for rel in path.relationships:
+                    edge_id = rel.element_id
+                    if edge_id in edges:
+                        continue
+                    src, dst = rel.start_node.element_id, rel.end_node.element_id
+                    if not kept.get(src, src in nodes) or not kept.get(dst, dst in nodes):
+                        continue  # one end was dropped by the cap — skip the dangling edge
+                    edges[edge_id] = {"source": src, "target": dst, "type": rel.type}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    truncated = _discovered_path_count >= _DISCOVERED_PATH_CAP
+    return {"nodes": list(nodes.values()), "edges": list(edges.values()), "truncated": truncated}
+
+
+@router.get("/knowledge-graph")
+async def get_knowledge_graph():
+    """The curated, static CVE reference graph — CVE / AttackPattern /
+    WeaknessCategory / Impact / Software — read from its own separate
+    Neo4j instance (NEO4J_KG_URI). No target param: unlike /graph, there
+    is nothing per-engagement in this instance to filter, and nothing
+    else in it that a traversal could leak (that's the whole point of
+    keeping it in a separate instance from the working graph)."""
+    query = """
+    MATCH (c:CVE)
+    OPTIONAL MATCH p = (c)-[:USES|LEADS_TO|AFFECTS|RELATED_TO*1..2]->(n)
+    RETURN collect(p) AS paths
+    """
+    driver = _kg_driver()
+    nodes: dict = {}
+    edges: dict = {}
+
+    def _add_node(n):
+        node_id = n.element_id
+        if node_id in nodes:
+            return
+        label = next(iter(n.labels), "Node")
+        props = dict(n)
+        display = props.get("name") or props.get("number") or node_id
+        nodes[node_id] = {"id": node_id, "label": f"{label}: {display}", "type": label, "properties": props}
+
+    try:
+        async with driver.session() as session:
+            result = await session.run(query)
+            record = await result.single()
+            for path in (record["paths"] or []) if record else []:
+                if path is None:
+                    continue
                 for n in path.nodes:
                     _add_node(n)
                 for rel in path.relationships:
                     edge_id = rel.element_id
-                    if edge_id not in edges:
-                        edges[edge_id] = {
-                            "source": rel.start_node.element_id,
-                            "target": rel.end_node.element_id,
-                            "type": rel.type,
-                        }
+                    if edge_id in edges:
+                        continue
+                    edges[edge_id] = {
+                        "source": rel.start_node.element_id,
+                        "target": rel.end_node.element_id,
+                        "type": rel.type,
+                    }
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
-    return {"nodes": list(nodes.values()), "edges": list(edges.values())}
+    return {"nodes": list(nodes.values()), "edges": list(edges.values()), "truncated": False}
