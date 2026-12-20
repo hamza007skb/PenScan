@@ -10,6 +10,7 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+.venv-embeddings/
 *.egg-info/
 
 # Node / frontend

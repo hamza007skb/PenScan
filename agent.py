@@ -83,6 +83,17 @@ try next):
     try the real technique that CVE requires — it reports the genuine
     outcome, including when a precondition is confirmed but full
     exploitation didn't land, rather than claiming success it didn't get.
+  - match_technique_by_description — call this when you observe a
+    behavioral SIGNAL (a timing difference, a conditional response change,
+    unusual error text, a header/cookie oddity) but fingerprint_and_match_cve
+    found no exact version match (or you never got a version banner at
+    all). Describe what you actually saw in plain language; it does a
+    semantic search over the same knowledge graph's real, sourced attack
+    Techniques and Vulnerabilities (not a lookup table) and returns the
+    closest-matching ones with their real preconditions and how to confirm
+    them. This is how you reason about a finding when you don't have an
+    exact CVE to match against — don't fall back on guessing from memory
+    when this tool exists for exactly that gap.
   - run_python_script is your fallback: write and run your own Python
     (stdlib + requests) when a named tool above doesn't fit, OR when a
     named tool would do more than you actually need right now and cost

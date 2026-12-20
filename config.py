@@ -32,6 +32,20 @@ class Settings:
     NEO4J_KG_USER: str = os.getenv("NEO4J_KG_USER", "neo4j")
     NEO4J_KG_PASSWORD: str = os.getenv("NEO4J_KG_PASSWORD", "testpassword")
 
+    # --- Embedding subprocess (match_technique_by_description) ---
+    # sentence-transformers/torch need numpy<2, but this project's main
+    # venv also has pandas/scikit-learn (the ML Evaluator), which need
+    # numpy>=2 — and on this Intel Mac, PyTorch has no wheel past 2.2.2
+    # (its last x86_64 macOS release) to bridge that gap. Rather than
+    # fight that conflict in-process, the embedding call runs in its own
+    # small venv (.venv-embeddings/, pinned numpy<2 + torch==2.2.2) via a
+    # subprocess — same reasoning as _exec_python_in_kali shelling out to
+    # a different environment instead of fighting for one shared runtime.
+    EMBEDDING_PYTHON_PATH: str = os.getenv(
+        "EMBEDDING_PYTHON_PATH",
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), ".venv-embeddings", "bin", "python3"),
+    )
+
     # --- LLM provider ---
     # FR05-07: support both a cloud-hosted API and a locally-deployed
     # open-source model as the planning backend. See llm.py's get_llm()

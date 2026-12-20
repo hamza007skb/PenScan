@@ -1,6 +1,6 @@
 annotated-types==0.7.0
 anyio==4.11.0
-certifi==2025.11.12
+certifi>=2026.10.19
 charset-normalizer==3.4.4
 distro==1.9.0
 h11==0.16.0
@@ -25,7 +25,7 @@ langgraph==1.0.4
 langgraph-checkpoint==3.0.1
 langgraph-prebuilt==1.0.5
 langgraph-sdk==0.2.10
-langsmith==0.4.49
+langsmith>=0.14.9,<1.0.0
 # PDF report rendering (Agents/report.py: generate_pdf) + curated attack-path
 # graph image embedded in it (_render_graph_image).
 Markdown==3.11.3
@@ -35,6 +35,16 @@ weasyprint==70.0
 mcp==1.30.0
 langchain-mcp-adapters==0.3.2
 neo4j==5.28.8
+# match_technique_by_description's embedding model (BAAI/bge-large-en-v1.5)
+# runs in a SEPARATE venv (.venv-embeddings/, see requirements-embeddings.txt),
+# not this one — torch/sentence-transformers need numpy<2, which conflicts
+# with this venv's pandas/scikit-learn (numpy>=2), and on this Intel Mac
+# PyTorch has no wheel past 2.2.2 to bridge that. coded_tools.py's
+# _embed_text() calls that venv's Python via subprocess instead.
+# FR01 / NFR02-03: bcrypt password hashing for the operator account store
+# (auth.py). Was previously missing from this file even though auth.py
+# imports it — a fresh `pip install -r requirements.txt` left login broken.
+bcrypt==5.0.0
 orjson==3.11.4
 ormsgpack==1.12.0
 packaging==25.0

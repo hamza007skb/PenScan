@@ -1,0 +1,15 @@
+# Separate venv for match_technique_by_description's embedding calls
+# (Agents/coded_tools.py's _embed_text, via subprocess — see its comment
+# and config.py's EMBEDDING_PYTHON_PATH for why this is its own venv
+# instead of living in the main requirements.txt).
+#
+#   python3.11 -m venv .venv-embeddings
+#   .venv-embeddings/bin/pip install -r requirements-embeddings.txt
+#
+# Pinned to numpy<2 deliberately: torch 2.2.2 is the last PyTorch release
+# with an Intel-macOS (x86_64) wheel, and it was built against NumPy's
+# 1.x C API.
+numpy<2
+torch==2.2.2
+transformers==4.46.3
+sentence-transformers==3.2.1

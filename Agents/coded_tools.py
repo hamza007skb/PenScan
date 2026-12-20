@@ -267,6 +267,102 @@ def _kg_driver():
     return _kg_driver_instance
 
 
+# fingerprint_and_match_cve's non-PHP path: only products whose Server/
+# X-Powered-By header names BOTH product and version in one string are
+# listed here — e.g. Apache httpd's "Apache/2.4.48". Tomcat's bare
+# "Apache-Coyote/1.1" banner doesn't reveal Tomcat's own version this way,
+# so it's deliberately not guessed at; same for anything else that needs
+# more than one HTTP header to fingerprint.
+_GENERIC_BANNER_PRODUCTS = [
+    (re.compile(r"Apache/(\d+\.\d+\.\d+)"), "Apache"),
+]
+
+
+def _version_tuple(v: str):
+    """'11.0.0-M1' -> (11, 0, 0); non-numeric trailing parts (M1, rc2, ...)
+    are dropped rather than guessed at, since mixing them into the compare
+    would silently produce a wrong ordering."""
+    parts = []
+    for p in re.split(r"[.\-]", v):
+        m = re.match(r"^\d+$", p)
+        if m:
+            parts.append(int(p))
+        else:
+            break
+    return tuple(parts) if parts else None
+
+
+def _version_in_any_range(version: str, ranges: list) -> Optional[bool]:
+    """Checks `version` against the free-text version_ranges strings on a
+    KEV-sourced CVE node (e.g. "Apache Tomcat: 8.5.0 - 8.5.100", "Apache
+    Tomcat: before 6.0.48"). Returns True (confirmed in range), False
+    (confirmed out of range), or None (range text didn't parse — this CVE
+    is a real candidate by product match alone, just with lower confidence,
+    not silently dropped or silently trusted)."""
+    vt = _version_tuple(version)
+    if vt is None or not ranges:
+        return None
+    any_parsed = False
+    for r in ranges:
+        before = re.search(r"before\s+([\d.\-A-Za-z]+)", r)
+        span = re.search(r"([\d][\d.\-A-Za-z]*)\s*-\s*([\d][\d.\-A-Za-z]*)\s*$", r)
+        if before:
+            upper = _version_tuple(before.group(1))
+            if upper is None:
+                continue
+            any_parsed = True
+            # An open-ended "before X" range is almost always scoped to one
+            # major-version branch (e.g. "7.x before 7.0.73" alongside a
+            # separate "before 6.0.48" for the 6.x branch in the same
+            # list) — restricting to the same major version here avoids a
+            # version from an earlier, differently-numbered branch (e.g.
+            # 6.0.50) wrongly reading as "before" a later branch's bound
+            # (e.g. 7.0.73) just because 6 < 7 numerically.
+            if vt[0] == upper[0] and vt < upper:
+                return True
+        elif span:
+            lower, upper = _version_tuple(span.group(1)), _version_tuple(span.group(2))
+            if lower is None or upper is None:
+                continue
+            any_parsed = True
+            if lower <= vt <= upper:
+                return True
+    return None if not any_parsed else False
+
+
+# Embeds with the same BAAI/bge-large-en-v1.5 model used when the
+# knowledge graph's Technique/Vulnerability nodes were ingested, so a
+# query vector is comparable to their stored embeddings. Runs in the
+# separate .venv-embeddings/ environment via subprocess (see
+# settings.EMBEDDING_PYTHON_PATH's comment in config.py for why: a real
+# numpy-version conflict between torch/sentence-transformers and this
+# project's main venv, not solvable by pinning one shared venv on this
+# machine). The model reloads each call — a few seconds of overhead,
+# acceptable next to the other tools' network/scan latencies at the
+# volume this tool is actually called.
+_EMBED_SCRIPT = (
+    "import sys, json\n"
+    "from sentence_transformers import SentenceTransformer\n"
+    "text = json.loads(sys.stdin.read())['text']\n"
+    "model = SentenceTransformer('BAAI/bge-large-en-v1.5', device='cpu')\n"
+    "vec = model.encode(text, normalize_embeddings=True).tolist()\n"
+    "print(json.dumps({'embedding': vec}))\n"
+)
+
+
+async def _embed_text(text: str) -> list:
+    process = await asyncio.create_subprocess_exec(
+        settings.EMBEDDING_PYTHON_PATH, "-c", _EMBED_SCRIPT,
+        stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+    )
+    stdout, stderr = await asyncio.wait_for(
+        process.communicate(json.dumps({"text": text}).encode()), timeout=60,
+    )
+    if process.returncode != 0:
+        raise RuntimeError(f"Embedding subprocess failed: {stderr.decode(errors='replace')[-1000:]}")
+    return json.loads(stdout.decode().strip().splitlines()[-1])["embedding"]
+
+
 def build_coded_tools(llm) -> list:
     """Returns the list of coded tools, all sharing one OrchestratorAgent
     (so the Kali container connection/tool-install cache is reused) and
@@ -1120,6 +1216,27 @@ def build_coded_tools(llm) -> list:
             "vulnerabilities": vulns,
         }, indent=2, default=str)
 
+    async def _write_cve_match(target: str, number: str, name: str, cvss, confidence: float,
+                                reasoning: str, host_version_field: str, host_version_value: str) -> None:
+        """Shared by fingerprint_and_match_cve's PHP and generic-product
+        paths: records the match on the WORKING graph as a lightweight
+        :CVERef pointer (see the module comment above _kg_driver for why
+        it's a pointer and not a real edge into the knowledge-graph
+        instance)."""
+        async with exec_helper.driver.session() as session:
+            await session.run(
+                f"""
+                MERGE (h:Host {{ip: $target}})
+                SET h.{host_version_field} = $host_version_value
+                MERGE (ref:CVERef {{number: $number}})
+                SET ref.name = $name, ref.cvss = $cvss
+                MERGE (h)-[r:POTENTIALLY_VULNERABLE_TO]->(ref)
+                SET r.confidence = $confidence, r.reasoning = $reasoning, r.matched_at = datetime()
+                """,
+                {"target": target, "host_version_value": host_version_value, "number": number,
+                 "name": name, "cvss": cvss, "confidence": confidence, "reasoning": reasoning},
+            )
+
     @tool
     async def fingerprint_and_match_cve(target: str, base_url: str) -> str:
         """Fingerprint `target` over HTTP (Server/X-Powered-By headers —
@@ -1176,85 +1293,153 @@ def build_coded_tools(llm) -> list:
             re.search(r"PHP/(\d+)\.(\d+)\.(\d+)", server)
         file_session_signal = "PHPSESSID" in cookie or bool(version_match)
 
-        if not version_match:
-            return (f"Fingerprint of {url}: Server='{server}', X-Powered-By='{powered_by}'. "
-                    "No PHP version banner exposed (expose_php likely off, or not PHP) — "
-                    "cannot match against the PHP CVE graph from this signal alone. "
-                    "Try another probe (error pages, cookie names) before giving up.")
-        major_minor = f"{version_match.group(1)}.{version_match.group(2)}"
-        full_version = f"{version_match.group(1)}.{version_match.group(2)}.{version_match.group(3)}"
+        if version_match:
+            major_minor = f"{version_match.group(1)}.{version_match.group(2)}"
+            full_version = f"{version_match.group(1)}.{version_match.group(2)}.{version_match.group(3)}"
 
-        async with _kg_driver().session() as session:
-            result = await session.run(
-                """
-                MATCH (c:CVE) WHERE c.product IN ['PHP', 'PHP-FPM', 'PHP-CGI'] AND $mm IN c.majors
-                OPTIONAL MATCH (c)-[:USES]->(p:AttackPattern)
-                RETURN c.number AS number, c.name AS name, c.cvss AS cvss, c.summary AS summary,
-                       c.fixed AS fixed, c.requires AS requires, c.exploit_status AS exploit_status,
-                       collect(p.name) AS patterns
-                ORDER BY c.cvss DESC
-                """,
-                {"mm": major_minor},
+            async with _kg_driver().session() as session:
+                result = await session.run(
+                    """
+                    MATCH (c:CVE) WHERE c.product IN ['PHP', 'PHP-FPM', 'PHP-CGI'] AND $mm IN c.majors
+                    OPTIONAL MATCH (c)-[:USES]->(p:AttackPattern)
+                    RETURN c.number AS number, c.name AS name, c.cvss AS cvss, c.summary AS summary,
+                           c.fixed AS fixed, c.requires AS requires, c.exploit_status AS exploit_status,
+                           collect(p.name) AS patterns
+                    ORDER BY c.cvss DESC
+                    """,
+                    {"mm": major_minor},
+                )
+                candidates = await result.data()
+
+            if not candidates:
+                return (f"Fingerprinted {url} as PHP {full_version} (X-Powered-By: {powered_by}). "
+                        f"No CVE in the knowledge graph lists {major_minor} in its affected range — "
+                        "no match.")
+
+            ranked = []
+            for c in candidates:
+                requires = c.get("requires") or []
+                # Independent signal we actually have for each required
+                # pattern: a PHPSESSID cookie (or any PHP version banner at
+                # all) corroborates "this target uses file-based sessions".
+                satisfied = [r for r in requires if "session" in r.lower()] if file_session_signal else []
+                # confidence: version-range hit (base) + fraction of required
+                # patterns we have an independent signal for
+                confidence = 0.6 + 0.4 * (len(satisfied) / max(len(requires), 1))
+                ranked.append({**c, "confidence": round(confidence, 2),
+                                "patterns_satisfied": satisfied})
+            ranked.sort(key=lambda c: c["confidence"], reverse=True)
+            best = ranked[0]
+
+            reasoning = (
+                f"Fingerprint: PHP {full_version} via X-Powered-By header (expose_php on). "
+                f"Graph traversal: {len(candidates)} CVE node(s) have '{major_minor}' in their "
+                f"affected-majors list for product PHP. Shape match against '{best['number']}' "
+                f"({best['name']}): requires {best.get('requires')} — satisfied signal(s): "
+                f"{best['patterns_satisfied'] or 'version range only'} "
+                f"(PHPSESSID cookie observed: {file_session_signal}). "
+                f"Unpatched if < {best.get('fixed')}."
             )
-            candidates = await result.data()
+            await _write_cve_match(target, best["number"], best["name"], best["cvss"],
+                                    best["confidence"], reasoning, host_version_field="php_version",
+                                    host_version_value=full_version)
+            _write_history("fingerprint_and_match_cve", target, ["match_cve", url], reasoning)
+            summary_lines = [reasoning, "", "Ranked candidates:"]
+            for c in ranked:
+                summary_lines.append(
+                    f"  - {c['number']} ({c['name']}), CVSS {c['cvss']}, confidence {c['confidence']}, "
+                    f"status={c['exploit_status']}"
+                )
+            return "\n".join(summary_lines)
 
-        if not candidates:
-            return (f"Fingerprinted {url} as PHP {full_version} (X-Powered-By: {powered_by}). "
-                    f"No CVE in the knowledge graph lists {major_minor} in its affected range — "
-                    "no match.")
+        # Not PHP — try the small set of other products whose Server/
+        # X-Powered-By banner actually names both product and version in
+        # one string (Apache httpd does; most others, like Tomcat's bare
+        # "Apache-Coyote/1.1" banner, don't reveal their own version this
+        # way and are deliberately NOT guessed at here).
+        for banner_regex, product_hint in _GENERIC_BANNER_PRODUCTS:
+            m = banner_regex.search(server) or banner_regex.search(powered_by)
+            if not m:
+                continue
+            full_version = m.group(1)
 
-        ranked = []
-        for c in candidates:
-            requires = c.get("requires") or []
-            # Independent signal we actually have for each required
-            # pattern: a PHPSESSID cookie (or any PHP version banner at
-            # all) corroborates "this target uses file-based sessions".
-            satisfied = [r for r in requires if "session" in r.lower()] if file_session_signal else []
-            # confidence: version-range hit (base) + fraction of required
-            # patterns we have an independent signal for
-            confidence = 0.6 + 0.4 * (len(satisfied) / max(len(requires), 1))
-            ranked.append({**c, "confidence": round(confidence, 2),
-                            "patterns_satisfied": satisfied})
-        ranked.sort(key=lambda c: c["confidence"], reverse=True)
-        best = ranked[0]
+            # product_fulltext (CREATE FULLTEXT INDEX ... FOR (n:Software|CVE)
+            # ON EACH [n.name, n.product]) replaces a WHERE toLower(...)
+            # CONTAINS toLower($hint) scan — a function-wrapped property
+            # can't use a normal b-tree index, so that pattern was a full
+            # scan over every CVE-AFFECTS-Software edge; this is index-backed.
+            async with _kg_driver().session() as session:
+                result = await session.run(
+                    """
+                    CALL db.index.fulltext.queryNodes('product_fulltext', $hint) YIELD node
+                    CALL (node) {
+                        WITH node
+                        MATCH (node)<-[:AFFECTS]-(c:CVE)
+                        RETURN c
+                        UNION
+                        WITH node
+                        MATCH (node:CVE)
+                        RETURN node AS c
+                    }
+                    WITH DISTINCT c
+                    OPTIONAL MATCH (c)-[:USES]->(w:WeaknessCategory)
+                    RETURN c.number AS number, c.name AS name, c.cvss AS cvss,
+                           c.summary AS summary, c.version_ranges AS version_ranges,
+                           c.exploit_status AS exploit_status, collect(w.name) AS weaknesses
+                    ORDER BY c.cvss DESC
+                    """,
+                    {"hint": product_hint},
+                )
+                all_candidates = await result.data()
 
-        reasoning = (
-            f"Fingerprint: PHP {full_version} via X-Powered-By header (expose_php on). "
-            f"Graph traversal: {len(candidates)} CVE node(s) have '{major_minor}' in their "
-            f"affected-majors list for product PHP. Shape match against '{best['number']}' "
-            f"({best['name']}): requires {best.get('requires')} — satisfied signal(s): "
-            f"{best['patterns_satisfied'] or 'version range only'} "
-            f"(PHPSESSID cookie observed: {file_session_signal}). "
-            f"Unpatched if < {best.get('fixed')}."
-        )
+            in_range, unknown_range = [], []
+            for c in all_candidates:
+                verdict = _version_in_any_range(full_version, c.get("version_ranges") or [])
+                if verdict is True:
+                    in_range.append(c)
+                elif verdict is None:
+                    unknown_range.append(c)
 
-        # The real :CVE node lives in the separate knowledge-graph instance
-        # and a relationship can't span the two — merge a lightweight
-        # :CVERef pointer (just enough to show the match and look the full
-        # record up again later) on the working graph instead.
-        async with exec_helper.driver.session() as session:
-            await session.run(
-                """
-                MERGE (h:Host {ip: $target})
-                SET h.php_version = $full_version
-                MERGE (ref:CVERef {number: $number})
-                SET ref.name = $name, ref.cvss = $cvss
-                MERGE (h)-[r:POTENTIALLY_VULNERABLE_TO]->(ref)
-                SET r.confidence = $confidence, r.reasoning = $reasoning, r.matched_at = datetime()
-                """,
-                {"target": target, "full_version": full_version, "number": best["number"],
-                 "name": best["name"], "cvss": best["cvss"],
-                 "confidence": best["confidence"], "reasoning": reasoning},
+            if not all_candidates:
+                return (f"Fingerprinted {url} as {product_hint} {full_version} (Server: '{server}'). "
+                        f"No CVE in the knowledge graph affects a product matching '{product_hint}' — no match.")
+            if not in_range and not unknown_range:
+                return (f"Fingerprinted {url} as {product_hint} {full_version} (Server: '{server}'). "
+                        f"{len(all_candidates)} CVE(s) affect '{product_hint}' in the knowledge graph, "
+                        f"but none list a version range covering {full_version} — likely patched.")
+
+            # Confidence is lower than the PHP path's: a version-range match
+            # here is purely string-parsed free text, with no independent
+            # precondition signal (no equivalent of PHP's PHPSESSID check).
+            ranked = [{**c, "confidence": 0.7} for c in in_range] + \
+                     [{**c, "confidence": 0.4} for c in unknown_range]
+            ranked.sort(key=lambda c: c["confidence"], reverse=True)
+            best = ranked[0]
+            reasoning = (
+                f"Fingerprint: {product_hint} {full_version} via Server header. "
+                f"Graph traversal: {len(all_candidates)} CVE(s) affect Software matching "
+                f"'{product_hint}'; {len(in_range)} have a parsed version range confirmed to cover "
+                f"{full_version}, {len(unknown_range)} have an unparseable/unlisted range (lower "
+                f"confidence). Strongest match: {best['number']} ({best['name']}), "
+                f"weaknesses: {best.get('weaknesses') or 'unspecified'}."
             )
-        _write_history("fingerprint_and_match_cve", target, ["match_cve", url], reasoning)
+            await _write_cve_match(target, best["number"], best["name"], best["cvss"],
+                                    best["confidence"], reasoning,
+                                    host_version_field=f"{product_hint.lower()}_version",
+                                    host_version_value=full_version)
+            _write_history("fingerprint_and_match_cve", target, ["match_cve", url], reasoning)
+            summary_lines = [reasoning, "", "Ranked candidates:"]
+            for c in ranked:
+                summary_lines.append(
+                    f"  - {c['number']} ({c['name']}), CVSS {c['cvss']}, confidence {c['confidence']}, "
+                    f"status={c['exploit_status']}"
+                )
+            return "\n".join(summary_lines)
 
-        summary_lines = [reasoning, "", "Ranked candidates:"]
-        for c in ranked:
-            summary_lines.append(
-                f"  - {c['number']} ({c['name']}), CVSS {c['cvss']}, confidence {c['confidence']}, "
-                f"status={c['exploit_status']}"
-            )
-        return "\n".join(summary_lines)
+        return (f"Fingerprint of {url}: Server='{server}', X-Powered-By='{powered_by}'. "
+                "No recognized version banner (PHP, Apache httpd) exposed — "
+                "cannot match against the CVE graph from this signal alone. "
+                "Try another probe (error pages, cookie names) before giving up.")
 
     @tool
     async def attempt_cve_exploit(target: str, base_url: str, cve_number: str) -> str:
@@ -1384,6 +1569,98 @@ def build_coded_tools(llm) -> list:
                 "race on the session-file write) plus a usable gadget chain in the target app; neither "
                 "landed here, so this is reported as a confirmed exploitable precondition, not a "
                 "completed RCE. Recorded as a high-severity finding, not exploited=True.")
+
+    @tool
+    async def match_technique_by_description(target: str, observation: str) -> str:
+        """Semantic search over the knowledge graph's real, sourced attack
+        Techniques and Vulnerabilities for the one that best matches a
+        behavioral observation you made during testing — use this when you
+        see a SIGNAL (a timing difference, a conditional response change,
+        specific error text, a header/cookie oddity) but don't have an
+        exact CVE/version match from fingerprint_and_match_cve. Example
+        `observation`: "response delayed about 10 seconds when I injected
+        a time-based payload into the id parameter, no error shown".
+
+        This is NOT a lookup table and NOT the same graph as
+        fingerprint_and_match_cve (that one matches by exact product+
+        version; this one matches by the shape/meaning of what you
+        observed, against named techniques with real preconditions and
+        validation criteria from the knowledge graph's authentic sources).
+        Records a (:Host)-[:MATCHED_TECHNIQUE]->(:TechniqueRef) pointer so
+        the match shows up in the knowledge graph view, same reasoning as
+        fingerprint_and_match_cve's :CVERef pointer."""
+        scope_refusal = _scope_check("match_technique_by_description", target)
+        if scope_refusal:
+            return scope_refusal
+        if not observation or not observation.strip():
+            return "Refused: observation is empty — describe what you actually saw."
+
+        qvec = await _embed_text(observation)
+
+        async with _kg_driver().session() as session:
+            tech_result = await session.run(
+                """
+                CALL db.index.vector.queryNodes('technique_embedding', 5, $qvec)
+                YIELD node, score
+                OPTIONAL MATCH (node)<-[:TESTED_USING]-(v:Vulnerability)
+                OPTIONAL MATCH (v)-[:REQUIRES_PRECONDITION]->(pre:Precondition)
+                OPTIONAL MATCH (v)-[:CONFIRMED_BY]->(val:ValidationCriterion)
+                RETURN node.id AS id, node.name AS name, node.description AS description,
+                       node.provenance_source_url AS source_url, score,
+                       collect(DISTINCT v.name) AS vulnerabilities,
+                       collect(DISTINCT pre.name) AS preconditions,
+                       collect(DISTINCT val.name) AS validation_criteria
+                """,
+                {"qvec": qvec},
+            )
+            techniques = await tech_result.data()
+
+            vuln_result = await session.run(
+                """
+                CALL db.index.vector.queryNodes('vulnerability_embedding', 3, $qvec)
+                YIELD node, score
+                RETURN node.id AS id, node.name AS name, node.provenance_source_url AS source_url, score
+                """,
+                {"qvec": qvec},
+            )
+            vulns = await vuln_result.data()
+
+        if not techniques:
+            return f"No Technique nodes found in the knowledge graph (index may be empty) for observation: {observation!r}"
+
+        best = techniques[0]
+        async with exec_helper.driver.session() as session:
+            await session.run(
+                """
+                MERGE (h:Host {ip: $target})
+                MERGE (ref:TechniqueRef {id: $tech_id})
+                SET ref.name = $name
+                MERGE (h)-[r:MATCHED_TECHNIQUE]->(ref)
+                SET r.confidence = $score, r.observation = $observation, r.matched_at = datetime()
+                """,
+                {"target": target, "tech_id": best["id"], "name": best["name"],
+                 "score": round(best["score"], 3), "observation": observation},
+            )
+        _write_history("match_technique_by_description", target,
+                        ["semantic_match", observation[:80]],
+                        f"Best match: {best['name']} (score {best['score']:.3f})")
+
+        lines = [f"Observation: {observation}", "", "Closest known techniques (by semantic similarity):"]
+        for t in techniques:
+            lines.append(f"  - [{t['score']:.3f}] {t['name']}")
+            if t.get("source_url"):
+                lines.append(f"      source: {t['source_url']}")
+            if t.get("vulnerabilities"):
+                lines.append(f"      part of vulnerability: {', '.join(v for v in t['vulnerabilities'] if v)}")
+            if t.get("preconditions"):
+                lines.append(f"      requires: {', '.join(p for p in t['preconditions'] if p)}")
+            if t.get("validation_criteria"):
+                lines.append(f"      confirm via: {', '.join(v for v in t['validation_criteria'] if v)}")
+        lines.append("")
+        lines.append("Closest known vulnerability classes:")
+        for v in vulns:
+            lines.append(f"  - [{v['score']:.3f}] {v['name']}" + (f" ({v['source_url']})" if v.get("source_url") else ""))
+        return "\n".join(lines)
 
     @tool
     async def generate_report(target: str) -> str:
@@ -1529,6 +1806,7 @@ def build_coded_tools(llm) -> list:
         query_knowledge_graph,
         fingerprint_and_match_cve,
         attempt_cve_exploit,
+        match_technique_by_description,
         generate_report,
         run_security_tool,
         run_python_script,
