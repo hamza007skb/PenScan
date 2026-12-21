@@ -1,0 +1,10 @@
+{
+  "technique": "spidering",
+  "target": "struts2-vuln",
+  "command": [
+    "bash",
+    "-c",
+    "wget -r -l 2 --no-parent -nv -P /tmp/wget_spider_struts2-vuln http://struts2-vuln:8080 2>&1"
+  ],
+  "result": "2026-12-21 00:39:16 URL:http://struts2-vuln:8080/ [1076/1076] -> \"/tmp/wget_spider_struts2-vuln/struts2-vuln:8080/index.html\" [1]\nFINISHED --2026-12-21 00:39:16--\nTotal wall clock time: 0.01s\nDownloaded: 1 files, 1.1K in 0s (119 MB/s)\n"
+}

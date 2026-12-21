@@ -1,0 +1,8 @@
+{
+  "run_id": "01a294d6-a822-751b-90c0-3d384afcda61",
+  "event": "response",
+  "texts": [
+    "The penetration test on the target `sgi-hr` has been completed. A summary of the findings includes:\n\n1. **Security Misconfiguration**\n   - **Wappalyzer Technology Detection** at endpoint: `http://sgi-hr:8080/account/login?ReturnUrl=%2F`\n     - Severity: info\n     - Evidence: bootstrap\n     - Remediation: Remove or restrict access to the exposed endpoint/file in production; set standard security headers (CSP, X-Frame-Options, HSTS, etc).\n   \n2. **HTTP Missing Security Headers** at endpoint: `http://sgi-hr:8080/account/login?ReturnUrl=%2F`\n   - Severity: info\n   - Evidence: cross-origin-resource-policy\n   - Remediation: Same as above.\n\n3. **Form Detection** at endpoint: `http://sgi-hr:8080/account/login?ReturnUrl=%2F`\n   - Severity: info\n   - Evidence: None specified.\n   - Remediation: Same as above.\n\nI have generated a report detailing the findings. You can find it written to `History/reports/report_sgi-hr_20261221_000344.md`."
+  ],
+  "timestamp": "2026-12-21T00:03:49.367792"
+}

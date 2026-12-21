@@ -1,9 +1,0 @@
-{
-  "technique": "approval_decision",
-  "target": "/account/login?ReturnUrl=%2F",
-  "command": [
-    "Session Management",
-    "Session Fixation"
-  ],
-  "result": "approved by operator (req_id=9d6653a2, parameter=None)"
-}

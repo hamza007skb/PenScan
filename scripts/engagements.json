@@ -15,7 +15,13 @@
         "tiredful-api",
         "node-js-getting-started",
         "sgi-hr",
-        "bludit"
+        "bludit",
+        "jenkins-vuln",
+        "grafana-vuln",
+        "struts2-vuln",
+        "drupal-vuln",
+        "solr-vuln",
+        "spring4shell-vuln"
       ],
       "allowed_cidrs": [
         "172.16.0.0/12"

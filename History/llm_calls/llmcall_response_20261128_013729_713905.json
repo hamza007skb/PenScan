@@ -1,0 +1,8 @@
+{
+  "run_id": "01a21eba-17ec-7585-a9b3-2cc9c1db3f1f",
+  "event": "response",
+  "texts": [
+    "{\"dockerfile\":\"# Use the official .NET 6 SDK base image for building the application\\nFROM mcr.microsoft.com/dotnet/sdk:6.0 AS build\\n\\n# Set the working directory\\nWORKDIR /src\\n\\n# Copy the project files and restore dependencies\\nCOPY src/Hrms.Web/Hrms.Web.csproj Hrms.Web/\\nCOPY src/Hrms.Core/Hrms.Core.csproj Hrms.Core/\\n# Copy other project files as required\\nCOPY src/Hrms.Mobile/Hrms.Mobile.csproj Hrms.Mobile/\\nCOPY src/Hrms.Mobile/Pages/ Hrms.Mobile/Pages/\\nCOPY src/Hrms.Mobile/Resources/ Hrms.Mobile/Resources/\\nCOPY src/Hrms.Mobile/Services/ Hrms.Mobile/Services/\\nCOPY src/Hrms.Mobile/Platforms/ Hrms.Mobile/Platforms/\\nCOPY src/Hrms.Mobile/Properties/ Hrms.Mobile/Properties/\\nCOPY src/Hrms.Web/* Hrms.Web/\\n\\n# Restore the dependencies\\nRUN dotnet restore Hrms.Web/Hrms.Web.csproj\\n\\n# Build the application\\nCOPY . .\\nRUN dotnet publish Hrms.Web/Hrms.Web.csproj -c Release -o /app/publish\\n\\n# Use the official .NET 6 ASP.NET runtime image for running the application\\nFROM mcr.microsoft.com/dotnet/aspnet:6.0\\n\\nWORKDIR /app\\nCOPY --from=build /app/publish .\\n\\n# Set environment variable for the port\\nENV ASPNETCORE_URLS=http://0.0.0.0:8080\\nENV PORT=8080\\nEXPOSE 8080\\n\\n# Start the application\\nCMD [\\\"dotnet\\\", \\\"Hrms.Web.dll\\\"]\",\"port\":8080,\"env\":[{\"key\":\"ASPNETCORE_ENVIRONMENT\",\"value\":\"Development\"},{\"key\":\"PORT\",\"value\":\"8080\"}],\"notes\":\"Detected from Program.cs where it sets up Kestrel to listen on port 8080.\"}"
+  ],
+  "timestamp": "2026-11-28T01:37:29.713905"
+}

@@ -1,0 +1,27 @@
+{
+  "run_id": "01a295d9-efc7-70fb-88f7-85c874419ddf",
+  "event": "response",
+  "texts": [
+    ""
+  ],
+  "token_usage": {
+    "completion_tokens": 44,
+    "prompt_tokens": 8024,
+    "total_tokens": 8068,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": 0,
+      "audio_tokens": 0,
+      "reasoning_tokens": 0,
+      "rejected_prediction_tokens": 0,
+      "text_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": 0,
+      "cache_write_tokens": null,
+      "cached_tokens": 7808,
+      "image_tokens": null,
+      "text_tokens": null
+    }
+  },
+  "timestamp": "2026-12-21T04:46:59.310633"
+}

@@ -1,0 +1,9 @@
+{
+  "technique": "approval_decision",
+  "target": "/",
+  "command": [
+    "Cross-Site Scripting",
+    "Top 38 Parameters - Cross-Site Scripting"
+  ],
+  "result": "denied (timed out) by operator (req_id=d772c748, parameter=None)"
+}

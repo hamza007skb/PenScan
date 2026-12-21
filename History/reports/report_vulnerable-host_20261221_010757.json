@@ -1,0 +1,329 @@
+{
+  "target": "vulnerable-host",
+  "generated_at": "20261221_010757",
+  "summary": "This penetration test report for the target \"vulnerable-host\" indicates that no open ports or services were detected during the assessment. Additionally, no vulnerabilities were identified, suggesting that the host is currently secure against external threats. Overall, the findings demonstrate a strong security posture for the target system at this time. Regular monitoring and periodic testing are recommended to maintain this level of security.",
+  "hosts": [],
+  "discovered_paths": [],
+  "vulnerabilities": [],
+  "steps_executed": [
+    {
+      "technique": "directorydiscovery",
+      "command": [
+        "ffuf",
+        "-u",
+        "http://vulnerable-host/FUZZ",
+        "-w",
+        "/usr/share/wordlists/dirb/common.txt",
+        "-o",
+        "/root/output/ffuf_vulnerable-host.json",
+        "-of",
+        "json"
+      ],
+      "result_excerpt": ""
+    },
+    {
+      "technique": "directorydiscovery",
+      "command": [
+        "ffuf",
+        "-u",
+        "http://vulnerable-host/FUZZ",
+        "-w",
+        "/usr/share/wordlists/dirb/common.txt",
+        "-o",
+        "/root/output/ffuf_vulnerable-host.json",
+        "-of",
+        "json"
+      ],
+      "result_excerpt": ""
+    },
+    {
+      "technique": "directorydiscovery",
+      "command": [
+        "ffuf",
+        "-u",
+        "http://vulnerable-host/FUZZ",
+        "-w",
+        "/usr/share/wordlists/dirb/common.txt",
+        "-o",
+        "/root/output/ffuf_vulnerable-host.json",
+        "-of",
+        "json"
+      ],
+      "result_excerpt": ""
+    },
+    {
+      "technique": "directorydiscovery",
+      "command": [
+        "ffuf",
+        "-u",
+        "http://vulnerable-host/FUZZ",
+        "-w",
+        "/usr/share/wordlists/dirb/common.txt",
+        "-o",
+        "/root/output/ffuf_vulnerable-host.json",
+        "-of",
+        "json"
+      ],
+      "result_excerpt": ""
+    },
+    {
+      "technique": "directorydiscovery",
+      "command": [
+        "ffuf",
+        "-u",
+        "http://vulnerable-host/FUZZ",
+        "-w",
+        "/usr/share/wordlists/dirb/common.txt",
+        "-o",
+        "/root/output/ffuf_vulnerable-host.json",
+        "-of",
+        "json"
+      ],
+      "result_excerpt": ""
+    },
+    {
+      "technique": "directorydiscovery",
+      "command": [
+        "ffuf",
+        "-u",
+        "http://vulnerable-host/FUZZ",
+        "-w",
+        "/usr/share/wordlists/dirb/common.txt",
+        "-o",
+        "/root/output/ffuf_vulnerable-host.json",
+        "-of",
+        "json"
+      ],
+      "result_excerpt": ""
+    },
+    {
+      "technique": "nmap",
+      "command": [
+        "nmap",
+        "-p-",
+        "-sV",
+        "-oX",
+        "-",
+        "vulnerable-host"
+      ],
+      "result_excerpt": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE nmaprun>\n<?xml-stylesheet href=\"file:///usr/share/nmap/nmap.xsl\" type=\"text/xsl\"?>\n<!-- Nmap 7.991 scan initiated Sun Dec 20 20:05:48 2026 as: /usr/lib/nmap/nmap -p- -sV -oX - vulnerable-host -->\n<nmaprun scanner=\"nmap\" args=\"/usr/lib/nmap/nmap -p- -sV -oX - vulnerable-host\" start=\"1797797148\" startstr=\"Sun Dec 20 20:05:48 2026\" version=\"7.991\" xmloutputversion=\"1.05\">\n<scaninfo type=\"syn\" protocol=\"tcp\" numservices=\"65535\" services=\"1-65535\"/>\n<v"
+    },
+    {
+      "technique": "nmap",
+      "command": [
+        "nmap",
+        "-sV",
+        "-F",
+        "-oX",
+        "-",
+        "vulnerable-host"
+      ],
+      "result_excerpt": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE nmaprun>\n<?xml-stylesheet href=\"file:///usr/share/nmap/nmap.xsl\" type=\"text/xsl\"?>\n<!-- Nmap 7.991 scan initiated Sun Dec 20 20:05:57 2026 as: /usr/lib/nmap/nmap -sV -F -oX - vulnerable-host -->\n<nmaprun scanner=\"nmap\" args=\"/usr/lib/nmap/nmap -sV -F -oX - vulnerable-host\" start=\"1797797157\" startstr=\"Sun Dec 20 20:05:57 2026\" version=\"7.991\" xmloutputversion=\"1.05\">\n<scaninfo type=\"syn\" protocol=\"tcp\" numservices=\"100\" services=\"7,9,13,21-23,25-2"
+    },
+    {
+      "technique": "nmap",
+      "command": [
+        "nmap",
+        "-sV",
+        "-p-",
+        "-oX",
+        "-",
+        "vulnerable-host"
+      ],
+      "result_excerpt": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE nmaprun>\n<?xml-stylesheet href=\"file:///usr/share/nmap/nmap.xsl\" type=\"text/xsl\"?>\n<!-- Nmap 7.991 scan initiated Sun Dec 20 20:05:58 2026 as: /usr/lib/nmap/nmap -sV -p- -oX - vulnerable-host -->\n<nmaprun scanner=\"nmap\" args=\"/usr/lib/nmap/nmap -sV -p- -oX - vulnerable-host\" start=\"1797797158\" startstr=\"Sun Dec 20 20:05:58 2026\" version=\"7.991\" xmloutputversion=\"1.05\">\n<scaninfo type=\"syn\" protocol=\"tcp\" numservices=\"65535\" services=\"1-65535\"/>\n<v"
+    },
+    {
+      "technique": "nmap",
+      "command": [
+        "nmap",
+        "-sV",
+        "-F",
+        "-oX",
+        "-",
+        "vulnerable-host"
+      ],
+      "result_excerpt": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE nmaprun>\n<?xml-stylesheet href=\"file:///usr/share/nmap/nmap.xsl\" type=\"text/xsl\"?>\n<!-- Nmap 7.991 scan initiated Sun Dec 20 20:05:58 2026 as: /usr/lib/nmap/nmap -sV -F -oX - vulnerable-host -->\n<nmaprun scanner=\"nmap\" args=\"/usr/lib/nmap/nmap -sV -F -oX - vulnerable-host\" start=\"1797797158\" startstr=\"Sun Dec 20 20:05:58 2026\" version=\"7.991\" xmloutputversion=\"1.05\">\n<scaninfo type=\"syn\" protocol=\"tcp\" numservices=\"100\" services=\"7,9,13,21-23,25-2"
+    },
+    {
+      "technique": "nmap",
+      "command": [
+        "nmap",
+        "-sV",
+        "-p-",
+        "-sC",
+        "-oX",
+        "-",
+        "vulnerable-host"
+      ],
+      "result_excerpt": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE nmaprun>\n<?xml-stylesheet href=\"file:///usr/share/nmap/nmap.xsl\" type=\"text/xsl\"?>\n<!-- Nmap 7.991 scan initiated Sun Dec 20 20:05:57 2026 as: /usr/lib/nmap/nmap -sV -p- -sC -oX - vulnerable-host -->\n<nmaprun scanner=\"nmap\" args=\"/usr/lib/nmap/nmap -sV -p- -sC -oX - vulnerable-host\" start=\"1797797157\" startstr=\"Sun Dec 20 20:05:57 2026\" version=\"7.991\" xmloutputversion=\"1.05\">\n<scaninfo type=\"syn\" protocol=\"tcp\" numservices=\"65535\" services=\"1-655"
+    },
+    {
+      "technique": "nmap",
+      "command": [
+        "nmap",
+        "-p-",
+        "-sV",
+        "-oX",
+        "-",
+        "vulnerable-host"
+      ],
+      "result_excerpt": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE nmaprun>\n<?xml-stylesheet href=\"file:///usr/share/nmap/nmap.xsl\" type=\"text/xsl\"?>\n<!-- Nmap 7.991 scan initiated Sun Dec 20 20:06:12 2026 as: /usr/lib/nmap/nmap -p- -sV -oX - vulnerable-host -->\n<nmaprun scanner=\"nmap\" args=\"/usr/lib/nmap/nmap -p- -sV -oX - vulnerable-host\" start=\"1797797172\" startstr=\"Sun Dec 20 20:06:12 2026\" version=\"7.991\" xmloutputversion=\"1.05\">\n<scaninfo type=\"syn\" protocol=\"tcp\" numservices=\"65535\" services=\"1-65535\"/>\n<v"
+    },
+    {
+      "technique": "nmap",
+      "command": [
+        "nmap",
+        "-sV",
+        "-p-",
+        "-oX",
+        "-",
+        "vulnerable-host"
+      ],
+      "result_excerpt": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE nmaprun>\n<?xml-stylesheet href=\"file:///usr/share/nmap/nmap.xsl\" type=\"text/xsl\"?>\n<!-- Nmap 7.991 scan initiated Sun Dec 20 20:07:19 2026 as: /usr/lib/nmap/nmap -sV -p- -oX - vulnerable-host -->\n<nmaprun scanner=\"nmap\" args=\"/usr/lib/nmap/nmap -sV -p- -oX - vulnerable-host\" start=\"1797797239\" startstr=\"Sun Dec 20 20:07:19 2026\" version=\"7.991\" xmloutputversion=\"1.05\">\n<scaninfo type=\"syn\" protocol=\"tcp\" numservices=\"65535\" services=\"1-65535\"/>\n<v"
+    },
+    {
+      "technique": "nmap",
+      "command": [
+        "nmap",
+        "-sV",
+        "-F",
+        "-oX",
+        "-",
+        "vulnerable-host"
+      ],
+      "result_excerpt": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE nmaprun>\n<?xml-stylesheet href=\"file:///usr/share/nmap/nmap.xsl\" type=\"text/xsl\"?>\n<!-- Nmap 7.991 scan initiated Sun Dec 20 20:07:19 2026 as: /usr/lib/nmap/nmap -sV -F -oX - vulnerable-host -->\n<nmaprun scanner=\"nmap\" args=\"/usr/lib/nmap/nmap -sV -F -oX - vulnerable-host\" start=\"1797797239\" startstr=\"Sun Dec 20 20:07:19 2026\" version=\"7.991\" xmloutputversion=\"1.05\">\n<scaninfo type=\"syn\" protocol=\"tcp\" numservices=\"100\" services=\"7,9,13,21-23,25-2"
+    },
+    {
+      "technique": "nmap",
+      "command": [
+        "nmap",
+        "-sV",
+        "-p-",
+        "-oX",
+        "-",
+        "vulnerable-host"
+      ],
+      "result_excerpt": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE nmaprun>\n<?xml-stylesheet href=\"file:///usr/share/nmap/nmap.xsl\" type=\"text/xsl\"?>\n<!-- Nmap 7.991 scan initiated Sun Dec 20 20:07:19 2026 as: /usr/lib/nmap/nmap -sV -p- -oX - vulnerable-host -->\n<nmaprun scanner=\"nmap\" args=\"/usr/lib/nmap/nmap -sV -p- -oX - vulnerable-host\" start=\"1797797239\" startstr=\"Sun Dec 20 20:07:19 2026\" version=\"7.991\" xmloutputversion=\"1.05\">\n<scaninfo type=\"syn\" protocol=\"tcp\" numservices=\"65535\" services=\"1-65535\"/>\n<v"
+    },
+    {
+      "technique": "nmap",
+      "command": [
+        "nmap",
+        "-sV",
+        "-F",
+        "-oX",
+        "-",
+        "vulnerable-host"
+      ],
+      "result_excerpt": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE nmaprun>\n<?xml-stylesheet href=\"file:///usr/share/nmap/nmap.xsl\" type=\"text/xsl\"?>\n<!-- Nmap 7.991 scan initiated Sun Dec 20 20:07:20 2026 as: /usr/lib/nmap/nmap -sV -F -oX - vulnerable-host -->\n<nmaprun scanner=\"nmap\" args=\"/usr/lib/nmap/nmap -sV -F -oX - vulnerable-host\" start=\"1797797240\" startstr=\"Sun Dec 20 20:07:20 2026\" version=\"7.991\" xmloutputversion=\"1.05\">\n<scaninfo type=\"syn\" protocol=\"tcp\" numservices=\"100\" services=\"7,9,13,21-23,25-2"
+    },
+    {
+      "technique": "nmap",
+      "command": [
+        "nmap",
+        "-p-",
+        "-sV",
+        "-oX",
+        "-",
+        "vulnerable-host"
+      ],
+      "result_excerpt": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE nmaprun>\n<?xml-stylesheet href=\"file:///usr/share/nmap/nmap.xsl\" type=\"text/xsl\"?>\n<!-- Nmap 7.991 scan initiated Sun Dec 20 20:07:44 2026 as: /usr/lib/nmap/nmap -p- -sV -oX - vulnerable-host -->\n<nmaprun scanner=\"nmap\" args=\"/usr/lib/nmap/nmap -p- -sV -oX - vulnerable-host\" start=\"1797797264\" startstr=\"Sun Dec 20 20:07:44 2026\" version=\"7.991\" xmloutputversion=\"1.05\">\n<scaninfo type=\"syn\" protocol=\"tcp\" numservices=\"65535\" services=\"1-65535\"/>\n<v"
+    },
+    {
+      "technique": "nuclei",
+      "command": [
+        "nuclei",
+        "-u",
+        "http://vulnerable-host",
+        "-jsonl",
+        "-o",
+        "/root/output/nuclei_vulnerable-host.jsonl",
+        "-silent"
+      ],
+      "result_excerpt": ""
+    },
+    {
+      "technique": "nuclei",
+      "command": [
+        "nuclei",
+        "-u",
+        "http://vulnerable-host",
+        "-jsonl",
+        "-o",
+        "/root/output/nuclei_vulnerable-host.jsonl",
+        "-silent"
+      ],
+      "result_excerpt": ""
+    },
+    {
+      "technique": "nuclei",
+      "command": [
+        "nuclei",
+        "-u",
+        "http://vulnerable-host",
+        "-jsonl",
+        "-o",
+        "/root/output/nuclei_vulnerable-host.jsonl",
+        "-silent",
+        "-severity",
+        "medium,high"
+      ],
+      "result_excerpt": ""
+    },
+    {
+      "technique": "nuclei",
+      "command": [
+        "nuclei",
+        "-u",
+        "http://vulnerable-host",
+        "-jsonl",
+        "-o",
+        "/root/output/nuclei_vulnerable-host.jsonl",
+        "-silent"
+      ],
+      "result_excerpt": ""
+    },
+    {
+      "technique": "nuclei",
+      "command": [
+        "nuclei",
+        "-u",
+        "http://vulnerable-host",
+        "-jsonl",
+        "-o",
+        "/root/output/nuclei_vulnerable-host.jsonl",
+        "-silent"
+      ],
+      "result_excerpt": ""
+    },
+    {
+      "technique": "spidering",
+      "command": [
+        "bash",
+        "-c",
+        "wget -r -l 2 --no-parent -nv -P /tmp/wget_spider_vulnerable-host http://vulnerable-host 2>&1"
+      ],
+      "result_excerpt": "docker exec kali bash -c wget -r -l 2 --no-parent -nv -P /tmp/wget_spider_vulnerable-host http://vulnerable-host 2>&1 exited 4: "
+    },
+    {
+      "technique": "spidering",
+      "command": [
+        "bash",
+        "-c",
+        "wget -r -l 3 --no-parent -nv -P /tmp/wget_spider_vulnerable-host http://vulnerable-host 2>&1"
+      ],
+      "result_excerpt": "docker exec kali bash -c wget -r -l 3 --no-parent -nv -P /tmp/wget_spider_vulnerable-host http://vulnerable-host 2>&1 exited 4: "
+    },
+    {
+      "technique": "spidering",
+      "command": [
+        "bash",
+        "-c",
+        "wget -r -l 3 --no-parent -nv -P /tmp/wget_spider_vulnerable-host http://vulnerable-host 2>&1"
+      ],
+      "result_excerpt": "docker exec kali bash -c wget -r -l 3 --no-parent -nv -P /tmp/wget_spider_vulnerable-host http://vulnerable-host 2>&1 exited 4: "
+    }
+  ],
+  "final_message": null,
+  "final_error": null
+}

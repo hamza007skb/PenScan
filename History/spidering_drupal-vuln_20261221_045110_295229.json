@@ -1,0 +1,10 @@
+{
+  "technique": "spidering",
+  "target": "drupal-vuln",
+  "command": [
+    "bash",
+    "-c",
+    "wget -r -l 3 --no-parent -nv -P /tmp/wget_spider_drupal-vuln http://drupal-vuln:80 2>&1"
+  ],
+  "result": "2026-12-20 23:51:10 URL:http://drupal-vuln/core/install.php [14028] -> \"/tmp/wget_spider_drupal-vuln/drupal-vuln/index.html\" [1]\n2026-12-20 23:51:10 URL:http://drupal-vuln/robots.txt [1596/1596] -> \"/tmp/wget_spider_drupal-vuln/drupal-vuln/robots.txt\" [1]\nFINISHED --2026-12-20 23:51:10--\nTotal wall clock time: 0.8s\nDownloaded: 2 files, 15K in 0s (711 MB/s)\n"
+}

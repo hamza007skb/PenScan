@@ -140,3 +140,12 @@ export const RocketIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M15 12v5s3.03-.55 4-2a5 5 0 001-4" />
   </Icon>
 )
+
+export const UsersIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <path d="M16 11a3 3 0 100-6 3 3 0 000 6z" />
+    <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" />
+    <path d="M14.5 14.1c2.6.5 4.5 2.8 4.5 5.4" />
+    <path d="M9 11a3 3 0 100-6 3 3 0 000 6z" />
+  </Icon>
+)

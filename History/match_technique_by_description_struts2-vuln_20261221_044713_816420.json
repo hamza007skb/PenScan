@@ -1,0 +1,9 @@
+{
+  "technique": "match_technique_by_description",
+  "target": "struts2-vuln",
+  "command": [
+    "semantic_match",
+    "Apache Struts 2 - Remote Command Execution (critical) found during nuclei scan."
+  ],
+  "result": "Best match: Inject shell commands via ddnsHostName/ddnsUsername in POST /ddns_check.ccp (score 0.812)"
+}

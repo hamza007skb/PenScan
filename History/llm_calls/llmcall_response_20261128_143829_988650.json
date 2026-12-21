@@ -1,0 +1,8 @@
+{
+  "run_id": "01a22185-28e3-735d-8fdb-ca84ab367dd4",
+  "event": "response",
+  "texts": [
+    "All findings have been successfully stored for the attempted IDOR tests on various endpoints of DVWA. The following entries were recorded:\n\n1. **IDOR on `http://dvwa/profile.php?id={id}`** - Evidence: No distinct bodies returned. Observed 404 for IDs 1-6.\n2. **IDOR on `http://dvwa/articles/{id}`** - Evidence: No distinct bodies returned. Observed 404 for IDs 1-6.\n3. **IDOR on `http://dvwa/admin/{id}`** - Evidence: No distinct bodies returned. Observed 404 for IDs 1-6.\n4. **IDOR on `http://dvwa/users/{id}`** - Evidence: No distinct bodies returned. Observed 404 for IDs 1-6.\n5. **IDOR on `http://dvwa/accounts/{id}`** - Evidence: No distinct bodies returned. Observed 404 for IDs 1-6.\n6. **IDOR on `http://dvwa/api/items/{id}`** - Evidence: No distinct bodies returned. Observed 404 for IDs 1-6.\n\nSince the absence of responses indicates that there is currently no successful exploitation possible through these endpoints, I will now conclude my assessment. There's no exploitation to demonstrate further. \n\nThe next step will be to generate the final report summarizing these findings."
+  ],
+  "timestamp": "2026-11-28T14:38:29.988650"
+}

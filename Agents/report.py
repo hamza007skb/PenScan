@@ -11,14 +11,31 @@ import glob
 import io
 import json
 import os
+import re
 from typing import Optional
 
 import markdown as md_lib
 import weasyprint
 from neo4j import AsyncGraphDatabase
 
+import engagements
 import evaluator
 from config import settings
+
+# VAPT risk-rating methodology — standard NVD/Qualys CVSS-score bands, not
+# invented. Every finding's `severity` string is free text in practice
+# (see Agents/coded_tools.py) but only these 5 values are ever actually
+# set, so this is a complete, not partial, mapping.
+_SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
+_SEVERITY_CVSS_BAND = {
+    "critical": "9.0 – 10.0", "high": "7.0 – 8.9", "medium": "4.0 – 6.9",
+    "low": "0.1 – 3.9", "info": "N/A",
+}
+_SEVERITY_BADGE_COLOR = {
+    "critical": "#dc2626", "high": "#ea580c", "medium": "#ca8a04",
+    "low": "#2563eb", "info": "#64748b",
+}
+_CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}")
 
 # FR07-04: "recommended remediations" — a short, standard, rule-based
 # lookup (not an ML output; remediation advice is well-established
@@ -200,8 +217,31 @@ class ReportAgent:
             finding["top_features"] = score.get("top_features", [])
             finding["needs_human_validation"] = evaluator.needs_human_validation(score.get("confidence"))
             finding["remediation"] = _remediation_for(finding["category"])
+            # VAPT risk rating: pull the REAL CVSS from the CVERef node
+            # (fingerprint_and_match_cve/attempt_cve_exploit write it
+            # there — see coded_tools.py:_write_cve_match) when this
+            # finding's vuln_type names a CVE, instead of ever inventing
+            # a per-finding score for one that doesn't have a real one.
+            finding["cve_number"] = None
+            finding["cvss"] = None
+            cve_match = _CVE_RE.search(finding["vuln_type"] or "")
+            if cve_match:
+                finding["cve_number"] = cve_match.group(0)
+                finding["cvss"] = await self._fetch_real_cvss(finding["cve_number"])
             normalized.append(finding)
         return normalized
+
+    async def _fetch_real_cvss(self, cve_number: str) -> Optional[float]:
+        try:
+            async with self.driver.session() as session:
+                res = await session.run(
+                    "MATCH (ref:CVERef {number: $num}) RETURN ref.cvss AS cvss", num=cve_number,
+                )
+                row = await res.single()
+                return row["cvss"] if row else None
+        except Exception as e:
+            print(f"[Report] CVSS lookup failed for {cve_number}: {e}")
+            return None
 
     def _load_history(self, target):
         records = []
@@ -246,61 +286,102 @@ Plain text only.
             print(f"[Report] LLM summary failed, using fallback: {e}")
             return fallback
 
+    @staticmethod
+    def _finding_id(index: int) -> str:
+        return f"F-{index + 1:02d}"
+
+    @staticmethod
+    def _sorted_by_severity(vulns: list) -> list:
+        return sorted(vulns, key=lambda v: _SEVERITY_ORDER.get((v.get("severity") or "info").lower(), 5))
+
     def _render_markdown(self, data):
-        vulns = data["vulnerabilities"]
-        exploited = [v for v in vulns if v.get("exploited")]
-        confirmed_only = [v for v in vulns if not v.get("exploited")]
+        vulns = self._sorted_by_severity(data["vulnerabilities"])
+        active_eng = engagements.get_active_engagement()
+        sev_counts = {s: sum(1 for v in vulns if (v.get("severity") or "info").lower() == s) for s in _SEVERITY_ORDER}
 
         lines = [
-            f"# Pentest Report — {data['target']}",
-            f"_Generated: {data['generated_at']}_",
+            f"# Vulnerability Assessment & Penetration Test Report",
             "",
-            "## Executive Summary",
+            f"**Target:** {data['target']}  ",
+            f"**Report generated:** {data['generated_at']}  ",
+            f"**Prepared by:** {settings.REPORT_ORG_NAME}  ",
+            f"**Classification:** {settings.REPORT_CONFIDENTIALITY}",
+            "",
+            "---",
+            "",
+            "## 1. Executive Summary",
+            "",
             data["summary"],
+            "",
         ]
 
-        # Findings come first and are split by what actually matters most:
-        # did this go beyond "the bug exists" to "real impact was proven"?
-        lines += ["", "## Confirmed & Exploited Findings"]
-        if exploited:
-            lines.append(
-                "Each finding below was not just detected but actually exploited — real "
-                "impact was demonstrated against the target. The exact script/command "
-                "that proved it is included so the exploit can be reproduced verbatim."
-            )
-            for v in exploited:
-                lines += self._render_finding_lines(v, proven=True)
-        else:
-            lines.append("_None yet — see Confirmed, Not Yet Exploited below._")
+        # --- 2. Scope & Methodology ---
+        lines += ["## 2. Scope & Methodology", ""]
+        if active_eng:
+            lines += [
+                f"**Engagement:** {active_eng.get('name')}  ",
+                f"**Environment:** {active_eng.get('target_environment') or 'not specified'}  ",
+                f"**In-scope hosts:** {', '.join(active_eng.get('allowed_hosts') or []) or 'none'}  ",
+                f"**In-scope networks:** {', '.join(active_eng.get('allowed_cidrs') or []) or 'none'}  ",
+                f"**Enabled test modules:** {', '.join(active_eng.get('enabled_modules') or []) or 'none'}",
+                "",
+            ]
+        techniques_used = sorted({s.get("technique") for s in data["steps_executed"] if s.get("technique")})
+        lines += [
+            "Testing followed an OWASP Testing Guide-aligned methodology: reconnaissance "
+            "and service enumeration, automated and manual vulnerability identification, "
+            "confirmation/exploitation of candidate findings where safe and in scope, and "
+            "reporting. Techniques actually exercised during this engagement: "
+            + (", ".join(f"`{t}`" for t in techniques_used) if techniques_used else "none recorded") + ".",
+            "",
+        ]
 
-        lines += ["", "## Confirmed, Not Yet Exploited"]
-        if confirmed_only:
-            lines.append(
-                "These findings were confirmed (the vulnerability genuinely exists) but "
-                "exploitation was not attempted or did not succeed yet — no proof-of-impact "
-                "script is attached."
-            )
-            for v in confirmed_only:
-                lines += self._render_finding_lines(v, proven=False)
-        else:
-            lines.append("_None — every confirmed finding above was also exploited._")
+        # --- 3. Risk Rating Methodology ---
+        lines += [
+            "## 3. Risk Rating Methodology", "",
+            "Severity follows the standard NVD/Qualys CVSS band convention. Where a finding "
+            "matches a real, knowledge-graph-sourced CVE, its actual CVSS score is shown "
+            "instead of just the band (never a fabricated score for a finding that has no "
+            "CVE behind it).", "",
+            "| Severity | CVSS Range |", "|---|---|",
+        ]
+        for sev in _SEVERITY_ORDER:
+            lines.append(f"| {sev.capitalize()} | {_SEVERITY_CVSS_BAND[sev]} |")
+        lines.append("")
 
-        lines += ["", "## Coverage", (
-            "Derived from what's actually stored for this target — a category with no "
-            "finding listed above means nothing was confirmed there, not necessarily that "
-            "it was never investigated (this report can't currently distinguish \"tested, "
-            "found nothing\" from \"not tested\")."
-        ), ""]
-        covered = sorted({v.get("category") for v in vulns if v.get("category")})
-        if covered:
-            for c in covered:
-                count = sum(1 for v in vulns if v.get("category") == c)
-                exploited_count = sum(1 for v in vulns if v.get("category") == c and v.get("exploited"))
-                lines.append(f"- **{c}** — {count} finding(s), {exploited_count} exploited")
+        # --- 4. Summary of Findings ---
+        lines += ["## 4. Summary of Findings", ""]
+        if vulns:
+            lines += [
+                f"**{len(vulns)} finding(s)**: "
+                + ", ".join(f"{sev_counts[s]} {s}" for s in _SEVERITY_ORDER if sev_counts[s]) + ".",
+                "",
+                "| ID | Title | Severity | CVSS | Status | Affected Asset |",
+                "|---|---|---|---|---|---|",
+            ]
+            for i, v in enumerate(vulns):
+                sev = (v.get("severity") or "info").lower()
+                cvss_cell = f"{v['cvss']:.1f}" if v.get("cvss") is not None else _SEVERITY_CVSS_BAND[sev]
+                status = "Exploited" if v.get("exploited") else "Confirmed"
+                asset = v.get("target_endpoint") or data["target"]
+                lines.append(
+                    f"| {self._finding_id(i)} | {v.get('category') or 'Unknown'} — {v.get('vuln_type') or 'unknown'} "
+                    f"| {sev.capitalize()} | {cvss_cell} | {status} | `{asset}` |"
+                )
+            lines.append("")
         else:
-            lines.append("_No categories with confirmed findings yet._")
+            lines += ["_No vulnerabilities were confirmed against this target._", ""]
 
-        lines += ["", "## Discovered Services"]
+        # --- 5. Detailed Findings (grouped by severity, most severe first) ---
+        lines += ["## 5. Detailed Findings", ""]
+        if vulns:
+            for i, v in enumerate(vulns):
+                lines += self._render_finding_lines(v, self._finding_id(i))
+        else:
+            lines.append("_None._")
+
+        # --- 6. Appendix ---
+        lines += ["", "## 6. Appendix", "", "### 6.1 Discovered Services"]
         if data["hosts"]:
             lines.append("| Port | Protocol | Service | Product | Version |")
             lines.append("|---|---|---|---|---|")
@@ -312,7 +393,7 @@ Plain text only.
         else:
             lines.append("_None discovered._")
 
-        lines += ["", "## Discovered Paths"]
+        lines += ["", "### 6.2 Discovered Paths"]
         if data["discovered_paths"]:
             # Capped — a real spidered site can surface thousands of these;
             # the full list is still in the .json report alongside this one.
@@ -325,7 +406,7 @@ Plain text only.
         else:
             lines.append("_None discovered._")
 
-        lines += ["", "## Steps Executed"]
+        lines += ["", "### 6.3 Steps Executed"]
         if data["steps_executed"]:
             for s in data["steps_executed"]:
                 lines.append(f"- **{s.get('technique')}** — `{' '.join(s.get('command') or [])}`")
@@ -333,24 +414,48 @@ Plain text only.
             lines.append("_None recorded._")
 
         if data.get("final_error"):
-            lines += ["", "## Errors", data["final_error"]]
+            lines += ["", "### 6.4 Errors", data["final_error"]]
+
+        # --- 7. Conclusion ---
+        lines += ["", "## 7. Conclusion", ""]
+        if sev_counts["critical"] or sev_counts["high"]:
+            lines.append(
+                f"This engagement identified {sev_counts['critical']} critical and "
+                f"{sev_counts['high']} high-severity finding(s) requiring immediate "
+                f"remediation. {sev_counts['medium']} medium and {sev_counts['low']} "
+                f"low-severity finding(s) should be addressed per standard patch "
+                f"management timelines. Re-testing is recommended once remediations "
+                f"are in place."
+            )
+        elif vulns:
+            lines.append(
+                f"No critical or high-severity issues were identified. "
+                f"{sev_counts['medium']} medium and {sev_counts['low']} low-severity "
+                f"finding(s) should still be remediated per standard timelines."
+            )
+        else:
+            lines.append(
+                "No vulnerabilities were confirmed during this engagement within the "
+                "tested scope. This should not be read as a guarantee of overall security "
+                "posture — only of the specific checks this engagement actually performed."
+            )
 
         return "\n".join(lines) + "\n"
 
-    def _render_finding_lines(self, v, proven: bool) -> list:
-        detail_bits = []
-        if v.get("parameter"):
-            detail_bits.append(f"parameter `{v['parameter']}`")
-        if v.get("target_endpoint"):
-            detail_bits.append(f"endpoint `{v['target_endpoint']}`")
-        detail = ", ".join(detail_bits)
+    def _render_finding_lines(self, v, finding_id: str) -> list:
+        sev = (v.get("severity") or "info").lower()
+        cvss_line = f"{v['cvss']:.1f} (real, CVE {v['cve_number']})" if v.get("cvss") is not None else _SEVERITY_CVSS_BAND[sev]
 
-        out = ["", f"### {v.get('category') or 'Unknown'} — {v.get('vuln_type') or 'unknown'}"]
-        if detail:
-            out.append(f"- {detail}")
-        out.append(f"- severity: {v.get('severity') or 'unknown'}")
+        out = ["", f"### {finding_id}: {v.get('category') or 'Unknown'} — {v.get('vuln_type') or 'unknown'}", ""]
+        out.append(f"- **Severity:** {sev.capitalize()}")
+        out.append(f"- **CVSS:** {cvss_line}")
+        out.append(f"- **Status:** {'Exploited (proven impact)' if v.get('exploited') else 'Confirmed, not exploited'}")
+        if v.get("target_endpoint"):
+            out.append(f"- **Affected component:** `{v['target_endpoint']}`")
+        if v.get("parameter"):
+            out.append(f"- **Parameter:** `{v['parameter']}`")
         if v.get("evidence"):
-            out.append(f"- evidence: {v['evidence']}")
+            out.append(f"- **Evidence:** {v['evidence']}")
         # FR07-02/FR04-07: the Evaluator's confidence score + 3-tier
         # classification — independent of (and may disagree with) the
         # agent's own "exploited" flag; a confirmed/exploited finding
@@ -358,12 +463,12 @@ Plain text only.
         # human validation" case, surfaced right here, not hidden.
         confidence = v.get("confidence")
         if confidence is not None:
-            out.append(f"- Evaluator confidence: {confidence:.2f} ({v.get('evaluator_classification') or 'unknown'})")
+            out.append(f"- **Evaluator confidence:** {confidence:.2f} ({v.get('evaluator_classification') or 'unknown'})")
             if v.get("needs_human_validation"):
                 out.append("- ⚠ Evaluator confidence is low — recommend human validation before relying on this finding.")
         if v.get("remediation"):
-            out.append(f"- recommended remediation: {v['remediation']}")
-        if proven and v.get("exploit_script"):
+            out.append(f"- **Recommended remediation:** {v['remediation']}")
+        if v.get("exploited") and v.get("exploit_script"):
             out += [
                 "",
                 "**Proof of exploitation — reproduce with this exact script/command:**",
@@ -382,6 +487,17 @@ Plain text only.
         body_html = md_lib.markdown(
             self._render_markdown(data), extensions=["tables", "fenced_code"]
         )
+        # Severity-colored badges — same 5-color convention as the VAPT
+        # risk-rating table it's describing, applied by wrapping the exact
+        # severity word wherever the rendered markdown produced it bare
+        # (table cells, "**Severity:** X" lines) rather than hand-building
+        # per-cell HTML in _render_markdown, which would duplicate the
+        # same severity text the Markdown source already has once.
+        for sev, color in _SEVERITY_BADGE_COLOR.items():
+            label = sev.capitalize()
+            badge = (f'<span style="display:inline-block;padding:1px 8px;border-radius:999px;'
+                     f'background:{color}1a;color:{color};font-weight:600;font-size:0.85em;">{label}</span>')
+            body_html = re.sub(rf"(?<=[>:])\s*{label}(?=\s*[<\n])", f" {badge}", body_html)
 
         image_html = ""
         if graph_image:
@@ -397,16 +513,23 @@ Plain text only.
 
         html = f"""<!doctype html>
 <html><head><meta charset="utf-8"><style>
+@page {{
+    margin: 2.2cm 2.5cm;
+    @bottom-center {{ content: "Page " counter(page) " of " counter(pages); font-size: 8.5pt; color: #94a3b8; }}
+    @bottom-left {{ content: "{settings.REPORT_CONFIDENTIALITY}"; font-size: 8pt; color: #94a3b8; }}
+}}
 body {{ font-family: -apple-system, 'Segoe UI', Helvetica, sans-serif; color: #1e293b;
-        margin: 2.5em; line-height: 1.55; font-size: 11pt; }}
-h1 {{ color: #581c87; border-bottom: 2px solid #a855f7; padding-bottom: 0.3em; }}
-h2 {{ color: #581c87; margin-top: 1.7em; }}
-h3 {{ color: #334155; margin-top: 1.2em; }}
-table {{ border-collapse: collapse; width: 100%; margin: 1em 0; }}
+        line-height: 1.55; font-size: 11pt; }}
+h1 {{ color: #581c87; border-bottom: 3px solid #a855f7; padding-bottom: 0.35em; font-size: 1.8em; }}
+h1 + p {{ color: #475569; }}
+h2 {{ color: #581c87; margin-top: 1.9em; border-bottom: 1px solid #e9d5ff; padding-bottom: 0.2em; }}
+h3 {{ color: #334155; margin-top: 1.3em; page-break-inside: avoid; }}
+hr {{ border: none; border-top: 1px solid #e2e8f0; margin: 1.2em 0; }}
+table {{ border-collapse: collapse; width: 100%; margin: 1em 0; page-break-inside: avoid; }}
 th, td {{ border: 1px solid #cbd5e1; padding: 6px 10px; text-align: left; font-size: 0.85em; }}
 th {{ background: #f1f5f9; }}
 code {{ background: #f1f5f9; padding: 0.1em 0.35em; border-radius: 4px; font-size: 0.85em; }}
-pre {{ background: #0f172a; padding: 0.8em; border-radius: 8px; overflow-x: auto; }}
+pre {{ background: #0f172a; padding: 0.8em; border-radius: 8px; overflow-x: auto; page-break-inside: avoid; }}
 pre code {{ background: none; color: #86efac; padding: 0; font-size: 0.8em; }}
 .caption {{ color: #64748b; font-size: 0.85em; margin-top: -0.3em; }}
 img {{ max-width: 100%; margin-top: 0.5em; border: 1px solid #cbd5e1; border-radius: 8px; }}

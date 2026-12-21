@@ -1,0 +1,16 @@
+{
+  "technique": "directorydiscovery",
+  "target": "struts2-vuln",
+  "command": [
+    "ffuf",
+    "-u",
+    "http://struts2-vuln:8080/FUZZ",
+    "-w",
+    "/usr/share/wordlists/dirb/common.txt",
+    "-o",
+    "/root/output/ffuf_struts2-vuln.json",
+    "-of",
+    "json"
+  ],
+  "result": "                        [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 38ms]\n@                       [Status: 500, Size: 2709, Words: 73, Lines: 39, Duration: 47ms]\n_cache                  [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 99ms]\n_ajax                   [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 110ms]\n_config                 [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 100ms]\n_db_backups             [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 116ms]\n_fpclass                [Status: 200, Size: 1078, Words: 153, Lines: 49, Duration: 111ms]\n_install                [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 99ms]\n_dev                    [Status: 200, Size: 1078, Words: 153, Lines: 49, Duration: 119ms]\n_mem_bin                [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 99ms]\n_files                  [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 119ms]\n_baks                   [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 149ms]\n_adm                    [Status: 200, Size: 1076, Words: 153, Lines: 49, Duration: 143ms]\n_backup                 [Status: 200, Size: 1078, Words: 153, Lines: 49, Duration: 149ms]\n_code                   [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 163ms]\n_css                    [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 150ms]\n_                       [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 161ms]\n_mm                     [Status: 200, Size: 1078, Words: 153, Lines: 49, Duration: 132ms]\n_js                     [Status: 200, Size: 1076, Words: 153, Lines: 49, Duration: 139ms]\n_flash                  [Status: 200, Size: 1078, Words: 153, Lines: 49, Duration: 159ms]\n_database               [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 172ms]\n_data                   [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 178ms]\n_catalogs               [S"
+}

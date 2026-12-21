@@ -1,9 +1,0 @@
-{
-  "technique": "approval_decision",
-  "target": "N/A",
-  "command": [
-    "Session Management",
-    "Missing Security Flags"
-  ],
-  "result": "approved by operator (req_id=710758db, parameter=None)"
-}

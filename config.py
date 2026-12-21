@@ -46,6 +46,13 @@ class Settings:
         os.path.join(os.path.dirname(os.path.abspath(__file__)), ".venv-embeddings", "bin", "python3"),
     )
 
+    # Evaluation toggle: with it off, build_coded_tools() leaves out
+    # fingerprint_and_match_cve / attempt_cve_exploit / match_technique_by_
+    # description entirely, so the agent has no path to the CVE knowledge
+    # graph at all — the control condition for an A/B comparison against
+    # the same targets with it on.
+    ENABLE_CVE_KNOWLEDGE_GRAPH: bool = os.getenv("ENABLE_CVE_KNOWLEDGE_GRAPH", "true").lower() == "true"
+
     # --- LLM provider ---
     # FR05-07: support both a cloud-hosted API and a locally-deployed
     # open-source model as the planning backend. See llm.py's get_llm()
@@ -64,6 +71,11 @@ class Settings:
     HISTORY_DIR: str = os.getenv("HISTORY_DIR", "History")
     REPORT_DIR: str = os.getenv("REPORT_DIR", "History/reports")
     ALLOWLIST_PATH: str = os.getenv("ALLOWLIST_PATH", "scripts/allowlist.json")
+
+    # --- Report branding (Agents/report.py) — the report was completely
+    # unbranded before; these two are the only "identity" it has. ---
+    REPORT_ORG_NAME: str = os.getenv("REPORT_ORG_NAME", "PenScan Security")
+    REPORT_CONFIDENTIALITY: str = os.getenv("REPORT_CONFIDENTIALITY", "CONFIDENTIAL — For Internal Use Only")
 
     # --- Autonomy safety limits ---
     # Hard cap on the agent's tool-call loop (agent.py derives its
@@ -125,6 +137,22 @@ class Settings:
     DEFAULT_ADMIN_USERNAME: str = os.getenv("DEFAULT_ADMIN_USERNAME", "admin")
     DEFAULT_ADMIN_PASSWORD: str = os.getenv("DEFAULT_ADMIN_PASSWORD", "changeme123")
     SESSION_IDLE_TIMEOUT_SECONDS: int = int(os.getenv("SESSION_IDLE_TIMEOUT_SECONDS", str(30 * 60)))
+
+    # --- GitHub OAuth App (server/routers/github_oauth.py) — lets the
+    # admin-gated deploy flow (targets.py/Agents/deploy.py) clone private
+    # repos, not just public ones. Register a real OAuth App at
+    # github.com/settings/developers (Homepage URL http://localhost:5173,
+    # callback URL matching GITHUB_OAUTH_CALLBACK_URL below) and put its
+    # Client ID/Secret in .env — empty by default, so the "Connect GitHub"
+    # button just reports "not configured" instead of this being a silent
+    # footgun on a fresh checkout.
+    GITHUB_CLIENT_ID: str = os.getenv("GITHUB_CLIENT_ID", "")
+    GITHUB_CLIENT_SECRET: str = os.getenv("GITHUB_CLIENT_SECRET", "")
+    GITHUB_OAUTH_CALLBACK_URL: str = os.getenv(
+        "GITHUB_OAUTH_CALLBACK_URL", "http://localhost:8000/api/github/callback"
+    )
+    # Where the browser lands after the OAuth round-trip completes.
+    FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:5173")
 
     # --- Engagements (engagements.py) ---
     ENGAGEMENTS_PATH: str = os.getenv("ENGAGEMENTS_PATH", "scripts/engagements.json")

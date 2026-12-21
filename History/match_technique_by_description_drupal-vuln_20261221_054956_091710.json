@@ -1,0 +1,9 @@
+{
+  "technique": "match_technique_by_description",
+  "target": "drupal-vuln",
+  "command": [
+    "semantic_match",
+    "Nuclei found vulnerabilities related to PHP2Shell (CVE-2026-109618/CVE-2026-1096"
+  ],
+  "result": "Best match: Chain PHP2Shell initial-access flaws with the DynamicCLI privilege escalation (score 0.907)"
+}

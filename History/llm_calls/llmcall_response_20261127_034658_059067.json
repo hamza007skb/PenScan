@@ -1,0 +1,8 @@
+{
+  "run_id": "01a21a0a-5783-717f-8a20-acabec02447c",
+  "event": "response",
+  "texts": [
+    "{\"dockerfile\":\"FROM node:22\\n\\n# Set the working directory\\nWORKDIR /usr/src/app\\n\\n# Copy package.json and package-lock.json\\nCOPY package*.json ./\\n\\n# Install dependencies\\nRUN npm install --production\\n\\n# Copy the rest of the application code\\nCOPY . .\\n\\n# Expose the application port\\nEXPOSE 3000\\n\\n# Command to run the application\\nCMD [ \\\"npm\\\", \\\"start\\\" ]\",\"port\":3000,\"env\":[{\"key\":\"NODE_ENV\",\"value\":\"production\"}],\"notes\":\"Detected Node.js app using Express. This Dockerfile serves the app on port 3000.\"}"
+  ],
+  "timestamp": "2026-11-27T03:46:58.059067"
+}

@@ -1,8 +1,0 @@
-{
-  "run_id": "01a1e67a-11c1-7755-b437-1e0aea117c58",
-  "event": "response",
-  "texts": [
-    "{\"assignments\":[{\"id\":\"a1\",\"focus\":\"Investigate potential SQL injection points by manipulating input fields for parameters found in the discovered endpoints such as /api/Products and /api/Orders, and any other endpoints that appear to accept user input.\",\"covers\":[\"injection\"]},{\"id\":\"a2\",\"focus\":\"Test for broken authentication mechanisms by simulating brute-force attacks against the login functionality available at the root endpoint and assessing the response for lockout behavior. Additionally, verify if weak or default credentials can gain unauthorized access.\",\"covers\":[\"auth\"]},{\"id\":\"a3\",\"focus\":\"Examine session management by analyzing cookies set by the application for proper flags (HttpOnly, Secure, SameSite) and assess session token generation for predictability and entropy.\",\"covers\":[\"session\"]},{\"id\":\"a4\",\"focus\":\"Explore the application for broken access control scenarios by attempting to access resources that should be restricted, such as admin endpoints or hidden functions that can be reached through direct URL manipulation or path traversal.\",\"covers\":[\"access_control\"]}]}"
-  ],
-  "timestamp": "2026-11-17T03:28:45.634882"
-}

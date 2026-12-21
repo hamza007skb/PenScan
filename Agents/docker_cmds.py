@@ -35,23 +35,42 @@ class DockerAgent:
         self.working_dir = working_dir or _DEFAULT_DOCKER_DIR
         self.kali_container = kali_container
         self._apt_updated = False  # avoid re-running `apt-get update` for every tool
+        self._install_failures: list[str] = []  # reset per install_tool() call; see _record_failure
 
     # --------------------------------
     # Generic shell execution on host
     # --------------------------------
     async def run_host_command(self, command: list[str], timeout: int = None) -> str:
+        """`timeout` used to wrap only `process.communicate()`, leaving
+        `create_subprocess_exec` itself unprotected — if spawning the
+        `docker` CLI process ever stalls (Docker Desktop's daemon has
+        done this intermittently on this machine), there was no timeout
+        at all and this could block forever. Now the whole thing — spawn
+        and communicate — is one `wait_for`, defense in depth even though
+        it wasn't the cause of the one hang this was written to fix (that
+        turned out to be unflushed stdout — see server/main.py)."""
         timeout = timeout or settings.TOOL_TIMEOUT_DEFAULT
-        process = await asyncio.create_subprocess_exec(
-            *command,
-            cwd=self.working_dir,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
-        )
+        process = None
+
+        async def _run():
+            nonlocal process
+            process = await asyncio.create_subprocess_exec(
+                *command,
+                cwd=self.working_dir,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE
+            )
+            return await process.communicate()
+
         try:
-            stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=timeout)
+            stdout, stderr = await asyncio.wait_for(_run(), timeout=timeout)
         except asyncio.TimeoutError:
-            process.kill()
-            await process.wait()
+            if process is not None:
+                try:
+                    process.kill()
+                    await process.wait()
+                except ProcessLookupError:
+                    pass
             raise TimeoutError(f"Command timed out after {timeout}s: {' '.join(command)}")
 
         if process.returncode != 0:
@@ -93,6 +112,9 @@ class DockerAgent:
         "nmap", "sqlmap", "ffuf", "nuclei", "dalfox", "wget", "hydra",
         "medusa", "patator", "ncrack", "commix", "nikto", "gobuster",
         "whatweb", "python3",
+        "wpscan", "sslscan", "sslyze", "wafw00f", "amass", "arjun",
+        "feroxbuster", "subfinder", "testssl.sh", "ssrfmap", "jwt_tool",
+        "corsy", "xxeinjector", "tplmap", "java",
     ]
 
     async def kill_all_tools(self) -> None:
@@ -131,6 +153,16 @@ class DockerAgent:
         except CommandFailed:
             return False
 
+    def _record_failure(self, msg: str) -> None:
+        """Prints (for the live console) and keeps the reason so
+        install_tool()'s final error actually tells the caller WHY every
+        strategy failed instead of just that they all did — the
+        difference between an agent that can act on "no apt package named
+        X" vs. one that only sees "could not install" and has no idea
+        whether to retry, use a different name, or give up."""
+        print(f"[DockerAgent] {msg}")
+        self._install_failures.append(msg)
+
     # --------------------------------
     # Install ANY tool on the fly. Not limited to a curated list: a tool's
     # entry in Agents/tools.py (if it has one) is tried first since it
@@ -142,6 +174,7 @@ class DockerAgent:
     # --------------------------------
     async def install_tool(self, tool: str):
         recipe = recipe_for(tool)
+        self._install_failures = []
         print(f"[DockerAgent] '{tool}' not found — attempting automatic install...")
 
         if recipe.apt_package and await self._try_apt(recipe.apt_package, tool):
@@ -149,6 +182,10 @@ class DockerAgent:
         if recipe.go_module and await self._try_go_install(recipe.go_module, tool):
             return
         if recipe.github_release and await self._try_github_release(tool, recipe.github_release):
+            return
+        if recipe.git_clone and await self._try_git_clone(recipe, tool):
+            return
+        if recipe.jar_release and await self._try_jar_release(recipe.jar_release, tool):
             return
 
         # Generic, name-based fallbacks — these run for ANY tool, curated
@@ -158,21 +195,67 @@ class DockerAgent:
                 if await installer(tool):
                     return
             except (CommandFailed, TimeoutError) as e:
-                print(f"[DockerAgent] {installer.__name__.lstrip('_')} install of '{tool}' failed: {e}")
+                self._record_failure(f"{installer.__name__.lstrip('_')} install of '{tool}' failed: {e}")
 
+        reasons = "; ".join(self._install_failures) or "no install strategy matched this tool at all"
         raise RuntimeError(
             f"Could not install '{tool}' automatically via any available strategy "
-            f"(apt / go install / GitHub release / pip / npm / gem / cargo)."
+            f"(apt / go install / GitHub release / git clone / jar release / pip / npm / gem / cargo). "
+            f"What was actually tried and why each failed: {reasons}"
         )
+
+    # Sentinel file inside the Kali container, not an in-memory flag —
+    # `self._apt_updated` resets to False every time build_coded_tools()
+    # makes a fresh OrchestratorAgent (once per agent run), so without this
+    # every single run re-ran `apt-get update` from scratch even seconds
+    # after the last run already did it, eating into the same
+    # TOOL_TIMEOUT_INSTALL budget the actual install needs. 30 minutes is
+    # arbitrary but generous — a security-tool package list doesn't go
+    # stale that fast.
+    _APT_UPDATE_MARKER = "/tmp/.penscan_apt_updated_at"
+    _APT_UPDATE_MAX_AGE_MIN = 30
+
+    async def _apt_update_is_fresh(self) -> bool:
+        try:
+            await self.run_in_kali(
+                ["bash", "-c", f"test -f {self._APT_UPDATE_MARKER} "
+                               f"&& find {self._APT_UPDATE_MARKER} -mmin -{self._APT_UPDATE_MAX_AGE_MIN} | grep -q ."],
+                timeout=15,
+            )
+            return True
+        except CommandFailed:
+            return False
+
+    async def _recover_dpkg_lock(self) -> None:
+        """A previous apt-get killed mid-transaction (e.g. by this same
+        orchestrator's own TimeoutError path, which kills the local
+        `docker exec` client but not necessarily the process it started
+        inside the container in time) can leave dpkg's lock held or the
+        package database half-configured — every apt call after that
+        fails, which is exactly the "installs fail every time" symptom
+        this exists to prevent. Both steps are idempotent/harmless no-ops
+        when nothing is actually wrong."""
+        try:
+            await self.run_in_kali(
+                ["bash", "-c",
+                 "for i in $(seq 1 10); do "
+                 "fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1 || break; sleep 2; done; "
+                 "dpkg --configure -a || true"],
+                timeout=60,
+            )
+        except (CommandFailed, TimeoutError):
+            pass  # best-effort; the apt-get call right after this will surface any real problem
 
     async def _try_apt(self, package: str, tool: str) -> bool:
         try:
-            if not self._apt_updated:
+            await self._recover_dpkg_lock()
+            if not self._apt_updated and not await self._apt_update_is_fresh():
                 await self.run_in_kali(["apt-get", "update", "-qq"], timeout=settings.TOOL_TIMEOUT_INSTALL)
-                self._apt_updated = True
+                await self.run_in_kali(["bash", "-c", f"touch {self._APT_UPDATE_MARKER}"], timeout=15)
+            self._apt_updated = True
             await self.run_in_kali(["apt-get", "install", "-y", package], timeout=settings.TOOL_TIMEOUT_INSTALL)
         except (CommandFailed, TimeoutError) as e:
-            print(f"[DockerAgent] apt install of '{tool}' ({package}) failed: {e}")
+            self._record_failure(f"apt install of '{tool}' ({package}) failed: {e}")
             return False
         if await self.is_tool_installed(tool):
             print(f"[DockerAgent] Installed '{tool}' via apt ({package})")
@@ -189,7 +272,7 @@ class DockerAgent:
                 timeout=settings.TOOL_TIMEOUT_INSTALL,
             )
         except (CommandFailed, TimeoutError) as e:
-            print(f"[DockerAgent] go install of '{tool}' ({module}) failed: {e}")
+            self._record_failure(f"go install of '{tool}' ({module}) failed: {e}")
             return False
         if await self.is_tool_installed(tool):
             print(f"[DockerAgent] Installed '{tool}' via go install ({module})")
@@ -222,10 +305,92 @@ mv "$BIN" /usr/local/bin/{tool}
         try:
             await self.run_in_kali(["bash", "-c", script], timeout=settings.TOOL_TIMEOUT_INSTALL)
         except (CommandFailed, TimeoutError) as e:
-            print(f"[DockerAgent] GitHub release install of '{tool}' ({repo}) failed: {e}")
+            self._record_failure(f"GitHub release install of '{tool}' ({repo}) failed: {e}")
             return False
         if await self.is_tool_installed(tool):
             print(f"[DockerAgent] Installed '{tool}' from GitHub release ({repo})")
+            return True
+        return False
+
+    async def _try_git_clone(self, recipe, tool: str) -> bool:
+        """For tools that are just a GitHub repo with no package manager
+        entry and no compiled release binary (jwt_tool, Corsy,
+        XXEinjector, tplmap...): clone it to /opt/tools/<tool>, pip-install
+        its requirements.txt if `recipe.git_pip_requirements` says it has
+        one, then write a one-line wrapper into /usr/local/bin/<tool> that
+        just execs the real entry script — so `run_security_tool` can call
+        it as a plain binary name like every other tool, instead of every
+        caller needing to know its install path and interpreter."""
+        for dep in ("git", recipe.git_interpreter):
+            if not await self.is_tool_installed(dep):
+                if not await self._try_apt(dep, dep):
+                    return False
+
+        clone_dir = f"/opt/tools/{tool}"
+        script = f"""
+set -e
+mkdir -p /opt/tools
+if [ ! -d "{clone_dir}" ]; then
+    git clone --depth 1 "https://github.com/{recipe.git_clone}.git" "{clone_dir}"
+fi
+"""
+        if recipe.git_pip_requirements:
+            script += f"""
+if [ -f "{clone_dir}/requirements.txt" ]; then
+    pip3 install --break-system-packages --quiet -r "{clone_dir}/requirements.txt" || true
+fi
+"""
+        wrapper = (
+            f"#!/bin/bash\nexec {recipe.git_interpreter} \"{clone_dir}/{recipe.git_entry}\" \"$@\"\n"
+        )
+        script += f"""
+cat > /usr/local/bin/{tool} << 'WRAPPER_EOF'
+{wrapper}WRAPPER_EOF
+chmod +x /usr/local/bin/{tool}
+"""
+        try:
+            await self.run_in_kali(["bash", "-c", script], timeout=settings.TOOL_TIMEOUT_INSTALL)
+        except (CommandFailed, TimeoutError) as e:
+            self._record_failure(f"git-clone install of '{tool}' ({recipe.git_clone}) failed: {e}")
+            return False
+        if await self.is_tool_installed(tool):
+            print(f"[DockerAgent] Installed '{tool}' via git clone ({recipe.git_clone})")
+            return True
+        return False
+
+    async def _try_jar_release(self, repo: str, tool: str) -> bool:
+        """For a tool whose GitHub Release asset IS the runnable artifact
+        (a .jar), not a packaged/archived binary — github_release's
+        tar/unzip-then-find-by-name logic has nothing to extract here,
+        since there's no archive, just the jar itself. Downloads it
+        straight to /opt/tools/<tool>.jar and wraps `java -jar` around it."""
+        for dep in ("curl", "default-jre"):
+            check_name = "java" if dep == "default-jre" else dep
+            if not await self.is_tool_installed(check_name):
+                if not await self._try_apt(dep, check_name):
+                    return False
+
+        jar_path = f"/opt/tools/{tool}.jar"
+        script = f"""
+set -e
+mkdir -p /opt/tools
+API="https://api.github.com/repos/{repo}/releases/latest"
+URL=$(curl -s "$API" | grep -oE '"browser_download_url": *"[^"]*\\.jar"' | head -1 | cut -d'"' -f4)
+if [ -z "$URL" ]; then echo "no .jar release asset found" >&2; exit 1; fi
+curl -sL "$URL" -o "{jar_path}"
+cat > /usr/local/bin/{tool} << 'WRAPPER_EOF'
+#!/bin/bash
+exec java -jar {jar_path} "$@"
+WRAPPER_EOF
+chmod +x /usr/local/bin/{tool}
+"""
+        try:
+            await self.run_in_kali(["bash", "-c", script], timeout=settings.TOOL_TIMEOUT_INSTALL)
+        except (CommandFailed, TimeoutError) as e:
+            self._record_failure(f"jar-release install of '{tool}' ({repo}) failed: {e}")
+            return False
+        if await self.is_tool_installed(tool):
+            print(f"[DockerAgent] Installed '{tool}' from jar release ({repo})")
             return True
         return False
 
@@ -239,7 +404,7 @@ mv "$BIN" /usr/local/bin/{tool}
                 timeout=settings.TOOL_TIMEOUT_INSTALL,
             )
         except (CommandFailed, TimeoutError) as e:
-            print(f"[DockerAgent] pip install of '{tool}' failed: {e}")
+            self._record_failure(f"pip install of '{tool}' failed: {e}")
             return False
         if await self.is_tool_installed(tool):
             print(f"[DockerAgent] Installed '{tool}' via pip")
@@ -253,7 +418,7 @@ mv "$BIN" /usr/local/bin/{tool}
         try:
             await self.run_in_kali(["npm", "install", "-g", tool], timeout=settings.TOOL_TIMEOUT_INSTALL)
         except (CommandFailed, TimeoutError) as e:
-            print(f"[DockerAgent] npm install of '{tool}' failed: {e}")
+            self._record_failure(f"npm install of '{tool}' failed: {e}")
             return False
         if await self.is_tool_installed(tool):
             print(f"[DockerAgent] Installed '{tool}' via npm")
@@ -267,7 +432,7 @@ mv "$BIN" /usr/local/bin/{tool}
         try:
             await self.run_in_kali(["gem", "install", tool], timeout=settings.TOOL_TIMEOUT_INSTALL)
         except (CommandFailed, TimeoutError) as e:
-            print(f"[DockerAgent] gem install of '{tool}' failed: {e}")
+            self._record_failure(f"gem install of '{tool}' failed: {e}")
             return False
         if await self.is_tool_installed(tool):
             print(f"[DockerAgent] Installed '{tool}' via gem")
@@ -284,7 +449,7 @@ mv "$BIN" /usr/local/bin/{tool}
                 timeout=settings.TOOL_TIMEOUT_INSTALL,
             )
         except (CommandFailed, TimeoutError) as e:
-            print(f"[DockerAgent] cargo install of '{tool}' failed: {e}")
+            self._record_failure(f"cargo install of '{tool}' failed: {e}")
             return False
         if await self.is_tool_installed(tool):
             print(f"[DockerAgent] Installed '{tool}' via cargo")

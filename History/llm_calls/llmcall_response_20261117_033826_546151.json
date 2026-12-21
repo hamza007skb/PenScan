@@ -1,8 +1,0 @@
-{
-  "run_id": "01a1e682-f4c2-75a6-b3b5-861e3b040670",
-  "event": "response",
-  "texts": [
-    "The penetration test conducted on the Juice Shop application revealed several critical vulnerabilities that require immediate attention. High-severity issues include missing security flags on session cookies, rendering them susceptible to theft, and multiple SQL injection vulnerabilities that could lead to unauthorized data access. Additionally, the application lacks essential security headers, increasing its exposure to various attacks. It is recommended to implement secured session management practices, utilize parameterized SQL queries, and configure proper security headers to enhance the application's overall security posture."
-  ],
-  "timestamp": "2026-11-17T03:38:26.546151"
-}

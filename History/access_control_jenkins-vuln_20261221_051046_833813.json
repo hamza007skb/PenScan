@@ -1,0 +1,9 @@
+{
+  "technique": "access_control",
+  "target": "jenkins-vuln",
+  "command": [
+    "python3",
+    "<idor_probe>"
+  ],
+  "result": "[{\"id\": 1, \"status\": 403, \"len\": 557, \"snippet\": \"<html><head><meta http-equiv='refresh' content='1;url=/login?from=%2Fuser%2F1'/>\"}, {\"id\": 2, \"status\": 403, \"len\": 557, \"snippet\": \"<html><head><meta http-equiv='refresh' content='1;url=/login?from=%2Fuser%2F2'/>\"}, {\"id\": 3, \"status\": 403, \"len\": 557, \"snippet\": \"<html><head><meta http-equiv='refresh' content='1;url=/login?from=%2Fuser%2F3'/>\"}, {\"id\": 4, \"status\": 403, \"len\": 557, \"snippet\": \"<html><head><meta http-equiv='refresh' content='1;url=/login?from=%2Fuser%2F4'/>\"}, {\"id\": 5, \"status\": 403, \"len\": 557, \"snippet\": \"<html><head><meta http-equiv='refresh' content='1;url=/login?from=%2Fuser%2F5'/>\"}, {\"id\": 6, \"status\": 403, \"len\": 557, \"snippet\": \"<html><head><meta http-equiv='refresh' content='1;url=/login?from=%2Fuser%2F6'/>\"}]\n"
+}

@@ -1,0 +1,14 @@
+{
+  "technique": "nuclei",
+  "target": "struts2-vuln",
+  "command": [
+    "nuclei",
+    "-u",
+    "http://struts2-vuln:8080",
+    "-jsonl",
+    "-o",
+    "/root/output/nuclei_struts2-vuln.jsonl",
+    "-silent"
+  ],
+  "result": "{\"template\":\"http/cves/2017/CVE-2017-5638.yaml\",\"template-url\":\"https://cloud.projectdiscovery.io/public/CVE-2017-5638\",\"template-id\":\"CVE-2017-5638\",\"template-path\":\"/root/nuclei-templates/http/cves/2017/CVE-2017-5638.yaml\",\"info\":{\"name\":\"Apache Struts 2 - Remote Command Execution\",\"author\":[\"random_robbie\"],\"tags\":[\"cve2017\",\"cve\",\"apache\",\"kev\",\"msf\",\"struts\",\"rce\",\"vkev\",\"vuln\"],\"description\":\"Apache Struts 2.3.x before 2.3.32 and 2.5.x before 2.5.10.1 is susceptible to remote command injection attacks. The Jakarta Multipart parser has incorrect exception handling and error-message generation during file upload attempts, which can allow an attacker to execute arbitrary commands via a crafted Content-Type, Content-Disposition, or Content-Length HTTP header. This was exploited in March 2017 with a Content-Type header containing a #cmd= string.\\n\",\"impact\":\"Remote attackers can execute arbitrary commands on the target system.\\n\",\"reference\":[\"https://github.com/mazen160/struts-pwn\",\"https://isc.sans.edu/diary/22169\",\"https://github.com/rapid7/metasploit-framework/issues/8064\",\"https://nvd.nist.gov/vuln/detail/CVE-2017-5638\",\"http://blog.talosintelligence.com/2017/03/apache-0-day-exploited.html\"],\"severity\":\"critical\",\"metadata\":{\"fofa-query\":[\"body=\\\"struts problem report\\\"\",\"title=\\\"struts2 showcase\\\"\",\"body=\\\"apache struts\\\"\"],\"google-query\":\"intitle:\\\"struts2 showcase\\\"\",\"max-request\":1,\"product\":\"struts\",\"shodan-query\":[\"html:\\\"Apache Struts\\\"\",\"http.title:\\\"struts2 showcase\\\"\",\"http.html:\\\"struts problem report\\\"\",\"http.html:\\\"apache struts\\\"\"],\"vendor\":\"apache\",\"verified\":true},\"classification\":{\"cve-id\":[\"cve-2017-5638\"],\"cwe-id\":[\"cwe-20\"],\"cvss-metrics\":\"CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H\",\"cvss-score\":10,\"epss-score\":0.99999,\"epss-percentile\":0.99994,\"cpe\":\"cpe:2.3:a:apache:struts:2.3.5:*:*:*:*:*:*:*\"},\"remediation\":\"Upgrade to Apache Struts 2.3.32 or 2.5.10.1 or apply the necessary patches.\\n\"},\"type\":\"http\",\"host\":\"struts2-vuln\",\"port\":\"8080\""
+}

@@ -1,9 +1,0 @@
-{
-  "technique": "security_tool",
-  "target": "unknown",
-  "command": [
-    "curl",
-    "http://hrms-web:8080/"
-  ],
-  "result": ""
-}

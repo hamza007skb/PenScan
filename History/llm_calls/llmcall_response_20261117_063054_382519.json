@@ -1,8 +1,0 @@
-{
-  "run_id": "01a1e720-d65f-73b1-9e0a-9a70b4604261",
-  "event": "response",
-  "texts": [
-    "The assessment of the **hrms-web** target has been completed. Here are the main findings:\n\n1. **Weak Security Headers** - Confirmed as a security misconfiguration on the `/account/login?ReturnUrl=%2F` endpoint. The lack of multiple security headers can expose the application to various attacks. This finding has been successfully exploited.\n   \n2. **Session Fixation** - Also confirmed on the same endpoint. Cookies showed improper handling, lacking HttpOnly and Secure flags. This finding has been successfully exploited too.\n\nBoth findings demonstrate real impact and have been documented in the generated report.\n\nThe report is available at: **History/reports/report_hrms-web_20261117_063050.md**."
-  ],
-  "timestamp": "2026-11-17T06:30:54.382519"
-}

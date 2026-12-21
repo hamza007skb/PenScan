@@ -1,0 +1,16 @@
+{
+  "technique": "directorydiscovery",
+  "target": "jenkins-vuln",
+  "command": [
+    "ffuf",
+    "-u",
+    "http://jenkins-vuln:8080/FUZZ",
+    "-w",
+    "/usr/share/wordlists/dirb/common.txt",
+    "-o",
+    "/root/output/ffuf_jenkins-vuln.json",
+    "-of",
+    "json"
+  ],
+  "result": "@                       [Status: 403, Size: 547, Words: 306, Lines: 8, Duration: 1ms]\n.perf                   [Status: 403, Size: 551, Words: 306, Lines: 8, Duration: 1ms]\n_backup                 [Status: 403, Size: 555, Words: 306, Lines: 8, Duration: 1ms]\n.passwd                 [Status: 403, Size: 555, Words: 306, Lines: 8, Duration: 0ms]\n_catalogs               [Status: 403, Size: 559, Words: 306, Lines: 8, Duration: 2ms]\n.cvs                    [Status: 403, Size: 549, Words: 306, Lines: 8, Duration: 0ms]\n.hta                    [Status: 403, Size: 549, Words: 306, Lines: 8, Duration: 0ms]\n                        [Status: 403, Size: 541, Words: 306, Lines: 8, Duration: 2ms]\n.subversion             [Status: 403, Size: 563, Words: 306, Lines: 8, Duration: 1ms]\n.htpasswd               [Status: 403, Size: 559, Words: 306, Lines: 8, Duration: 0ms]\n_borders                [Status: 403, Size: 557, Words: 306, Lines: 8, Duration: 0ms]\n_admin                  [Status: 403, Size: 553, Words: 306, Lines: 8, Duration: 1ms]\n.history                [Status: 403, Size: 557, Words: 306, Lines: 8, Duration: 2ms]\n.svn                    [Status: 403, Size: 549, Words: 306, Lines: 8, Duration: 0ms]\n.cvsignore              [Status: 403, Size: 561, Words: 306, Lines: 8, Duration: 1ms]\n.listings               [Status: 403, Size: 559, Words: 306, Lines: 8, Duration: 1ms]\n.listing                [Status: 403, Size: 557, Words: 306, Lines: 8, Duration: 0ms]\n_adm                    [Status: 403, Size: 549, Words: 306, Lines: 8, Duration: 1ms]\n.ssh                    [Status: 403, Size: 549, Words: 306, Lines: 8, Duration: 0ms]\n_                       [Status: 403, Size: 543, Words: 306, Lines: 8, Duration: 1ms]\n.forward                [Status: 403, Size: 557, Words: 306, Lines: 8, Duration: 2ms]\n.web                    [Status: 403, Size: 549, Words: 306, Lines: 8, Duration: 1ms]\n_config                 [Status: 403, Size: 555, Words: 306, Lines: 8, Duration: 0ms]\n.bash_history         "
+}

@@ -275,6 +275,12 @@ def _kg_driver():
 # more than one HTTP header to fingerprint.
 _GENERIC_BANNER_PRODUCTS = [
     (re.compile(r"Apache/(\d+\.\d+\.\d+)"), "Apache"),
+    # Jenkins sends its version as the X-Jenkins header's entire value
+    # (e.g. "2.426.1"), not embedded in Server/X-Powered-By — matched
+    # separately below against that header specifically, anchored to the
+    # whole string so it can't accidentally fire on a Server banner that
+    # happens to contain a bare version-shaped substring.
+    (re.compile(r"^(\d+\.\d+(?:\.\d+)?)$"), "Jenkins"),
 ]
 
 
@@ -304,20 +310,34 @@ def _version_in_any_range(version: str, ranges: list) -> Optional[bool]:
         return None
     any_parsed = False
     for r in ranges:
+        # A "before X" clause is often scoped to a specific branch spelled
+        # out right before it ("7.x before 7.0.73", "8.5.x before 8.5.7")
+        # — when that's present, the version must fall in THAT branch, not
+        # just share the same leading digit. Without this, "8.1.1" tested
+        # against "8.5.x before 8.5.7" wrongly read as True: 8==8 passed
+        # the old major-only check, and (8,1,1) < (8,5,7) is true by raw
+        # tuple comparison even though 8.1 was never the 8.5 branch this
+        # clause describes (the exact Solr-vs-Tomcat false-positive this
+        # comment is here to prevent recurring).
+        branch_before = re.search(r"(\d+(?:\.\d+)*)\.x\s+before\s+([\d.\-A-Za-z]+)", r)
         before = re.search(r"before\s+([\d.\-A-Za-z]+)", r)
         span = re.search(r"([\d][\d.\-A-Za-z]*)\s*-\s*([\d][\d.\-A-Za-z]*)\s*$", r)
-        if before:
+        if branch_before:
+            branch = _version_tuple(branch_before.group(1))
+            upper = _version_tuple(branch_before.group(2))
+            if branch is None or upper is None:
+                continue
+            any_parsed = True
+            if vt[:len(branch)] == branch and vt < upper:
+                return True
+        elif before:
             upper = _version_tuple(before.group(1))
             if upper is None:
                 continue
             any_parsed = True
-            # An open-ended "before X" range is almost always scoped to one
-            # major-version branch (e.g. "7.x before 7.0.73" alongside a
-            # separate "before 6.0.48" for the 6.x branch in the same
-            # list) — restricting to the same major version here avoids a
-            # version from an earlier, differently-numbered branch (e.g.
-            # 6.0.50) wrongly reading as "before" a later branch's bound
-            # (e.g. 7.0.73) just because 6 < 7 numerically.
+            # No branch qualifier at all (just "before X") — the best
+            # available scoping is still requiring the same major version,
+            # for the cross-major-branch reason explained above.
             if vt[0] == upper[0] and vt < upper:
                 return True
         elif span:
@@ -1239,9 +1259,19 @@ def build_coded_tools(llm) -> list:
 
     @tool
     async def fingerprint_and_match_cve(target: str, base_url: str) -> str:
-        """Fingerprint `target` over HTTP (Server/X-Powered-By headers —
-        reveals the PHP version banner when expose_php is on, which it is
-        by default) and reason over the separate CVE knowledge graph (a
+        """Fingerprint `target` over HTTP — checks Server/X-Powered-By
+        (reveals the PHP version banner when expose_php is on, which it is
+        by default) AND any OTHER response header that names a product and
+        its version the same way (e.g. X-Jenkins, X-AspNet-Version,
+        X-Generator, X-Drupal-Cache — any "ProductName: 1.2.3"-shaped
+        header, not just these two specific names). If a scan tool
+        (nuclei, etc.) already flagged such a header as "uncommon" or
+        unusual, that is this tool's signal to call now — don't route an
+        exact version string to match_technique_by_description just
+        because another tool's wording called it an "oddity"; a literal
+        product+version string is ALWAYS this tool's job first, semantic
+        matching is for behavioral signals with no literal version in
+        them at all. Then reason over the separate CVE knowledge graph (a
         security-team-curated graph of CVEs, their affected
         product/version ranges, and the attack-pattern "shape" each one
         needs — NOT query_knowledge_graph, which is about per-target scan
@@ -1288,6 +1318,7 @@ def build_coded_tools(llm) -> list:
         headers = {k.lower(): v for k, v in probe.get("headers", {}).items()}
         server = headers.get("server", "")
         powered_by = headers.get("x-powered-by", "")
+        x_jenkins = headers.get("x-jenkins", "")
         cookie = probe.get("cookies", "")
         version_match = re.search(r"PHP/(\d+)\.(\d+)\.(\d+)", powered_by) or \
             re.search(r"PHP/(\d+)\.(\d+)\.(\d+)", server)
@@ -1358,7 +1389,7 @@ def build_coded_tools(llm) -> list:
         # "Apache-Coyote/1.1" banner, don't reveal their own version this
         # way and are deliberately NOT guessed at here).
         for banner_regex, product_hint in _GENERIC_BANNER_PRODUCTS:
-            m = banner_regex.search(server) or banner_regex.search(powered_by)
+            m = banner_regex.search(server) or banner_regex.search(powered_by) or banner_regex.search(x_jenkins)
             if not m:
                 continue
             full_version = m.group(1)
@@ -1382,6 +1413,16 @@ def build_coded_tools(llm) -> list:
                         RETURN node AS c
                     }
                     WITH DISTINCT c
+                    // product_fulltext's tokenizer OR-matches each word in $hint
+                    // separately, so a hint like "Apache Solr" also returns every
+                    // OTHER "Apache <anything>" CVE (Tomcat, Struts, OFBiz...) —
+                    // this CONTAINS filter on the already-small post-fulltext set
+                    // (not a full-label scan, so no index gap re-opened here) cuts
+                    // those back down to CVEs actually about this product before
+                    // version-range comparison ever runs, which is what matters:
+                    // a Solr version number can otherwise numerically fall inside
+                    // an unrelated Tomcat/OFBiz range purely by coincidence.
+                    WHERE toLower(c.product) CONTAINS toLower($hint) OR toLower(c.name) CONTAINS toLower($hint)
                     OPTIONAL MATCH (c)-[:USES]->(w:WeaknessCategory)
                     RETURN c.number AS number, c.name AS name, c.cvss AS cvss,
                            c.summary AS summary, c.version_ranges AS version_ranges,
@@ -1746,15 +1787,59 @@ def build_coded_tools(llm) -> list:
     @tool
     async def run_security_tool(tool_name: str, arguments: List[str]) -> str:
         """Run any CLI security tool inside the Kali container that isn't
-        already covered by a dedicated tool above (e.g. 'nikto',
-        'whatweb', 'hydra', 'commix', 'gobuster'...). `tool_name` is the
+        already covered by a dedicated tool above. `tool_name` is the
         binary name; `arguments` is the list of command-line arguments,
         each flag/value as its own list item (no shell string). The tool
-        is installed automatically (apt, then go/pip/npm/gem/cargo as
-        needed) if it isn't already present. nmap/sqlmap flags are
-        checked against scripts/allowlist.json; a short list of
-        destructive command patterns is always refused. Returns raw
-        stdout/stderr (last 4000 chars).
+        is installed automatically (apt, then go/github-release/git-clone/
+        jar-release/pip/npm/gem/cargo as needed — see Agents/tools.py for
+        exactly which strategy each one uses) if it isn't already present.
+        nmap/sqlmap flags are checked against scripts/allowlist.json; a
+        short list of destructive command patterns is always refused.
+        Returns raw stdout/stderr (last 4000 chars).
+
+        Known tools and when to reach for each one (not exhaustive — any
+        Kali-available binary works, this is just what's pre-verified):
+          - nikto, whatweb — general web-server/CMS misconfiguration and
+            tech-stack fingerprinting.
+          - wpscan — WordPress-specific: plugin/theme vuln + user
+            enumeration, once whatweb/headers tell you it's WordPress.
+          - hydra, medusa, patator, ncrack — login brute-force (approval-
+            gated, see below).
+          - commix — OS command injection testing.
+          - gobuster, feroxbuster — directory/vhost/DNS brute-force,
+            alternatives to directory_discovery's ffuf when you want a
+            different wordlist/mode (vhost, DNS subdomains) it doesn't do.
+          - sslscan, sslyze, testssl.sh — TLS/cipher misconfiguration, once
+            you see the target answers on https.
+          - wafw00f — WAF fingerprinting; run this BEFORE a noisy scan if
+            early requests look like they're being filtered/blocked
+            uniformly, so you know whether to adjust technique or stop.
+          - arjun — hidden HTTP parameter discovery; run before sqli_scan/
+            access_control_scan on an endpoint whose documented params
+            don't show an obvious vuln, since the real one is often an
+            undocumented param arjun finds.
+          - ssrfmap — SSRF exploitation once a request appears to fetch a
+            URL you control server-side (an image-from-URL field, a
+            webhook callback, an import-from-URL feature).
+          - jwt_tool — JWT weakness testing (alg confusion, weak/guessable
+            signing secret, none-alg bypass) once auth uses a visible JWT.
+          - corsy — CORS misconfiguration scanning.
+          - xxeinjector — XXE exploitation once an endpoint accepts raw
+            XML and a basic XXE probe shows a parser that resolves
+            external entities.
+          - tplmap — server-side template injection (SSTI), when error
+            text or reflected input suggests a templating engine is
+            evaluating user input.
+          - amass, subfinder — subdomain enumeration, only when the
+            engagement's scope is a domain (not a single fixed host) and
+            widening recon to its subdomains is actually in scope.
+          - ysoserial — generates a Java deserialization gadget-chain
+            payload (e.g. `ysoserial CommonsCollections6 'id'` prints the
+            serialized bytes to stdout) for a target the knowledge graph's
+            `tools[]` already names ysoserial for (several Jenkins/
+            Exchange/OFBiz CVEs do) — pipe/feed its output into the actual
+            delivery mechanism that CVE's technique describes, this only
+            builds the payload, it doesn't deliver it.
 
         Prefer `sqli_exploit`/`exploit_finding` over calling this
         directly for real exploitation — they handle live operator
@@ -1791,7 +1876,7 @@ def build_coded_tools(llm) -> list:
             return f"'{tool_name}' failed: {result['error']}"
         return raw[-4000:] if raw else "(no output)"
 
-    return [
+    tools = [
         nmap_scan,
         spider_site,
         directory_discovery,
@@ -1804,10 +1889,14 @@ def build_coded_tools(llm) -> list:
         store_finding,
         exploit_finding,
         query_knowledge_graph,
-        fingerprint_and_match_cve,
-        attempt_cve_exploit,
-        match_technique_by_description,
         generate_report,
         run_security_tool,
         run_python_script,
     ]
+    # The only 3 tools that actually touch the CVE knowledge graph
+    # (neo4j-knowledge instance) — see config.ENABLE_CVE_KNOWLEDGE_GRAPH's
+    # comment. query_knowledge_graph above reads the *working* graph's own
+    # accumulated scan data instead, so it stays available either way.
+    if settings.ENABLE_CVE_KNOWLEDGE_GRAPH:
+        tools += [fingerprint_and_match_cve, attempt_cve_exploit, match_technique_by_description]
+    return tools

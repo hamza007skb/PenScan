@@ -1,8 +1,0 @@
-{
-  "run_id": "01a1e720-c891-775d-a122-963633823d99",
-  "event": "response",
-  "texts": [
-    "This penetration test report for the hrms-web application identified significant vulnerabilities, primarily related to security misconfigurations. Notably, a high-severity session fixation vulnerability was discovered alongside multiple missing security headers that expose the application to potential attacks. The lack of HttpOnly and Secure flags on cookies raises serious concerns regarding session management, further compounded by inadequate protection mechanisms against unauthorized access. Immediate remediation actions are recommended, including enhancing security headers and implementing robust session management practices to mitigate these risks."
-  ],
-  "timestamp": "2026-11-17T06:30:49.272280"
-}

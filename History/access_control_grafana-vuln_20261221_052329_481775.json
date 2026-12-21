@@ -1,0 +1,9 @@
+{
+  "technique": "access_control",
+  "target": "grafana-vuln",
+  "command": [
+    "python3",
+    "<idor_probe>"
+  ],
+  "result": "[{\"id\": 1, \"status\": 200, \"len\": 26875, \"snippet\": \"<!doctype html><html lang=\\\"en\\\"><head><meta charset=\\\"utf-8\\\"/><meta http-equiv=\\\"X-\"}, {\"id\": 2, \"status\": 200, \"len\": 26875, \"snippet\": \"<!doctype html><html lang=\\\"en\\\"><head><meta charset=\\\"utf-8\\\"/><meta http-equiv=\\\"X-\"}, {\"id\": 3, \"status\": 200, \"len\": 26875, \"snippet\": \"<!doctype html><html lang=\\\"en\\\"><head><meta charset=\\\"utf-8\\\"/><meta http-equiv=\\\"X-\"}, {\"id\": 4, \"status\": 200, \"len\": 26875, \"snippet\": \"<!doctype html><html lang=\\\"en\\\"><head><meta charset=\\\"utf-8\\\"/><meta http-equiv=\\\"X-\"}, {\"id\": 5, \"status\": 200, \"len\": 26875, \"snippet\": \"<!doctype html><html lang=\\\"en\\\"><head><meta charset=\\\"utf-8\\\"/><meta http-equiv=\\\"X-\"}, {\"id\": 6, \"status\": 200, \"len\": 26875, \"snippet\": \"<!doctype html><html lang=\\\"en\\\"><head><meta charset=\\\"utf-8\\\"/><meta http-equiv=\\\"X-\"}]\n"
+}

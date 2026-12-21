@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { activateKillSwitch, checkSession, getToken, logout, onUnauthorized } from './lib/api'
+import { activateKillSwitch, checkSession, getToken, logout, onUnauthorized, type Role } from './lib/api'
 import { RunPanel } from './components/RunPanel'
 import { DockerPanel } from './components/DockerPanel'
 import { ReconPanel } from './components/ReconPanel'
@@ -11,23 +11,32 @@ import { GraphPanel } from './components/GraphPanel'
 import { OverviewPanel } from './components/OverviewPanel'
 import { EngagementsPanel } from './components/EngagementsPanel'
 import { DeployPanel } from './components/DeployPanel'
+import { UsersPanel } from './components/UsersPanel'
 import { LoginPage } from './components/LoginPage'
+import { Button, Badge } from './components/Panel'
+import { Separator } from './components/ui/separator'
 import {
   LayoutIcon, BoltIcon, ContainerIcon, RadarIcon, ShareIcon, FileIcon, ClockIcon, SearchIcon, ShieldIcon, RocketIcon,
+  UsersIcon,
 } from './components/icons'
 
+// `adminOnly` tabs are hidden entirely for role="user" — the backend's
+// own per-route require_admin checks (server/main.py, targets.py,
+// engagements_router.py) are the real boundary; this just avoids
+// showing a tab that would 403 anyway.
 const TABS = [
-  { key: 'overview', label: 'Overview', icon: LayoutIcon },
-  { key: 'run', label: 'Run', icon: BoltIcon },
-  { key: 'deploy', label: 'Deploy', icon: RocketIcon },
-  { key: 'engagements', label: 'Engagements', icon: ShieldIcon },
-  { key: 'docker', label: 'Docker', icon: ContainerIcon },
-  { key: 'recon', label: 'Recon', icon: RadarIcon },
-  { key: 'graph', label: 'Graph', icon: ShareIcon },
-  { key: 'reports', label: 'Reports', icon: FileIcon },
-  { key: 'history', label: 'History', icon: ClockIcon },
-  { key: 'rag', label: 'RAG search', icon: SearchIcon },
-  { key: 'allowlist', label: 'Allowlist', icon: ShieldIcon },
+  { key: 'overview', label: 'Overview', icon: LayoutIcon, adminOnly: false },
+  { key: 'run', label: 'Run', icon: BoltIcon, adminOnly: false },
+  { key: 'deploy', label: 'Deploy', icon: RocketIcon, adminOnly: true },
+  { key: 'engagements', label: 'Engagements', icon: ShieldIcon, adminOnly: true },
+  { key: 'docker', label: 'Docker', icon: ContainerIcon, adminOnly: false },
+  { key: 'recon', label: 'Recon', icon: RadarIcon, adminOnly: false },
+  { key: 'graph', label: 'Graph', icon: ShareIcon, adminOnly: false },
+  { key: 'reports', label: 'Reports', icon: FileIcon, adminOnly: false },
+  { key: 'history', label: 'History', icon: ClockIcon, adminOnly: false },
+  { key: 'rag', label: 'RAG search', icon: SearchIcon, adminOnly: false },
+  { key: 'allowlist', label: 'Allowlist', icon: ShieldIcon, adminOnly: false },
+  { key: 'users', label: 'Users', icon: UsersIcon, adminOnly: true },
 ] as const
 
 type TabKey = (typeof TABS)[number]['key']
@@ -36,8 +45,8 @@ type TabKey = (typeof TABS)[number]['key']
 // only" — nothing below this gate renders until a live session is
 // confirmed. 'checking' avoids a flash of the login form while the
 // initial /api/auth/me call is still in flight on page load.
-function AuthGate({ children }: { children: (username: string) => React.ReactNode }) {
-  const [status, setStatus] = useState<'checking' | 'anonymous' | { username: string }>('checking')
+function AuthGate({ children }: { children: (username: string, role: Role) => React.ReactNode }) {
+  const [status, setStatus] = useState<'checking' | 'anonymous' | { username: string; role: Role }>('checking')
 
   useEffect(() => {
     if (!getToken()) {
@@ -45,7 +54,7 @@ function AuthGate({ children }: { children: (username: string) => React.ReactNod
       return
     }
     checkSession()
-      .then((res) => setStatus({ username: res.username }))
+      .then((res) => setStatus({ username: res.username, role: res.role }))
       .catch(() => setStatus('anonymous'))
   }, [])
 
@@ -53,26 +62,31 @@ function AuthGate({ children }: { children: (username: string) => React.ReactNod
 
   if (status === 'checking') return null
   if (status === 'anonymous') {
-    return <LoginPage onSuccess={() => checkSession().then((res) => setStatus({ username: res.username }))} />
+    return (
+      <LoginPage
+        onSuccess={() => checkSession().then((res) => setStatus({ username: res.username, role: res.role }))}
+      />
+    )
   }
-  return <>{children(status.username)}</>
+  return <>{children(status.username, status.role)}</>
 }
 
 function App() {
   return (
     <AuthGate>
-      {(username) => <Dashboard username={username} />}
+      {(username, role) => <Dashboard username={username} role={role} />}
     </AuthGate>
   )
 }
 
-function Dashboard({ username }: { username: string }) {
+function Dashboard({ username, role }: { username: string; role: Role }) {
+  const visibleTabs = TABS.filter((t) => !t.adminOnly || role === 'admin')
   const [active, setActive] = useState<TabKey>('overview')
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [killing, setKilling] = useState(false)
   const [killedAt, setKilledAt] = useState<string | null>(null)
 
-  const activeTab = TABS.find((t) => t.key === active)!
+  const activeTab = visibleTabs.find((t) => t.key === active) ?? visibleTabs[0]
 
   async function handleKillSwitch() {
     if (!window.confirm('Immediately halt ALL active testing operations? This stops every running tool right now.')) {
@@ -116,8 +130,10 @@ function Dashboard({ username }: { username: string }) {
           </div>
         </div>
 
+        <Separator className="bg-white/10" />
+
         <nav className="flex flex-col gap-1 p-3">
-          {TABS.map((t) => {
+          {visibleTabs.map((t) => {
             const Icon = t.icon
             const isActive = active === t.key
             return (
@@ -169,23 +185,28 @@ function Dashboard({ username }: { username: string }) {
                 Kill-switch activated {new Date(killedAt).toLocaleTimeString()}
               </span>
             )}
-            <button
+            <Button
+              variant="danger"
               onClick={handleKillSwitch}
               disabled={killing}
-              className="flex items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-600/20 px-3 py-1.5 text-xs font-semibold text-red-300 transition-colors hover:bg-red-600/30 disabled:opacity-50"
+              className="gap-1.5 border border-red-500/40 bg-red-600/20 px-3 py-1.5 text-xs text-red-300 hover:bg-red-600/30"
               title="Immediately halt all active testing operations"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
               {killing ? 'Halting...' : 'Kill Switch'}
-            </button>
-            <span className="hidden text-xs text-slate-500 sm:inline">{username}</span>
-            <button
+            </Button>
+            <span className="hidden items-center gap-1.5 text-xs text-slate-500 sm:inline-flex">
+              {username}
+              <Badge tone={role === 'admin' ? 'info' : 'neutral'}>{role}</Badge>
+            </span>
+            <Button
+              variant="secondary"
               onClick={handleLogout}
-              className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:bg-white/10"
+              className="px-3 py-1.5 text-xs"
               title="Log out"
             >
               Log out
-            </button>
+            </Button>
           </div>
         </header>
 
@@ -231,6 +252,11 @@ function Dashboard({ username }: { username: string }) {
           <div className={active === 'allowlist' ? '' : 'hidden'}>
             <AllowlistPanel />
           </div>
+          {role === 'admin' && (
+            <div className={active === 'users' ? '' : 'hidden'}>
+              <UsersPanel currentUsername={username} />
+            </div>
+          )}
         </main>
       </div>
     </div>

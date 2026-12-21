@@ -1,9 +1,0 @@
-{
-  "technique": "security_tool",
-  "target": "unknown",
-  "command": [
-    "whatweb",
-    "http://hrms-web:8080"
-  ],
-  "result": "\u001b[1m\u001b[34mhttp://hrms-web:8080/\u001b[0m [302 Found] \u001b[1mCountry\u001b[0m[\u001b[0m\u001b[22mRESERVED\u001b[0m][\u001b[1m\u001b[31mZZ\u001b[0m], \u001b[1mHTTPServer\u001b[0m[\u001b[1m\u001b[36mKestrel\u001b[0m], \u001b[1mIP\u001b[0m[\u001b[0m\u001b[22m172.18.0.9\u001b[0m], \u001b[1mRedirectLocation\u001b[0m[\u001b[0m\u001b[22mhttp://hrms-web:8080/account/login?ReturnUrl=%2F\u001b[0m]\n\u001b[1m\u001b[34mhttp://hrms-web:8080/account/login?ReturnUrl=%2F\u001b[0m [200 OK] \u001b[1mBootstrap\u001b[0m, \u001b[1mCookies\u001b[0m[\u001b[0m\u001b[22m.AspNetCore.Antiforgery.VyLW6ORzMgk,.AspNetCore.Mvc.CookieTempDataProvider\u001b[0m], \u001b[1mCountry\u001b[0m[\u001b[0m\u001b[22mRESERVED\u001b[0m][\u001b[1m\u001b[31mZZ\u001b[0m], \u001b[1mEmail\u001b[0m[\u001b[0m\u001b[22mname@sgicl.com\u001b[0m], \u001b[1mHTML5\u001b[0m, \u001b[1mHTTPServer\u001b[0m[\u001b[1m\u001b[36mKestrel\u001b[0m], \u001b[1mHttpOnly\u001b[0m[\u001b[0m\u001b[22m.AspNetCore.Antiforgery.VyLW6ORzMgk,.AspNetCore.Mvc.CookieTempDataProvider\u001b[0m], \u001b[1mIP\u001b[0m[\u001b[0m\u001b[22m172.18.0.9\u001b[0m], \u001b[1mPasswordField\u001b[0m[\u001b[0m\u001b[22mPassword\u001b[0m], \u001b[1mScript\u001b[0m, \u001b[1mTitle\u001b[0m[\u001b[1m\u001b[33mSign in \u00b7 SGI HRMS\u001b[0m], \u001b[1mX-Frame-Options\u001b[0m[\u001b[0m\u001b[22mSAMEORIGIN\u001b[0m]\n"
-}

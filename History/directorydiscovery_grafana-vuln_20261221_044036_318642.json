@@ -1,0 +1,16 @@
+{
+  "technique": "directorydiscovery",
+  "target": "grafana-vuln",
+  "command": [
+    "ffuf",
+    "-u",
+    "http://grafana-vuln:3000/FUZZ",
+    "-w",
+    "/usr/share/wordlists/dirb/common.txt",
+    "-o",
+    "/root/output/ffuf_grafana-vuln.json",
+    "-of",
+    "json"
+  ],
+  "result": "_code                   [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 0ms]\n.htpasswd               [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 2ms]\n_adm                    [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 2ms]\n.cvs                    [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 0ms]\n.subversion             [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 0ms]\n_catalogs               [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 1ms]\n_common                 [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 1ms]\n_                       [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 1ms]\n.history                [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 2ms]\n.htaccess               [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 0ms]\n.bashrc                 [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 0ms]\n_archive                [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 1ms]\n.cache                  [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 1ms]\n_assets                 [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 2ms]\n.listings               [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 2ms]\n@                       [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 0ms]\n.rhosts                 [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 1ms]\n.perf                   [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 2ms]\n_baks                   [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 2ms]\n.mysql_history          [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 2ms]\n_css                    [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 0ms]\n_data                   [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 0ms]\n.passwd                 [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 0ms]\n_database               [Status: 302, Size: 29, Words: 2, Lines: 3, Duration: 0ms]\n_include"
+}

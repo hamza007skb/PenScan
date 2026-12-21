@@ -1,8 +1,0 @@
-{
-  "run_id": "01a2095c-a425-741e-8fa2-15677f4ca6c6",
-  "event": "response",
-  "texts": [
-    "{\"assignments\":[{\"id\":\"a1\",\"focus\":\"Investigate the potential for business logic flaws within the login process. Test for any possible manipulation of the return URL parameter to bypass login restrictions or access unauthorized pages.\",\"covers\":[\"business_logic\"]},{\"id\":\"a2\",\"focus\":\"Check for security misconfigurations related to exposed files or directories that are common in web applications, particularly any default or example files that should not be accessible; ensure there are no verbose error messages leaking information about the server or application.\",\"covers\":[\"misconfig\"]},{\"id\":\"a3\",\"focus\":\"Explore client-side vulnerabilities by testing the application for DOM-based XSS flaws, particularly on endpoints that deal with user input or interaction, such as the login page and password reset mechanisms.\",\"covers\":[\"client_side\"]},{\"id\":\"a4\",\"focus\":\"Assess the application's handling of server-side requests to evaluate the risk of SSRF vulnerabilities, especially examining features that may accept a URL input potentially leading to unauthorized server resource access.\",\"covers\":[\"ssrf\"]}]}"
-  ],
-  "timestamp": "2026-11-23T22:03:19.808763"
-}

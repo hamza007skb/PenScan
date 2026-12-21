@@ -22,10 +22,18 @@ _callbacks = [PromptLoggingCallback()]
 def get_llm():
     provider = settings.LLM_PROVIDER.lower()
 
+    # temperature=0: a ReAct tool-selection step (e.g. "an exact version
+    # banner is visible, call fingerprint_and_match_cve, not the semantic
+    # tool") is a decision this agent should make the same way every time
+    # given the same evidence, not sample randomly across runs. Measured
+    # on 4 repeated trials against the same target at the provider
+    # default (~1.0): fingerprint_and_match_cve called in 3/4,
+    # match_technique_by_description in 2/4 — see evaluation/METRICS.md.
     if provider == "ollama":
         from langchain_ollama import ChatOllama
         return ChatOllama(
-            model=settings.OLLAMA_MODEL, base_url=settings.OLLAMA_BASE_URL, callbacks=_callbacks,
+            model=settings.OLLAMA_MODEL, base_url=settings.OLLAMA_BASE_URL,
+            temperature=0, callbacks=_callbacks,
         )
 
     if not settings.OPENAI_API_KEY:
@@ -35,4 +43,5 @@ def get_llm():
             "to use a local model instead."
         )
     from langchain_openai import ChatOpenAI
-    return ChatOpenAI(model=settings.OPENAI_MODEL, api_key=settings.OPENAI_API_KEY, callbacks=_callbacks)
+    return ChatOpenAI(model=settings.OPENAI_MODEL, api_key=settings.OPENAI_API_KEY,
+                       temperature=0, callbacks=_callbacks)

@@ -1,6 +1,0 @@
-{
-  "technique": "blocked_run_security_tool:curl",
-  "target": "cookie.txt",
-  "command": [],
-  "result": "'cookie.txt' is not in the active engagement's allowed scope (hosts: 127.0.0.1, dvwa, juice-shop, localhost, vulnerable-host; CIDRs: 172.16.0.0/12)"
-}

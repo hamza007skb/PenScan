@@ -1,0 +1,13 @@
+{
+  "run_id": "01a294d3-3d62-71f0-beb5-a5c16ba64412",
+  "event": "prompt",
+  "messages": [
+    [
+      {
+        "type": "HumanMessage",
+        "content": "\nWrite a 3-5 sentence executive summary for a penetration test report.\nTarget: sgi-hr\nOpen ports/services: [{\"port\": 8080, \"protocol\": \"tcp\", \"service\": \"http\", \"product\": \"Microsoft Kestrel httpd\", \"version\": \"unknown\"}]\nVulnerabilities found: [{\"category\": \"Security Misconfiguration\", \"vuln_type\": \"Wappalyzer Technology Detection\", \"target_endpoint\": \"http://sgi-hr:8080/account/login?ReturnUrl=%2F\", \"parameter\": null, \"evidence\": \"bootstrap\", \"severity\": \"info\", \"exploited\": false, \"exploit_script\": null, \"payload\": null, \"confidence\": 0.5, \"evaluator_classification\": \"probable\", \"top_features\": [], \"needs_human_validation\": false, \"remediation\": \"Remove or restrict access to the exposed endpoint/file in production; set standard security headers (CSP, X-Frame-Options, HSTS, etc).\"}, {\"category\": \"Security Misconfiguration\", \"vuln_type\": \"HTTP Missing Security Headers\", \"target_endpoint\": \"http://sgi-hr:8080/account/login?ReturnUrl=%2F\", \"parameter\": null, \"evidence\": \"x-permitted-cross-domain-policies\", \"severity\": \"info\", \"exploited\": false, \"exploit_script\": null, \"payload\": null, \"confidence\": 0.55, \"evaluator_classification\": \"probable\", \"top_features\": [], \"needs_human_validation\": false, \"remediation\": \"Remove or restrict access to the exposed endpoint/file in production; set standard security headers (CSP, X-Frame-Options, HSTS, etc).\"}, {\"category\": \"Security Misconfiguration\", \"vuln_type\": \"Form Detection\", \"target_endpoint\": \"http://sgi-hr:8080/account/login?ReturnUrl=%2F\", \"parameter\": null, \"evidence\": \"\", \"severity\": \"info\", \"exploited\": false, \"exploit_script\": null, \"payload\": null, \"confidence\": 0.5, \"evaluator_classification\": \"probable\", \"top_features\": [], \"needs_human_validation\": false, \"remediation\": \"Remove or restrict access to the exposed endpoint/file in production; set standard security headers (CSP, X-Frame-Options, HSTS, etc).\"}]\nPlain text only.\n"
+      }
+    ]
+  ],
+  "timestamp": "2026-12-21T00:00:01.506636"
+}

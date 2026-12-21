@@ -77,8 +77,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 // --- auth endpoints ---
 
-export async function login(username: string, password: string): Promise<{ token: string; username: string }> {
-  const res = await request<{ token: string; username: string }>('/api/auth/login', {
+export type Role = 'admin' | 'user'
+
+export async function login(username: string, password: string): Promise<{ token: string; username: string; role: Role }> {
+  const res = await request<{ token: string; username: string; role: Role }>('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ username, password }),
   })
@@ -95,7 +97,52 @@ export async function logout(): Promise<void> {
 }
 
 export function checkSession() {
-  return request<{ username: string }>('/api/auth/me')
+  return request<{ username: string; role: Role }>('/api/auth/me')
+}
+
+// --- user management (admin-only) ---
+
+export interface UserRecord {
+  username: string
+  role: Role
+  created_at: string | null
+}
+
+export function listUsers() {
+  return request<UserRecord[]>('/api/users')
+}
+
+export function createUser(username: string, password: string, role: Role) {
+  return request<{ ok: true; username: string; role: Role }>('/api/users', {
+    method: 'POST',
+    body: JSON.stringify({ username, password, role }),
+  })
+}
+
+export function updateUser(username: string, fields: { role?: Role; password?: string }) {
+  return request<{ ok: true }>(`/api/users/${encodeURIComponent(username)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(fields),
+  })
+}
+
+export function deleteUser(username: string) {
+  return request<{ ok: true }>(`/api/users/${encodeURIComponent(username)}`, { method: 'DELETE' })
+}
+
+// --- GitHub OAuth connection (admin-only) ---
+
+export function getGithubStatus() {
+  return request<{ connected: boolean; github_username: string | null }>('/api/github/status')
+}
+
+export function githubLoginUrl(): string {
+  const token = getToken()
+  return `${API_BASE}/api/github/login?token=${encodeURIComponent(token || '')}`
+}
+
+export function disconnectGithub() {
+  return request<{ ok: true }>('/api/github/token', { method: 'DELETE' })
 }
 
 // --- graph (the dynamic tool-calling agent run) ---

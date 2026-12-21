@@ -1,3 +1,0 @@
-Target URL,Place,Parameter,Technique(s),Note(s)
-http://juice-shop:3000/rest/products/search?q=1,GET,q,BT,
-http://juice-shop:3000/rest/products/search?q=1,GET,q,BT,

@@ -5,11 +5,12 @@ shadowing the root-level engagements.py module this file imports.
 """
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 import engagements
 from config import settings
+from server.deps import require_admin
 
 router = APIRouter(prefix="/api/engagements", tags=["engagements"])
 
@@ -68,18 +69,18 @@ async def get_one(engagement_id: str):
     return eng
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(require_admin)])
 async def create(payload: CreateEngagementRequest):
-    """FR02-01/02/04/05."""
+    """FR02-01/02/04/05. Admin-only — scope changes affect every user."""
     try:
         return engagements.create_engagement(**payload.model_dump())
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@router.patch("/{engagement_id}")
+@router.patch("/{engagement_id}", dependencies=[Depends(require_admin)])
 async def update(engagement_id: str, payload: UpdateEngagementRequest):
-    """FR02-07 (edit half)."""
+    """FR02-07 (edit half). Admin-only, same reasoning as POST above."""
     fields = {k: v for k, v in payload.model_dump().items() if v is not None}
     try:
         updated = engagements.update_engagement(engagement_id, **fields)
@@ -90,8 +91,9 @@ async def update(engagement_id: str, payload: UpdateEngagementRequest):
     return updated
 
 
-@router.post("/{engagement_id}/activate")
+@router.post("/{engagement_id}/activate", dependencies=[Depends(require_admin)])
 async def activate(engagement_id: str):
+    """Admin-only, same reasoning as POST/PATCH above."""
     ok = engagements.set_active(engagement_id)
     if not ok:
         raise HTTPException(status_code=404, detail="Engagement not found.")

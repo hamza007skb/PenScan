@@ -1,0 +1,9 @@
+{
+  "technique": "approval_decision",
+  "target": "/",
+  "command": [
+    "Remote Code Execution",
+    "Spring - Remote Code Execution"
+  ],
+  "result": "denied (timed out) by operator (req_id=b88be8c2, parameter=None)"
+}

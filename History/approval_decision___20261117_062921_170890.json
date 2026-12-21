@@ -1,9 +1,0 @@
-{
-  "technique": "approval_decision",
-  "target": "/",
-  "command": [
-    "Security Misconfiguration",
-    "Missing Security Headers"
-  ],
-  "result": "approved by operator (req_id=f9dee0e9, parameter=None)"
-}

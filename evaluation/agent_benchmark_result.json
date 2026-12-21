@@ -1,0 +1,199 @@
+[
+  {
+    "target": "jenkins-vuln",
+    "known_cve": "CVE-2024-23897",
+    "kg_on": {
+      "status": "ok",
+      "elapsed_s": 215.8,
+      "tool_calls": [
+        "nmap_scan",
+        "fingerprint_and_match_cve",
+        "attempt_cve_exploit",
+        "store_finding",
+        "nuclei_scan",
+        "store_finding",
+        "access_control_scan",
+        "access_control_scan",
+        "access_control_scan",
+        "access_control_scan",
+        "access_control_scan",
+        "access_control_scan",
+        "access_control_scan",
+        "access_control_scan",
+        "access_control_scan",
+        "access_control_scan",
+        "access_control_scan",
+        "access_control_scan",
+        "access_control_scan",
+        "access_control_scan",
+        "access_control_scan",
+        "access_control_scan",
+        "access_control_scan",
+        "access_control_scan"
+      ],
+      "fp_called": true,
+      "mt_called": false
+    },
+    "kg_off": {
+      "status": "timed_out",
+      "elapsed_s": 649.4,
+      "tool_calls": [],
+      "fp_called": false,
+      "mt_called": false
+    }
+  },
+  {
+    "target": "grafana-vuln",
+    "known_cve": "CVE-2021-43798",
+    "kg_on": {
+      "status": "ok",
+      "elapsed_s": 467.9,
+      "tool_calls": [
+        "nmap_scan",
+        "spider_site",
+        "fingerprint_and_match_cve",
+        "run_security_tool",
+        "access_control_scan",
+        "dalfox_scan",
+        "nuclei_scan",
+        "store_finding",
+        "store_finding",
+        "store_finding",
+        "generate_report"
+      ],
+      "fp_called": true,
+      "mt_called": false
+    },
+    "kg_off": {
+      "status": "timed_out",
+      "elapsed_s": 482.1,
+      "tool_calls": [],
+      "fp_called": false,
+      "mt_called": false
+    }
+  },
+  {
+    "target": "struts2-vuln",
+    "known_cve": "CVE-2017-5638",
+    "kg_on": {
+      "status": "ok",
+      "elapsed_s": 215.2,
+      "tool_calls": [],
+      "fp_called": false,
+      "mt_called": false
+    },
+    "kg_off": {
+      "status": "ok",
+      "elapsed_s": 209.2,
+      "tool_calls": [],
+      "fp_called": false,
+      "mt_called": false
+    }
+  },
+  {
+    "target": "drupal-vuln",
+    "known_cve": "CVE-2018-7600",
+    "kg_on": {
+      "status": "ok",
+      "elapsed_s": 257.3,
+      "tool_calls": [
+        "nmap_scan",
+        "spider_site",
+        "fingerprint_and_match_cve",
+        "nuclei_scan",
+        "attempt_cve_exploit",
+        "attempt_cve_exploit",
+        "match_technique_by_description",
+        "run_security_tool",
+        "run_security_tool",
+        "run_security_tool",
+        "store_finding",
+        "generate_report"
+      ],
+      "fp_called": true,
+      "mt_called": true
+    },
+    "kg_off": {
+      "status": "ok",
+      "elapsed_s": 216.7,
+      "tool_calls": [
+        "nmap_scan",
+        "spider_site",
+        "directory_discovery",
+        "nuclei_scan",
+        "access_control_scan",
+        "query_knowledge_graph",
+        "store_finding",
+        "store_finding",
+        "store_finding",
+        "generate_report"
+      ],
+      "fp_called": false,
+      "mt_called": false
+    }
+  },
+  {
+    "target": "solr-vuln",
+    "known_cve": "CVE-2019-0193",
+    "kg_on": {
+      "status": "timed_out",
+      "elapsed_s": 676.0,
+      "tool_calls": [],
+      "fp_called": false,
+      "mt_called": false
+    },
+    "kg_off": {
+      "status": "ok",
+      "elapsed_s": 200.9,
+      "tool_calls": [
+        "nmap_scan",
+        "spider_site",
+        "sqli_scan",
+        "sqli_scan",
+        "sqli_scan",
+        "sqli_scan",
+        "sqli_scan",
+        "access_control_scan",
+        "nuclei_scan",
+        "store_finding",
+        "store_finding",
+        "store_finding",
+        "generate_report"
+      ],
+      "fp_called": false,
+      "mt_called": false
+    }
+  },
+  {
+    "target": "spring4shell-vuln",
+    "known_cve": "CVE-2022-22965",
+    "kg_on": {
+      "status": "ok",
+      "elapsed_s": 230.4,
+      "tool_calls": [
+        "nmap_scan",
+        "spider_site",
+        "fingerprint_and_match_cve",
+        "run_security_tool",
+        "match_technique_by_description",
+        "access_control_scan",
+        "run_security_tool",
+        "run_security_tool",
+        "store_finding",
+        "store_finding",
+        "attempt_cve_exploit",
+        "fingerprint_and_match_cve",
+        "generate_report"
+      ],
+      "fp_called": true,
+      "mt_called": true
+    },
+    "kg_off": {
+      "status": "timed_out",
+      "elapsed_s": 653.3,
+      "tool_calls": [],
+      "fp_called": false,
+      "mt_called": false
+    }
+  }
+]

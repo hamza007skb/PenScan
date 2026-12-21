@@ -51,7 +51,16 @@ class PromptLoggingCallback(BaseCallbackHandler):
             texts = [gen.text for batch in response.generations for gen in batch]
         except Exception:
             texts = [str(response)]
-        self._write("response", {"run_id": str(run_id), "event": "response", "texts": texts})
+        # token_usage (OpenAI) lives on llm_output when the provider reports
+        # it; Ollama's local models don't, so this stays best-effort rather
+        # than something every call site can rely on existing.
+        token_usage = None
+        try:
+            token_usage = (response.llm_output or {}).get("token_usage")
+        except Exception:
+            pass
+        self._write("response", {"run_id": str(run_id), "event": "response", "texts": texts,
+                                  "token_usage": token_usage})
 
     def on_llm_error(self, error: BaseException, *, run_id, **kwargs: Any) -> None:
         self._write("error", {"run_id": str(run_id), "event": "error", "error": str(error)})

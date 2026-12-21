@@ -1,0 +1,27 @@
+{
+  "run_id": "01a29595-c42a-7237-8fdf-2a7d9ce14b87",
+  "event": "response",
+  "texts": [
+    "The most relevant CVE for Apache Struts 2.3.30 is CVE-2017-5638. This vulnerability is a remote code execution issue in the Jakarta Multipart parser used by Struts, and it has a CVSS score of 9.8, indicating a critical severity."
+  ],
+  "token_usage": {
+    "completion_tokens": 61,
+    "prompt_tokens": 131,
+    "total_tokens": 192,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": 0,
+      "audio_tokens": 0,
+      "reasoning_tokens": 0,
+      "rejected_prediction_tokens": 0,
+      "text_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": 0,
+      "cache_write_tokens": null,
+      "cached_tokens": 0,
+      "image_tokens": null,
+      "text_tokens": null
+    }
+  },
+  "timestamp": "2026-12-21T03:32:31.617236"
+}

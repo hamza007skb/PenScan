@@ -1,9 +1,0 @@
-{
-  "technique": "python_script",
-  "target": "unknown",
-  "command": [
-    "python3",
-    "<inline>"
-  ],
-  "result": "Cookies from login page: <RequestsCookieJar[<Cookie .AspNetCore.Antiforgery.VyLW6ORzMgk=CfDJ8Hb7EF5RY29Mr4jBiBwjvdMrFMN0K4kYlTHwC-k5YmwB6nJuU_yGqrSeS3amLOLY6fbbHZkvl2JZstsWpsj64JjYPBlvRXAMzklUmf3Cy-2FSjhUFhjgBx_wkvK5ZilxPkzoQlukXosaviuBLbxsiqM for hrms-web.local/>]>\n"
-}

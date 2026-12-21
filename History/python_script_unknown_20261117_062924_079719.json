@@ -1,9 +1,0 @@
-{
-  "technique": "python_script",
-  "target": "unknown",
-  "command": [
-    "python3",
-    "<inline>"
-  ],
-  "result": "Content-Type: text/html; charset=utf-8\nSecurity Headers: {'X-Frame-Options': 'SAMEORIGIN'}\n"
-}

@@ -168,7 +168,14 @@ class DeployAgent:
         DEPLOY_WORKDIR.mkdir(parents=True, exist_ok=True)
 
     # -- subprocess helper (host side), same shape as DockerAgent --
-    async def _run(self, cmd: list[str], timeout: int, cwd: Optional[str] = None) -> tuple[int, str]:
+    async def _run(self, cmd: list[str], timeout: int, cwd: Optional[str] = None,
+                    redact: Optional[str] = None) -> tuple[int, str]:
+        """`redact`, when given, is a secret (e.g. a GitHub token embedded
+        in a clone URL) that must never appear in anything this returns —
+        git's own stdout/stderr can echo the URL it was given back
+        verbatim on a failure, and the timeout path below joins `cmd`
+        itself into its message, so both get scrubbed, not just the
+        obvious one."""
         proc = await asyncio.create_subprocess_exec(
             *cmd, cwd=cwd,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
@@ -178,8 +185,10 @@ class DeployAgent:
         except asyncio.TimeoutError:
             proc.kill()
             await proc.wait()
-            return 124, f"timed out after {timeout}s: {' '.join(cmd)}"
-        return proc.returncode, out.decode(errors="replace")
+            msg = f"timed out after {timeout}s: {' '.join(cmd)}"
+            return 124, msg.replace(redact, "***") if redact else msg
+        text = out.decode(errors="replace")
+        return proc.returncode, text.replace(redact, "***") if redact else text
 
     def _log(self, slug: str, line: str) -> None:
         st = _STATUS.setdefault(slug, {"status": "deploying", "step": "", "log": [], "error": None})
@@ -193,15 +202,27 @@ class DeployAgent:
         self._log(slug, f"== {step} ==")
 
     # -- stage 1: clone --
-    async def clone(self, slug: str, repo_url: str, branch: Optional[str]) -> Path:
+    async def clone(self, slug: str, repo_url: str, branch: Optional[str],
+                     github_token: Optional[str] = None) -> Path:
+        """`github_token`, when given, authenticates the clone so a
+        private repo the token's account can see works exactly like a
+        public one — GitHub's own documented pattern for this is a
+        token embedded in the URL (`https://x-access-token:<token>@...`),
+        which `_run`'s `redact` param makes safe to use here: the token
+        never appears in a raised error, a status log, or anything else
+        this method's caller might surface to the UI."""
         dest = DEPLOY_WORKDIR / slug
         if dest.exists():
             shutil.rmtree(dest, ignore_errors=True)
+        clone_url = repo_url
+        if github_token:
+            scheme, _, rest = repo_url.partition("://")
+            clone_url = f"{scheme}://x-access-token:{github_token}@{rest}"
         cmd = ["git", "clone", "--depth", "1"]
         if branch:
             cmd += ["--branch", branch]
-        cmd += [repo_url, str(dest)]
-        rc, out = await self._run(cmd, timeout=CLONE_TIMEOUT)
+        cmd += [clone_url, str(dest)]
+        rc, out = await self._run(cmd, timeout=CLONE_TIMEOUT, redact=github_token)
         if rc != 0:
             raise RuntimeError(f"git clone failed: {out[-400:]}")
         return dest
@@ -497,13 +518,14 @@ class DeployAgent:
 
     # -- orchestration --
     async def deploy(self, repo_url: str, branch: Optional[str] = None,
-                     env_overrides: Optional[dict] = None, port_override: Optional[int] = None) -> dict:
+                     env_overrides: Optional[dict] = None, port_override: Optional[int] = None,
+                     github_token: Optional[str] = None) -> dict:
         slug = _slugify(repo_url)
         _STATUS[slug] = {"status": "deploying", "step": "starting", "log": [], "error": None}
         self._log(slug, f"Deploying {repo_url} (branch={branch or 'default'}) as '{slug}'")
         try:
-            self._step(slug, "Cloning repository")
-            repo_dir = await self.clone(slug, repo_url, branch)
+            self._step(slug, "Cloning repository" + (" (authenticated)" if github_token else ""))
+            repo_dir = await self.clone(slug, repo_url, branch, github_token=github_token)
 
             plan = self.analyze(repo_dir)
             self._log(slug, f"Analysis: method={plan['method']}")

@@ -1,0 +1,12 @@
+{
+  "technique": "security_tool",
+  "target": "unknown",
+  "command": [
+    "wpscan",
+    "--url",
+    "http://jenkins-vuln:8080",
+    "--enumerate",
+    "u"
+  ],
+  "result": "docker exec kali wpscan --url http://jenkins-vuln:8080 --enumerate u exited 4: "
+}

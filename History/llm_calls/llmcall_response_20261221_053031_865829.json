@@ -1,0 +1,27 @@
+{
+  "run_id": "01a29601-c0a9-7746-8f0b-8efa291fa925",
+  "event": "response",
+  "texts": [
+    "The penetration test on the target **grafana-vuln** has been completed. Here are the findings:\n\n### Findings:\n1. **Security Misconfiguration**\n   - **Vuln Type:** Missing Security Headers\n   - **Endpoint:** /\n   - **Evidence:** Suggested security headers missing: content-security-policy, permissions-policy, referrer-policy, strict-transport-security.\n   - **Severity:** Medium\n\n2. **Vulnerable Components**\n   - **Vuln Type:** Arbitrary File Read\n   - **Endpoint:** /\n   - **Evidence:** Grafana v8.x - Arbitrary File Read (high)\n   - **Severity:** High\n\n3. **Vulnerable Components**\n   - **Vuln Type:** XSS / Open Redirect / SSRF\n   - **Endpoint:** /\n   - **Evidence:** Grafana - XSS / Open Redirect / SSRF via Client Path Traversal (high)\n   - **Severity:** High\n\nThe detailed report has been written and saved. You can find it in the file: **History/reports/report_grafana-vuln_20261221_053025.md**."
+  ],
+  "token_usage": {
+    "completion_tokens": 236,
+    "prompt_tokens": 8542,
+    "total_tokens": 8778,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": 0,
+      "audio_tokens": 0,
+      "reasoning_tokens": 0,
+      "rejected_prediction_tokens": 0,
+      "text_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": 0,
+      "cache_write_tokens": null,
+      "cached_tokens": 8448,
+      "image_tokens": null,
+      "text_tokens": null
+    }
+  },
+  "timestamp": "2026-12-21T05:30:31.865829"
+}

@@ -1,9 +1,0 @@
-{
-  "technique": "approval_decision",
-  "target": "/account/login?ReturnUrl=%2F",
-  "command": [
-    "Security Misconfiguration",
-    "Session Fixation"
-  ],
-  "result": "approved by operator (req_id=f950d7cb, parameter=None)"
-}

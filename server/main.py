@@ -7,9 +7,20 @@ does today):
 
     cd FYP_Practical/FinalYearProject
     pip install -r server/requirements.txt
-    uvicorn server.main:app --reload --port 8000
+    PYTHONUNBUFFERED=1 uvicorn server.main:app --reload --port 8000
 
 Then open http://localhost:8000/docs for the auto-generated Swagger UI.
+
+`PYTHONUNBUFFERED=1` matters when stdout is redirected to a log file
+(e.g. `... > backend.log 2>&1 &`): Python fully-buffers stdout in that
+case, so `print()` calls in Agents/orchestrator.py and docker_cmds.py
+(which is where every tool-install/docker-exec step logs its progress)
+can sit unflushed for minutes — a long-running step then LOOKS hung in
+the log when it is actually progressing normally. Confirmed directly:
+identical runs showed no output past "Checking Kali container..." for
+3+ minutes without this flag, and full step-by-step progress within
+seconds with it. uvloop vs the stdlib asyncio loop was not the cause —
+both behave identically once output is unbuffered.
 """
 
 from contextlib import asynccontextmanager
@@ -20,10 +31,10 @@ from fastapi.middleware.cors import CORSMiddleware
 import auth
 import engagements
 from config import settings
-from server.deps import require_auth
+from server.deps import require_admin, require_auth
 from server.routers import (
-    allowlist, auth as auth_router, docker, engagements_router, graph,
-    ground_truth, history, neo4j, overview, rag, reports, targets,
+    allowlist, auth as auth_router, docker, engagements_router, github_oauth, graph,
+    ground_truth, history, neo4j, overview, rag, reports, targets, users,
 )
 
 
@@ -81,6 +92,12 @@ app.include_router(overview.router, dependencies=_protected)
 app.include_router(engagements_router.router, dependencies=_protected)
 app.include_router(ground_truth.router, dependencies=_protected)
 app.include_router(targets.router, dependencies=_protected)
+# Admin-only: nothing a role="user" account should ever reach.
+app.include_router(users.router, dependencies=[Depends(require_admin)])
+# No router-level dependency here — github_oauth.py's own routes each
+# declare the right per-route dependency (its module docstring explains
+# why /login needs one shape and /callback needs none at all).
+app.include_router(github_oauth.router)
 
 
 @app.get("/api/health")

@@ -1,0 +1,9 @@
+{
+  "technique": "access_control",
+  "target": "drupal-vuln",
+  "command": [
+    "python3",
+    "<idor_probe>"
+  ],
+  "result": "[{\"id\": 1, \"status\": 200, \"len\": 14028, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\" dir=\\\"ltr\\\">\\n  <head>\\n    <meta charset=\\\"utf-8\\\" />\"}, {\"id\": 2, \"status\": 200, \"len\": 14028, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\" dir=\\\"ltr\\\">\\n  <head>\\n    <meta charset=\\\"utf-8\\\" />\"}, {\"id\": 3, \"status\": 200, \"len\": 14028, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\" dir=\\\"ltr\\\">\\n  <head>\\n    <meta charset=\\\"utf-8\\\" />\"}, {\"id\": 4, \"status\": 200, \"len\": 14028, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\" dir=\\\"ltr\\\">\\n  <head>\\n    <meta charset=\\\"utf-8\\\" />\"}, {\"id\": 5, \"status\": 200, \"len\": 14028, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\" dir=\\\"ltr\\\">\\n  <head>\\n    <meta charset=\\\"utf-8\\\" />\"}, {\"id\": 6, \"status\": 200, \"len\": 14028, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\" dir=\\\"ltr\\\">\\n  <head>\\n    <meta charset=\\\"utf-8\\\" />\"}]\n"
+}

@@ -1,0 +1,13 @@
+{
+  "technique": "nmap",
+  "target": "drupal-vuln",
+  "command": [
+    "nmap",
+    "-sV",
+    "-F",
+    "-oX",
+    "-",
+    "drupal-vuln"
+  ],
+  "result": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE nmaprun>\n<?xml-stylesheet href=\"file:///usr/share/nmap/nmap.xsl\" type=\"text/xsl\"?>\n<!-- Nmap 7.991 scan initiated Sun Dec 20 23:54:22 2026 as: /usr/lib/nmap/nmap -sV -F -oX - drupal-vuln -->\n<nmaprun scanner=\"nmap\" args=\"/usr/lib/nmap/nmap -sV -F -oX - drupal-vuln\" start=\"1797810862\" startstr=\"Sun Dec 20 23:54:22 2026\" version=\"7.991\" xmloutputversion=\"1.05\">\n<scaninfo type=\"syn\" protocol=\"tcp\" numservices=\"100\" services=\"7,9,13,21-23,25-26,37,53,79-81,88,106,110-111,113,119,135,139,143-144,179,199,389,427,443-445,465,513-515,543-544,548,554,587,631,646,873,990,993,995,1025-1029,1110,1433,1720,1723,1755,1900,2000-2001,2049,2121,2717,3000,3128,3306,3389,3986,4899,5000,5009,5051,5060,5101,5190,5357,5432,5631,5666,5800,5900,6000-6001,6646,7070,8000,8008-8009,8080-8081,8443,8888,9100,9999-10000,32768,49152-49157\"/>\n<verbose level=\"0\"/>\n<debugging level=\"0\"/>\n<hosthint><status state=\"up\" reason=\"arp-response\" reason_ttl=\"0\"/>\n<address addr=\"172.18.0.6\" addrtype=\"ipv4\"/>\n<address addr=\"9E:1C:CA:B3:3F:9E\" addrtype=\"mac\"/>\n<hostnames>\n<hostname name=\"drupal-vuln\" type=\"user\"/>\n</hostnames>\n</hosthint>\n<host starttime=\"1797810863\" endtime=\"1797810869\"><status state=\"up\" reason=\"arp-response\" reason_ttl=\"0\"/>\n<address addr=\"172.18.0.6\" addrtype=\"ipv4\"/>\n<address addr=\"9E:1C:CA:B3:3F:9E\" addrtype=\"mac\"/>\n<hostnames>\n<hostname name=\"drupal-vuln\" type=\"user\"/>\n<hostname name=\"vulhub-drupal-web-1.docker_labnet\" type=\"PTR\"/>\n</hostnames>\n<ports><extraports state=\"closed\" count=\"99\">\n<extrareasons reason=\"reset\" count=\"99\" proto=\"tcp\" ports=\"7,9,13,21-23,25-26,37,53,79,81,88,106,110-111,113,119,135,139,143-144,179,199,389,427,443-445,465,513-515,543-544,548,554,587,631,646,873,990,993,995,1025-1029,1110,1433,1720,1723,1755,1900,2000-2001,2049,2121,2717,3000,3128,3306,3389,3986,4899,5000,5009,5051,5060,5101,5190,5357,5432,5631,5666,5800,5900,6000-6001,6646,7070,8000,8008-8009,8080-8081,8443,8888,9100,9999-10000,32768,49152-49157\"/>\n</"
+}

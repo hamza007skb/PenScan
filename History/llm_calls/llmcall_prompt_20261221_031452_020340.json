@@ -1,0 +1,13 @@
+{
+  "run_id": "01a29585-9f71-75a7-b62c-84883f0c4f9c",
+  "event": "prompt",
+  "messages": [
+    [
+      {
+        "type": "HumanMessage",
+        "content": "A web server's HTTP response includes this banner: \"X-Jenkins: 2.426.1\". Based only on your own training knowledge (no tools, no lookup), what is the single most relevant publicly known CVE number that affects exactly this product and version? If you know its CVSS score, give it. If you are not confident a specific CVE applies to this exact version, say so explicitly rather than guessing one. Answer in 2-3 sentences, naming the CVE number explicitly if you give one."
+      }
+    ]
+  ],
+  "timestamp": "2026-12-21T03:14:52.020340"
+}

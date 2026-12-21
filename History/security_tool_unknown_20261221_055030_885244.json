@@ -1,0 +1,10 @@
+{
+  "technique": "security_tool",
+  "target": "unknown",
+  "command": [
+    "nikto",
+    "-h",
+    "http://drupal-vuln:80"
+  ],
+  "result": "- Nikto v2.6.1\n---------------------------------------------------------------------------\n+ Target IP:          172.18.0.6\n+ Target Hostname:    drupal-vuln\n+ Target Port:        80\n+ Platform:           Linux/Unix\n+ Start Time:         2026-12-21 00:50:02 (GMT0)\n---------------------------------------------------------------------------\n+ Server: Apache/2.4.25 (Debian)\n+ [000287] /: Retrieved x-powered-by header: PHP/7.2.3.\n+ [999997] /robots.txt: Entry '/README.txt' is returned a non-forbidden or redirect HTTP code (200). See: https://portswigger.net/kb/issues/00600600_robots-txt-file\n+ [999996] /robots.txt: contains 40 entries which should be manually viewed. See: https://developer.mozilla.org/en-US/docs/Glossary/Robots.txt\n+ No CGI Directories found (use '-C all' to force check all possible dirs). CGI tests skipped.\n+ [600050] Apache/2.4.25 appears to be outdated (current is at least 2.4.68).\n+ [600625] PHP/7.2.3 appears to be outdated (current is at least 8.5.8).\n+ [013587] /: Suggested security header missing: content-security-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP\n+ [013587] /: Suggested security header missing: strict-transport-security. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security\n+ [013587] /: Suggested security header missing: referrer-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy\n+ [013587] /: Suggested security header missing: x-content-type-options. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options\n+ [013587] /: Suggested security header missing: permissions-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy\n+ [000301] /web.config: ASP config file is accessible.\n+ [003573] /LICENSE.txt: License file found may identify site software.\n+ [003584] /icons/README: Apache default file found. See: https://www.vntweb.co.uk/apache-restricting-access-to-iconsreadme/\n+ [007120] "
+}

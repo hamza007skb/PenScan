@@ -28,7 +28,7 @@ async def login(payload: LoginRequest):
     if not auth.verify_credentials(payload.username, payload.password):
         raise HTTPException(status_code=401, detail="Invalid username or password.")
     token = sessions.create_session(payload.username)
-    return {"token": token, "username": payload.username}
+    return {"token": token, "username": payload.username, "role": auth.get_user_role(payload.username)}
 
 
 @router.post("/logout")
@@ -48,4 +48,4 @@ async def me(authorization: Optional[str] = Header(default=None)):
     username = sessions.validate_session(token)
     if not username:
         raise HTTPException(status_code=401, detail="Not authenticated.")
-    return {"username": username}
+    return {"username": username, "role": auth.get_user_role(username)}

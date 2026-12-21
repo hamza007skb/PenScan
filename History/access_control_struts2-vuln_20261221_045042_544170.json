@@ -1,0 +1,9 @@
+{
+  "technique": "access_control",
+  "target": "struts2-vuln",
+  "command": [
+    "python3",
+    "<idor_probe>"
+  ],
+  "result": "[{\"id\": 1, \"status\": -1, \"len\": 0, \"err\": \"<urlopen error [Errno 111] Connection refused>\"}, {\"id\": 2, \"status\": -1, \"len\": 0, \"err\": \"<urlopen error [Errno 111] Connection refused>\"}, {\"id\": 3, \"status\": -1, \"len\": 0, \"err\": \"<urlopen error [Errno 111] Connection refused>\"}, {\"id\": 4, \"status\": -1, \"len\": 0, \"err\": \"<urlopen error [Errno 111] Connection refused>\"}, {\"id\": 5, \"status\": -1, \"len\": 0, \"err\": \"<urlopen error [Errno 111] Connection refused>\"}, {\"id\": 6, \"status\": -1, \"len\": 0, \"err\": \"<urlopen error [Errno 111] Connection refused>\"}]\n"
+}

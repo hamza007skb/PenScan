@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  listTargets, deployTarget, getTargetStatus, deleteTarget,
+  listTargets, deployTarget, getTargetStatus, deleteTarget, getGithubStatus,
   ApiError, type DeployedTarget,
 } from '../lib/api'
 import { Panel, ErrorBox, Badge, Button, EmptyState, LogStreamBox } from './Panel'
@@ -22,6 +22,7 @@ export function DeployPanel() {
   const [liveLog, setLiveLog] = useState<string[]>([])
   const [liveStatus, setLiveStatus] = useState<string>('')
   const [targets, setTargets] = useState<DeployedTarget[]>([])
+  const [githubConnected, setGithubConnected] = useState<boolean | null>(null)
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   async function refreshList() {
@@ -34,6 +35,10 @@ export function DeployPanel() {
 
   useEffect(() => {
     refreshList()
+    // Best-effort — a role="user" account's token still 403s this (the
+    // whole /api/github/* surface is admin-only), so a failure here just
+    // means "don't show the hint," not an error worth surfacing.
+    getGithubStatus().then((s) => setGithubConnected(s.connected)).catch(() => setGithubConnected(null))
     return () => {
       if (pollRef.current) clearInterval(pollRef.current)
     }
@@ -94,7 +99,7 @@ export function DeployPanel() {
     <Panel
       title="Deploy from GitHub"
       icon={<RocketIcon className="h-5 w-5" />}
-      subtitle="Clone any public GitHub repo, auto-configure it (Dockerfile / compose / AI-generated), run it on the isolated lab network, and add it as a black-box pentest target."
+      subtitle="Clone any GitHub repo, auto-configure it (Dockerfile / compose / AI-generated), run it on the isolated lab network, and add it as a black-box pentest target."
       action={
         <button onClick={refreshList} className="rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-slate-100" title="refresh">
           <RefreshIcon className="h-4 w-4" />
@@ -102,6 +107,14 @@ export function DeployPanel() {
       }
     >
       <div className="space-y-3">
+        {githubConnected === false && (
+          <p className="text-xs text-slate-500">
+            Only public repos will work right now — connect GitHub from the <strong>Users</strong> tab to deploy private ones too.
+          </p>
+        )}
+        {githubConnected === true && (
+          <p className="text-xs text-emerald-400/80">GitHub connected — private repos work here too.</p>
+        )}
         <div className="flex flex-col gap-3 sm:flex-row">
           <input
             value={repoUrl}

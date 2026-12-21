@@ -1,0 +1,16 @@
+{
+  "technique": "directorydiscovery",
+  "target": "drupal-vuln",
+  "command": [
+    "ffuf",
+    "-u",
+    "http://drupal-vuln:80/FUZZ",
+    "-w",
+    "/usr/share/wordlists/dirb/common.txt",
+    "-o",
+    "/root/output/ffuf_drupal-vuln.json",
+    "-of",
+    "json"
+  ],
+  "result": "_assets                 [Status: 302, Size: 312, Words: 60, Lines: 12, Duration: 1ms]\n.web                    [Status: 403, Size: 290, Words: 22, Lines: 12, Duration: 2ms]\n.listings               [Status: 403, Size: 295, Words: 22, Lines: 12, Duration: 0ms]\n@                       [Status: 302, Size: 312, Words: 60, Lines: 12, Duration: 2ms]\n.hta                    [Status: 403, Size: 290, Words: 22, Lines: 12, Duration: 2ms]\n.perf                   [Status: 403, Size: 291, Words: 22, Lines: 12, Duration: 2ms]\n.cvsignore              [Status: 403, Size: 296, Words: 22, Lines: 12, Duration: 0ms]\n.mysql_history          [Status: 403, Size: 300, Words: 22, Lines: 12, Duration: 0ms]\n.cache                  [Status: 403, Size: 292, Words: 22, Lines: 12, Duration: 2ms]\n.ssh                    [Status: 403, Size: 290, Words: 22, Lines: 12, Duration: 2ms]\n_backup                 [Status: 302, Size: 312, Words: 60, Lines: 12, Duration: 1ms]\n_code                   [Status: 302, Size: 312, Words: 60, Lines: 12, Duration: 3ms]\n.htpasswd               [Status: 403, Size: 295, Words: 22, Lines: 12, Duration: 1ms]\n_archive                [Status: 302, Size: 312, Words: 60, Lines: 12, Duration: 1ms]\n.sh_history             [Status: 403, Size: 297, Words: 22, Lines: 12, Duration: 2ms]\n.rhosts                 [Status: 403, Size: 293, Words: 22, Lines: 12, Duration: 2ms]\n_borders                [Status: 302, Size: 312, Words: 60, Lines: 12, Duration: 2ms]\n.subversion             [Status: 403, Size: 297, Words: 22, Lines: 12, Duration: 1ms]\n.listing                [Status: 403, Size: 294, Words: 22, Lines: 12, Duration: 2ms]\n_common                 [Status: 302, Size: 312, Words: 60, Lines: 12, Duration: 1ms]\n_conf                   [Status: 302, Size: 312, Words: 60, Lines: 12, Duration: 1ms]\n_config                 [Status: 302, Size: 312, Words: 60, Lines: 12, Duration: 1ms]\n_include                [Status: 302, Size: 312, Words: 60, Lines: 12, Duration: 0ms]\n_images               "
+}

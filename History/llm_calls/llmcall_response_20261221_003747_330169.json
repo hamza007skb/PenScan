@@ -1,0 +1,27 @@
+{
+  "run_id": "01a294f5-c797-717e-be2e-59c78be0c3e0",
+  "event": "response",
+  "texts": [
+    "The penetration test conducted on the target sgi-hr identified critical security misconfigurations primarily related to missing HTTP security headers. Notably, the server was found vulnerable due to the absence of several essential security headers, such as Strict-Transport-Security and Content-Security-Policy, with a high severity rating. Remediation steps are recommended to enhance security posturing, including restricting access to exposed endpoints and implementing standard security headers. Additionally, deprecated headers like X-Frame-Options were also flagged, necessitating an update to best practices for web security. Immediate actions are advised to mitigate the risks associated with these vulnerabilities."
+  ],
+  "token_usage": {
+    "completion_tokens": 124,
+    "prompt_tokens": 985,
+    "total_tokens": 1109,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": 0,
+      "audio_tokens": 0,
+      "reasoning_tokens": 0,
+      "rejected_prediction_tokens": 0,
+      "text_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": 0,
+      "cache_write_tokens": null,
+      "cached_tokens": 0,
+      "image_tokens": null,
+      "text_tokens": null
+    }
+  },
+  "timestamp": "2026-12-21T00:37:47.330169"
+}

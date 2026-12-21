@@ -1,0 +1,15 @@
+{
+  "technique": "dalfox",
+  "target": "grafana-vuln",
+  "command": [
+    "dalfox",
+    "url",
+    "http://grafana-vuln:3000/api/Users",
+    "--format",
+    "json",
+    "-o",
+    "/root/output/dalfox_grafana-vuln.json",
+    "--silence"
+  ],
+  "result": "{\n  \"findings\": [],\n  \"meta\": {\n    \"dalfox_version\": \"3.3.0\",\n    \"dedup_mode\": \"exact\",\n    \"failed_requests\": 0,\n    \"findings_count\": 0,\n    \"incomplete\": false,\n    \"scan_duration_ms\": 16,\n    \"target_summary\": [\n      {\n        \"findings_count\": 0,\n        \"method\": \"GET\",\n        \"status\": \"clean\",\n        \"target\": \"http://grafana-vuln:3000/api/Users\"\n      }\n    ],\n    \"targets\": [\n      \"http://grafana-vuln:3000/api/Users\"\n    ],\n    \"targets_deduplicated\": 0,\n    \"total_requests\": 32\n  }\n}\n"
+}

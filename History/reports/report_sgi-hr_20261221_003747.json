@@ -1,0 +1,647 @@
+{
+  "target": "sgi-hr",
+  "generated_at": "20261221_003747",
+  "summary": "The penetration test conducted on the target sgi-hr identified critical security misconfigurations primarily related to missing HTTP security headers. Notably, the server was found vulnerable due to the absence of several essential security headers, such as Strict-Transport-Security and Content-Security-Policy, with a high severity rating. Remediation steps are recommended to enhance security posturing, including restricting access to exposed endpoints and implementing standard security headers. Additionally, deprecated headers like X-Frame-Options were also flagged, necessitating an update to best practices for web security. Immediate actions are advised to mitigate the risks associated with these vulnerabilities.",
+  "hosts": [
+    {
+      "port": 8080,
+      "protocol": "tcp",
+      "service": "http",
+      "product": "Microsoft Kestrel httpd",
+      "version": "unknown"
+    }
+  ],
+  "discovered_paths": [
+    {
+      "path": "platform",
+      "source": "ffuf"
+    },
+    {
+      "path": "payroll",
+      "source": "ffuf"
+    },
+    {
+      "path": "http://sgi-hr:8080/account/Login",
+      "source": "wget"
+    },
+    {
+      "path": "performance",
+      "source": "ffuf"
+    },
+    {
+      "path": "me",
+      "source": "ffuf"
+    },
+    {
+      "path": "home",
+      "source": "ffuf"
+    },
+    {
+      "path": "Home",
+      "source": "ffuf"
+    },
+    {
+      "path": "favicon.ico",
+      "source": "ffuf"
+    },
+    {
+      "path": "employees",
+      "source": "ffuf"
+    },
+    {
+      "path": "/",
+      "source": "ffuf"
+    },
+    {
+      "path": "/account/Login",
+      "source": "wget"
+    },
+    {
+      "path": "/lib/bootstrap-icons/fonts/bootstrap-icons.woff?dd67030699838ea613ee6dbda90effa6",
+      "source": "wget"
+    },
+    {
+      "path": "/lib/bootstrap-icons/fonts/bootstrap-icons.woff2?dd67030699838ea613ee6dbda90effa6",
+      "source": "wget"
+    },
+    {
+      "path": "/account/ForgotPassword",
+      "source": "wget"
+    },
+    {
+      "path": "/img/sgi-logo.png",
+      "source": "wget"
+    },
+    {
+      "path": "/img/sgi-mark.png",
+      "source": "wget"
+    },
+    {
+      "path": "/css/login.css?v=YjiIVAHK93RA_jxinBBAr7NIUDctTbyX6uRs-VvIsNg",
+      "source": "wget"
+    },
+    {
+      "path": "/css/site.css?v=7TUGO8L-jY5QF2jPgu4DBphQLoQFKEHESvqjHMX7CfU",
+      "source": "wget"
+    },
+    {
+      "path": "/lib/bootstrap-icons/bootstrap-icons.min.css",
+      "source": "wget"
+    },
+    {
+      "path": "/lib/bootstrap/dist/css/bootstrap.min.css",
+      "source": "wget"
+    },
+    {
+      "path": "/apple-touch-icon.png",
+      "source": "wget"
+    },
+    {
+      "path": "/icon-192.png",
+      "source": "wget"
+    },
+    {
+      "path": "/favicon.svg",
+      "source": "wget"
+    },
+    {
+      "path": "/favicon.ico",
+      "source": "wget"
+    },
+    {
+      "path": "/account/login?ReturnUrl=%2F",
+      "source": "wget"
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "category": "Security Misconfiguration",
+      "vuln_type": "HTTP Missing Security Headers",
+      "target_endpoint": "/",
+      "parameter": null,
+      "evidence": "HTTP headers missing: strict-transport-security, referrer-policy, x-content-type-options, permissions-policy, content-security-policy.",
+      "severity": "high",
+      "exploited": false,
+      "exploit_script": null,
+      "payload": null,
+      "confidence": 0.55,
+      "evaluator_classification": "probable",
+      "top_features": [],
+      "needs_human_validation": false,
+      "remediation": "Remove or restrict access to the exposed endpoint/file in production; set standard security headers (CSP, X-Frame-Options, HSTS, etc)."
+    },
+    {
+      "category": "Security Misconfiguration",
+      "vuln_type": "Legacy Header",
+      "target_endpoint": "/",
+      "parameter": null,
+      "evidence": "The X-Frame-Options header is deprecated; it should be replaced with the Content-Security-Policy header with the frame-ancestors directive.",
+      "severity": "medium",
+      "exploited": false,
+      "exploit_script": null,
+      "payload": null,
+      "confidence": 0.55,
+      "evaluator_classification": "probable",
+      "top_features": [],
+      "needs_human_validation": false,
+      "remediation": "Remove or restrict access to the exposed endpoint/file in production; set standard security headers (CSP, X-Frame-Options, HSTS, etc)."
+    },
+    {
+      "category": "Security Misconfiguration",
+      "vuln_type": "Missing Security Headers",
+      "target_endpoint": "/",
+      "parameter": null,
+      "evidence": "HTTP headers missing: strict-transport-security, referrer-policy, x-content-type-options, permissions-policy, content-security-policy.",
+      "severity": "high",
+      "exploited": false,
+      "exploit_script": null,
+      "payload": null,
+      "confidence": 0.55,
+      "evaluator_classification": "probable",
+      "top_features": [],
+      "needs_human_validation": false,
+      "remediation": "Remove or restrict access to the exposed endpoint/file in production; set standard security headers (CSP, X-Frame-Options, HSTS, etc)."
+    },
+    {
+      "category": "Security Misconfiguration",
+      "vuln_type": "Form Detection",
+      "target_endpoint": "http://sgi-hr:8080/account/login?ReturnUrl=%2F",
+      "parameter": null,
+      "evidence": "",
+      "severity": "info",
+      "exploited": false,
+      "exploit_script": null,
+      "payload": null,
+      "confidence": 0.5,
+      "evaluator_classification": "probable",
+      "top_features": [],
+      "needs_human_validation": false,
+      "remediation": "Remove or restrict access to the exposed endpoint/file in production; set standard security headers (CSP, X-Frame-Options, HSTS, etc)."
+    },
+    {
+      "category": "Security Misconfiguration",
+      "vuln_type": "Wappalyzer Technology Detection",
+      "target_endpoint": "http://sgi-hr:8080/account/login?ReturnUrl=%2F",
+      "parameter": null,
+      "evidence": "bootstrap",
+      "severity": "info",
+      "exploited": false,
+      "exploit_script": null,
+      "payload": null,
+      "confidence": 0.5,
+      "evaluator_classification": "probable",
+      "top_features": [],
+      "needs_human_validation": false,
+      "remediation": "Remove or restrict access to the exposed endpoint/file in production; set standard security headers (CSP, X-Frame-Options, HSTS, etc)."
+    },
+    {
+      "category": "Security Misconfiguration",
+      "vuln_type": "HTTP Missing Security Headers",
+      "target_endpoint": "http://sgi-hr:8080/account/login?ReturnUrl=%2F",
+      "parameter": null,
+      "evidence": "cross-origin-embedder-policy",
+      "severity": "info",
+      "exploited": false,
+      "exploit_script": null,
+      "payload": null,
+      "confidence": 0.55,
+      "evaluator_classification": "probable",
+      "top_features": [],
+      "needs_human_validation": false,
+      "remediation": "Remove or restrict access to the exposed endpoint/file in production; set standard security headers (CSP, X-Frame-Options, HSTS, etc)."
+    }
+  ],
+  "steps_executed": [
+    {
+      "technique": "access_control",
+      "command": [
+        "python3",
+        "<idor_probe>"
+      ],
+      "result_excerpt": "[{\"id\": 1, \"status\": 404, \"len\": 2262, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 2, \"status\": 404, \"len\": 2262, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 3, \"status\": 404, \"len\": 2262, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 4, \"status\": 404, \"len\": 2262, \"snippet\": \"<!DOCTYPE html>\\n<html "
+    },
+    {
+      "technique": "access_control",
+      "command": [
+        "python3",
+        "<idor_probe>"
+      ],
+      "result_excerpt": "[{\"id\": 1, \"status\": 404, \"len\": 2262, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 2, \"status\": 404, \"len\": 2262, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 3, \"status\": 404, \"len\": 2262, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 4, \"status\": 404, \"len\": 2262, \"snippet\": \"<!DOCTYPE html>\\n<html "
+    },
+    {
+      "technique": "access_control",
+      "command": [
+        "python3",
+        "<idor_probe>"
+      ],
+      "result_excerpt": "[{\"id\": 1, \"status\": 200, \"len\": 4782, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 2, \"status\": 200, \"len\": 4782, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 3, \"status\": 200, \"len\": 4782, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 4, \"status\": 200, \"len\": 4782, \"snippet\": \"<!DOCTYPE html>\\n<html "
+    },
+    {
+      "technique": "access_control",
+      "command": [
+        "python3",
+        "<idor_probe>"
+      ],
+      "result_excerpt": "[{\"id\": 1, \"status\": 404, \"len\": 2262, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 2, \"status\": 404, \"len\": 2262, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 3, \"status\": 404, \"len\": 2262, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 4, \"status\": 404, \"len\": 2262, \"snippet\": \"<!DOCTYPE html>\\n<html "
+    },
+    {
+      "technique": "access_control",
+      "command": [
+        "python3",
+        "<idor_probe>"
+      ],
+      "result_excerpt": "[{\"id\": 1, \"status\": 404, \"len\": 2262, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 2, \"status\": 404, \"len\": 2262, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 3, \"status\": 404, \"len\": 2262, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 4, \"status\": 404, \"len\": 2262, \"snippet\": \"<!DOCTYPE html>\\n<html "
+    },
+    {
+      "technique": "access_control",
+      "command": [
+        "python3",
+        "<idor_probe>"
+      ],
+      "result_excerpt": "[{\"id\": 1, \"status\": 200, \"len\": 4782, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 2, \"status\": 200, \"len\": 4782, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 3, \"status\": 200, \"len\": 4782, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 4, \"status\": 200, \"len\": 4782, \"snippet\": \"<!DOCTYPE html>\\n<html "
+    },
+    {
+      "technique": "access_control",
+      "command": [
+        "python3",
+        "<idor_probe>"
+      ],
+      "result_excerpt": "[{\"id\": 1, \"status\": 200, \"len\": 6983, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 2, \"status\": 200, \"len\": 6983, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 3, \"status\": 200, \"len\": 6983, \"snippet\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n    <meta charset=\\\"utf-8\\\" />\\n    <meta n\"}, {\"id\": 4, \"status\": 200, \"len\": 6983, \"snippet\": \"<!DOCTYPE html>\\n<html "
+    },
+    {
+      "technique": "approval_decision",
+      "command": [
+        "ad-hoc tool",
+        "run_security_tool: hydra"
+      ],
+      "result_excerpt": "denied by operator (req_id=e9838a96, parameter=None)"
+    },
+    {
+      "technique": "authenticate",
+      "command": [
+        "python3",
+        "<login>"
+      ],
+      "result_excerpt": "{\"ok\": false, \"status\": 400, \"token\": null, \"cookie\": null, \"body\": \"\"}\n"
+    },
+    {
+      "technique": "authenticate",
+      "command": [
+        "python3",
+        "<login>"
+      ],
+      "result_excerpt": "{\"ok\": false, \"status\": 400, \"token\": null, \"cookie\": null, \"body\": \"\"}\n"
+    },
+    {
+      "technique": "authenticate",
+      "command": [
+        "python3",
+        "<login>"
+      ],
+      "result_excerpt": "{\"ok\": false, \"status\": 400, \"token\": null, \"cookie\": null, \"body\": \"\"}\n"
+    },
+    {
+      "technique": "authenticate",
+      "command": [
+        "python3",
+        "<login>"
+      ],
+      "result_excerpt": "{\"ok\": false, \"status\": 400, \"token\": null, \"cookie\": null, \"body\": \"\"}\n"
+    },
+    {
+      "technique": "authenticate",
+      "command": [
+        "python3",
+        "<login>"
+      ],
+      "result_excerpt": "{\"ok\": false, \"status\": 400, \"token\": null, \"cookie\": null, \"body\": \"\"}\n"
+    },
+    {
+      "technique": "authenticate",
+      "command": [
+        "python3",
+        "<login>"
+      ],
+      "result_excerpt": "{\"ok\": false, \"status\": 400, \"token\": null, \"cookie\": null, \"body\": \"\"}\n"
+    },
+    {
+      "technique": "authenticate",
+      "command": [
+        "python3",
+        "<login>"
+      ],
+      "result_excerpt": "{\"ok\": false, \"status\": 400, \"token\": null, \"cookie\": null, \"body\": \"\"}\n"
+    },
+    {
+      "technique": "authenticate",
+      "command": [
+        "python3",
+        "<login>"
+      ],
+      "result_excerpt": "{\"ok\": false, \"status\": 400, \"token\": null, \"cookie\": null, \"body\": \"\"}\n"
+    },
+    {
+      "technique": "authenticate",
+      "command": [
+        "python3",
+        "<login>"
+      ],
+      "result_excerpt": "{\"ok\": false, \"status\": 400, \"token\": null, \"cookie\": null, \"body\": \"\"}\n"
+    },
+    {
+      "technique": "authenticate",
+      "command": [
+        "python3",
+        "<login>"
+      ],
+      "result_excerpt": "{\"ok\": false, \"status\": 400, \"token\": null, \"cookie\": null, \"body\": \"\"}\n"
+    },
+    {
+      "technique": "authenticate",
+      "command": [
+        "python3",
+        "<login>"
+      ],
+      "result_excerpt": "{\"ok\": false, \"status\": 400, \"token\": null, \"cookie\": null, \"body\": \"\"}\n"
+    },
+    {
+      "technique": "authenticate",
+      "command": [
+        "python3",
+        "<login>"
+      ],
+      "result_excerpt": "{\"ok\": false, \"status\": 400, \"token\": null, \"cookie\": null, \"body\": \"\"}\n"
+    },
+    {
+      "technique": "dalfox",
+      "command": [
+        "dalfox",
+        "url",
+        "http://sgi-hr:8080/account/login",
+        "--format",
+        "json",
+        "-o",
+        "/root/output/dalfox_sgi-hr.json",
+        "--silence"
+      ],
+      "result_excerpt": "{\n  \"findings\": [],\n  \"meta\": {\n    \"dalfox_version\": \"3.3.0\",\n    \"dedup_mode\": \"exact\",\n    \"failed_requests\": 0,\n    \"findings_count\": 0,\n    \"incomplete\": false,\n    \"scan_duration_ms\": 846,\n    \"target_summary\": [\n      {\n        \"findings_count\": 0,\n        \"method\": \"GET\",\n        \"status\": \"clean\",\n        \"target\": \"http://sgi-hr:8080/account/login\"\n      }\n    ],\n    \"targets\": [\n      \"http://sgi-hr:8080/account/login\"\n    ],\n    \"targets_deduplicated\": 0,\n    \"total_requests\": 1947\n "
+    },
+    {
+      "technique": "directorydiscovery",
+      "command": [
+        "ffuf",
+        "-u",
+        "http://sgi-hr:8080/FUZZ",
+        "-w",
+        "/usr/share/wordlists/dirb/common.txt",
+        "-o",
+        "/root/output/ffuf_sgi-hr.json",
+        "-of",
+        "json"
+      ],
+      "result_excerpt": "                        [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 5ms]\nemployees               [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 4ms]\nfavicon.ico             [Status: 200, Size: 4307, Words: 23, Lines: 22, Duration: 0ms]\nHome                    [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 7ms]\nhome                    [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 8ms]\nme                      [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 2ms]\nper"
+    },
+    {
+      "technique": "directorydiscovery",
+      "command": [
+        "ffuf",
+        "-u",
+        "http://sgi-hr:8080/FUZZ",
+        "-w",
+        "/usr/share/wordlists/dirb/common.txt",
+        "-o",
+        "/root/output/ffuf_sgi-hr.json",
+        "-of",
+        "json"
+      ],
+      "result_excerpt": "                        [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 1ms]\nemployees               [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 5ms]\nfavicon.ico             [Status: 200, Size: 4307, Words: 23, Lines: 22, Duration: 1ms]\nhome                    [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 0ms]\nHome                    [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 6ms]\nme                      [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 10ms]\npe"
+    },
+    {
+      "technique": "directorydiscovery",
+      "command": [
+        "ffuf",
+        "-u",
+        "http://sgi-hr:8080/FUZZ",
+        "-w",
+        "/usr/share/wordlists/dirb/common.txt",
+        "-o",
+        "/root/output/ffuf_sgi-hr.json",
+        "-of",
+        "json"
+      ],
+      "result_excerpt": "                        [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 0ms]\nemployees               [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 1ms]\nfavicon.ico             [Status: 200, Size: 4307, Words: 23, Lines: 22, Duration: 1ms]\nHome                    [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 0ms]\nhome                    [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 0ms]\nme                      [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 7ms]\nper"
+    },
+    {
+      "technique": "directorydiscovery",
+      "command": [
+        "ffuf",
+        "-u",
+        "http://sgi-hr:8080/account/ForgotPassword/FUZZ",
+        "-w",
+        "/usr/share/wordlists/dirb/common.txt",
+        "-o",
+        "/root/output/ffuf_sgi-hr.json",
+        "-of",
+        "json"
+      ],
+      "result_excerpt": "                        [Status: 200, Size: 4782, Words: 725, Lines: 86, Duration: 6ms]\n"
+    },
+    {
+      "technique": "directorydiscovery",
+      "command": [
+        "ffuf",
+        "-u",
+        "http://sgi-hr:8080/FUZZ",
+        "-w",
+        "/usr/share/wordlists/dirb/big.txt",
+        "-o",
+        "/root/output/ffuf_sgi-hr.json",
+        "-of",
+        "json"
+      ],
+      "result_excerpt": "Home                    [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 3ms]\nemployees               [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 2ms]\nfavicon.ico             [Status: 200, Size: 4307, Words: 23, Lines: 22, Duration: 1ms]\nhome                    [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 5ms]\nme                      [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 1ms]\npayroll                 [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 3ms]\nper"
+    },
+    {
+      "technique": "directorydiscovery",
+      "command": [
+        "ffuf",
+        "-u",
+        "http://sgi-hr:8080/FUZZ",
+        "-w",
+        "/usr/share/wordlists/dirb/common.txt",
+        "-o",
+        "/root/output/ffuf_sgi-hr.json",
+        "-of",
+        "json"
+      ],
+      "result_excerpt": "                        [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 3ms]\nemployees               [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 2ms]\nfavicon.ico             [Status: 200, Size: 4307, Words: 23, Lines: 22, Duration: 4ms]\nhome                    [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 1ms]\nHome                    [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 9ms]\nme                      [Status: 302, Size: 0, Words: 1, Lines: 1, Duration: 0ms]\nper"
+    },
+    {
+      "technique": "match_technique_by_description",
+      "command": [
+        "semantic_match",
+        "application is returning HTTP 400 for all login attempts with various credential"
+      ],
+      "result_excerpt": "Best match: Unauthenticated GET request with traversal sequence under /login/ (score 0.822)"
+    },
+    {
+      "technique": "nmap",
+      "command": [
+        "nmap",
+        "-sV",
+        "-F",
+        "-oX",
+        "-",
+        "sgi-hr"
+      ],
+      "result_excerpt": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE nmaprun>\n<?xml-stylesheet href=\"file:///usr/share/nmap/nmap.xsl\" type=\"text/xsl\"?>\n<!-- Nmap 7.991 scan initiated Sun Dec 20 19:23:45 2026 as: /usr/lib/nmap/nmap -sV -F -oX - sgi-hr -->\n<nmaprun scanner=\"nmap\" args=\"/usr/lib/nmap/nmap -sV -F -oX - sgi-hr\" start=\"1797794625\" startstr=\"Sun Dec 20 19:23:45 2026\" version=\"7.991\" xmloutputversion=\"1.05\">\n<scaninfo type=\"syn\" protocol=\"tcp\" numservices=\"100\" services=\"7,9,13,21-23,25-26,37,53,79-81,88,1"
+    },
+    {
+      "technique": "nmap",
+      "command": [
+        "nmap",
+        "-sV",
+        "-p-",
+        "-oX",
+        "-",
+        "sgi-hr"
+      ],
+      "result_excerpt": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE nmaprun>\n<?xml-stylesheet href=\"file:///usr/share/nmap/nmap.xsl\" type=\"text/xsl\"?>\n<!-- Nmap 7.991 scan initiated Sun Dec 20 19:27:53 2026 as: /usr/lib/nmap/nmap -sV -p- -oX - sgi-hr -->\n<nmaprun scanner=\"nmap\" args=\"/usr/lib/nmap/nmap -sV -p- -oX - sgi-hr\" start=\"1797794873\" startstr=\"Sun Dec 20 19:27:53 2026\" version=\"7.991\" xmloutputversion=\"1.05\">\n<scaninfo type=\"syn\" protocol=\"tcp\" numservices=\"65535\" services=\"1-65535\"/>\n<verbose level=\"0\"/>"
+    },
+    {
+      "technique": "nmap",
+      "command": [
+        "nmap",
+        "-p-",
+        "-sV",
+        "-oX",
+        "-",
+        "sgi-hr"
+      ],
+      "result_excerpt": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE nmaprun>\n<?xml-stylesheet href=\"file:///usr/share/nmap/nmap.xsl\" type=\"text/xsl\"?>\n<!-- Nmap 7.991 scan initiated Sun Dec 20 19:31:09 2026 as: /usr/lib/nmap/nmap -p- -sV -oX - sgi-hr -->\n<nmaprun scanner=\"nmap\" args=\"/usr/lib/nmap/nmap -p- -sV -oX - sgi-hr\" start=\"1797795069\" startstr=\"Sun Dec 20 19:31:09 2026\" version=\"7.991\" xmloutputversion=\"1.05\">\n<scaninfo type=\"syn\" protocol=\"tcp\" numservices=\"65535\" services=\"1-65535\"/>\n<verbose level=\"0\"/>"
+    },
+    {
+      "technique": "nmap",
+      "command": [
+        "nmap",
+        "-p-",
+        "-sV",
+        "-oX",
+        "-",
+        "sgi-hr"
+      ],
+      "result_excerpt": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE nmaprun>\n<?xml-stylesheet href=\"file:///usr/share/nmap/nmap.xsl\" type=\"text/xsl\"?>\n<!-- Nmap 7.991 scan initiated Sun Dec 20 19:34:29 2026 as: /usr/lib/nmap/nmap -p- -sV -oX - sgi-hr -->\n<nmaprun scanner=\"nmap\" args=\"/usr/lib/nmap/nmap -p- -sV -oX - sgi-hr\" start=\"1797795269\" startstr=\"Sun Dec 20 19:34:29 2026\" version=\"7.991\" xmloutputversion=\"1.05\">\n<scaninfo type=\"syn\" protocol=\"tcp\" numservices=\"65535\" services=\"1-65535\"/>\n<verbose level=\"0\"/>"
+    },
+    {
+      "technique": "nmap",
+      "command": [
+        "nmap",
+        "-sV",
+        "-p-",
+        "-oX",
+        "-",
+        "sgi-hr"
+      ],
+      "result_excerpt": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE nmaprun>\n<?xml-stylesheet href=\"file:///usr/share/nmap/nmap.xsl\" type=\"text/xsl\"?>\n<!-- Nmap 7.991 scan initiated Sun Dec 20 19:37:25 2026 as: /usr/lib/nmap/nmap -sV -p- -oX - sgi-hr -->\n<nmaprun scanner=\"nmap\" args=\"/usr/lib/nmap/nmap -sV -p- -oX - sgi-hr\" start=\"1797795445\" startstr=\"Sun Dec 20 19:37:25 2026\" version=\"7.991\" xmloutputversion=\"1.05\">\n<scaninfo type=\"syn\" protocol=\"tcp\" numservices=\"65535\" services=\"1-65535\"/>\n<verbose level=\"0\"/>"
+    },
+    {
+      "technique": "nuclei",
+      "command": [
+        "nuclei",
+        "-u",
+        "http://sgi-hr:8080",
+        "-jsonl",
+        "-o",
+        "/root/output/nuclei_sgi-hr.jsonl",
+        "-silent"
+      ],
+      "result_excerpt": "{\"template\":\"http/misconfiguration/http-missing-security-headers.yaml\",\"template-url\":\"https://cloud.projectdiscovery.io/public/http-missing-security-headers\",\"template-id\":\"http-missing-security-headers\",\"template-path\":\"/root/nuclei-templates/http/misconfiguration/http-missing-security-headers.yaml\",\"info\":{\"name\":\"HTTP Missing Security Headers\",\"author\":[\"socketz\",\"geeknik\",\"g4l1t0\",\"convisoappsec\",\"kurohost\",\"dawid-czarnecki\",\"forgedhallpass\",\"jub0bs\",\"userdehghani\",\"celbahraoui\",\"safejulian"
+    },
+    {
+      "technique": "nuclei",
+      "command": [
+        "nuclei",
+        "-u",
+        "http://sgi-hr:8080",
+        "-jsonl",
+        "-o",
+        "/root/output/nuclei_sgi-hr.jsonl",
+        "-silent"
+      ],
+      "result_excerpt": "{\"template\":\"http/misconfiguration/http-missing-security-headers.yaml\",\"template-url\":\"https://cloud.projectdiscovery.io/public/http-missing-security-headers\",\"template-id\":\"http-missing-security-headers\",\"template-path\":\"/root/nuclei-templates/http/misconfiguration/http-missing-security-headers.yaml\",\"info\":{\"name\":\"HTTP Missing Security Headers\",\"author\":[\"socketz\",\"geeknik\",\"g4l1t0\",\"convisoappsec\",\"kurohost\",\"dawid-czarnecki\",\"forgedhallpass\",\"jub0bs\",\"userdehghani\",\"celbahraoui\",\"safejulian"
+    },
+    {
+      "technique": "nuclei",
+      "command": [
+        "nuclei",
+        "-u",
+        "http://sgi-hr:8080",
+        "-jsonl",
+        "-o",
+        "/root/output/nuclei_sgi-hr.jsonl",
+        "-silent"
+      ],
+      "result_excerpt": "{\"template\":\"http/technologies/tech-detect.yaml\",\"template-url\":\"https://cloud.projectdiscovery.io/public/tech-detect\",\"template-id\":\"tech-detect\",\"template-path\":\"/root/nuclei-templates/http/technologies/tech-detect.yaml\",\"info\":{\"name\":\"Wappalyzer Technology Detection\",\"author\":[\"hakluke\",\"righettod\",\"matejsmycka\"],\"tags\":[\"tech\",\"discovery\"],\"severity\":\"info\",\"metadata\":{\"max-request\":1}},\"matcher-name\":\"bootstrap\",\"type\":\"http\",\"host\":\"sgi-hr\",\"port\":\"8080\",\"scheme\":\"http\",\"url\":\"http://sgi-"
+    },
+    {
+      "technique": "nuclei",
+      "command": [
+        "nuclei",
+        "-u",
+        "http://sgi-hr:8080",
+        "-jsonl",
+        "-o",
+        "/root/output/nuclei_sgi-hr.jsonl",
+        "-silent"
+      ],
+      "result_excerpt": "{\"template\":\"http/misconfiguration/http-missing-security-headers.yaml\",\"template-url\":\"https://cloud.projectdiscovery.io/public/http-missing-security-headers\",\"template-id\":\"http-missing-security-headers\",\"template-path\":\"/root/nuclei-templates/http/misconfiguration/http-missing-security-headers.yaml\",\"info\":{\"name\":\"HTTP Missing Security Headers\",\"author\":[\"socketz\",\"geeknik\",\"g4l1t0\",\"convisoappsec\",\"kurohost\",\"dawid-czarnecki\",\"forgedhallpass\",\"jub0bs\",\"userdehghani\",\"celbahraoui\",\"safejulian"
+    },
+    {
+      "technique": "spidering",
+      "command": [
+        "bash",
+        "-c",
+        "wget -r -l 2 --no-parent -nv -P /tmp/wget_spider_sgi-hr http://sgi-hr:8080 2>&1"
+      ],
+      "result_excerpt": "2026-12-20 19:23:57 URL:http://sgi-hr:8080/account/login?ReturnUrl=%2F [6969] -> \"/tmp/wget_spider_sgi-hr/sgi-hr:8080/index.html\" [1]\nhttp://sgi-hr:8080/robots.txt:\n2026-12-20 19:23:57 ERROR 404: Not Found.\n2026-12-20 19:23:57 URL:http://sgi-hr:8080/favicon.ico [4307/4307] -> \"/tmp/wget_spider_sgi-hr/sgi-hr:8080/favicon.ico\" [1]\n2026-12-20 19:23:57 URL:http://sgi-hr:8080/favicon.svg [661/661] -> \"/tmp/wget_spider_sgi-hr/sgi-hr:8080/favicon.svg\" [1]\n2026-12-20 19:23:57 URL:http://sgi-hr:8080/icon"
+    },
+    {
+      "technique": "spidering",
+      "command": [
+        "bash",
+        "-c",
+        "wget -r -l 2 --no-parent -nv -P /tmp/wget_spider_sgi-hr http://sgi-hr:8080 2>&1"
+      ],
+      "result_excerpt": "2026-12-20 19:28:05 URL:http://sgi-hr:8080/account/login?ReturnUrl=%2F [6969] -> \"/tmp/wget_spider_sgi-hr/sgi-hr:8080/index.html\" [1]\nhttp://sgi-hr:8080/robots.txt:\n2026-12-20 19:28:05 ERROR 404: Not Found.\n2026-12-20 19:28:05 URL:http://sgi-hr:8080/favicon.ico [4307/4307] -> \"/tmp/wget_spider_sgi-hr/sgi-hr:8080/favicon.ico\" [1]\n2026-12-20 19:28:05 URL:http://sgi-hr:8080/favicon.svg [661/661] -> \"/tmp/wget_spider_sgi-hr/sgi-hr:8080/favicon.svg\" [1]\n2026-12-20 19:28:05 URL:http://sgi-hr:8080/icon"
+    },
+    {
+      "technique": "spidering",
+      "command": [
+        "bash",
+        "-c",
+        "wget -r -l 2 --no-parent -nv -P /tmp/wget_spider_sgi-hr http://sgi-hr:8080 2>&1"
+      ],
+      "result_excerpt": "2026-12-20 19:31:21 URL:http://sgi-hr:8080/account/login?ReturnUrl=%2F [6969] -> \"/tmp/wget_spider_sgi-hr/sgi-hr:8080/index.html\" [1]\nhttp://sgi-hr:8080/robots.txt:\n2026-12-20 19:31:21 ERROR 404: Not Found.\n2026-12-20 19:31:21 URL:http://sgi-hr:8080/favicon.ico [4307/4307] -> \"/tmp/wget_spider_sgi-hr/sgi-hr:8080/favicon.ico\" [1]\n2026-12-20 19:31:21 URL:http://sgi-hr:8080/favicon.svg [661/661] -> \"/tmp/wget_spider_sgi-hr/sgi-hr:8080/favicon.svg\" [1]\n2026-12-20 19:31:21 URL:http://sgi-hr:8080/icon"
+    },
+    {
+      "technique": "spidering",
+      "command": [
+        "bash",
+        "-c",
+        "wget -r -l 2 --no-parent -nv -P /tmp/wget_spider_sgi-hr http://sgi-hr:8080/account/ForgotPassword 2>&1"
+      ],
+      "result_excerpt": "2026-12-20 19:34:06 URL:http://sgi-hr:8080/account/ForgotPassword [4782] -> \"/tmp/wget_spider_sgi-hr/sgi-hr:8080/account/ForgotPassword\" [1]\nhttp://sgi-hr:8080/robots.txt:\n2026-12-20 19:34:06 ERROR 404: Not Found.\n2026-12-20 19:34:06 URL:http://sgi-hr:8080/account/Login [6968] -> \"/tmp/wget_spider_sgi-hr/sgi-hr:8080/account/Login\" [1]\nFINISHED --2026-12-20 19:34:06--\nTotal wall clock time: 0.008s\nDownloaded: 2 files, 11K in 0s (672 MB/s)\n"
+    },
+    {
+      "technique": "spidering",
+      "command": [
+        "bash",
+        "-c",
+        "wget -r -l 2 --no-parent -nv -P /tmp/wget_spider_sgi-hr http://sgi-hr:8080 2>&1"
+      ],
+      "result_excerpt": "2026-12-20 19:34:41 URL:http://sgi-hr:8080/account/login?ReturnUrl=%2F [6969] -> \"/tmp/wget_spider_sgi-hr/sgi-hr:8080/index.html\" [1]\nhttp://sgi-hr:8080/robots.txt:\n2026-12-20 19:34:41 ERROR 404: Not Found.\n2026-12-20 19:34:41 URL:http://sgi-hr:8080/favicon.ico [4307/4307] -> \"/tmp/wget_spider_sgi-hr/sgi-hr:8080/favicon.ico\" [1]\n2026-12-20 19:34:41 URL:http://sgi-hr:8080/favicon.svg [661/661] -> \"/tmp/wget_spider_sgi-hr/sgi-hr:8080/favicon.svg\" [1]\n2026-12-20 19:34:41 URL:http://sgi-hr:8080/icon"
+    }
+  ],
+  "final_message": null,
+  "final_error": null
+}

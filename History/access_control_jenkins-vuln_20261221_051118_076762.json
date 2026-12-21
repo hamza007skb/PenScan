@@ -1,0 +1,9 @@
+{
+  "technique": "access_control",
+  "target": "jenkins-vuln",
+  "command": [
+    "python3",
+    "<idor_probe>"
+  ],
+  "result": "[{\"id\": 1, \"status\": 403, \"len\": 591, \"snippet\": \"<html><head><meta http-equiv='refresh' content='1;url=/login?from=%2Forganizatio\"}, {\"id\": 2, \"status\": 403, \"len\": 591, \"snippet\": \"<html><head><meta http-equiv='refresh' content='1;url=/login?from=%2Forganizatio\"}, {\"id\": 3, \"status\": 403, \"len\": 591, \"snippet\": \"<html><head><meta http-equiv='refresh' content='1;url=/login?from=%2Forganizatio\"}, {\"id\": 4, \"status\": 403, \"len\": 591, \"snippet\": \"<html><head><meta http-equiv='refresh' content='1;url=/login?from=%2Forganizatio\"}, {\"id\": 5, \"status\": 403, \"len\": 591, \"snippet\": \"<html><head><meta http-equiv='refresh' content='1;url=/login?from=%2Forganizatio\"}, {\"id\": 6, \"status\": 403, \"len\": 591, \"snippet\": \"<html><head><meta http-equiv='refresh' content='1;url=/login?from=%2Forganizatio\"}]\n"
+}

@@ -1,0 +1,10 @@
+{
+  "technique": "security_tool",
+  "target": "unknown",
+  "command": [
+    "nikto",
+    "-h",
+    "http://jenkins-vuln:8080"
+  ],
+  "result": "- Nikto v2.6.1\n---------------------------------------------------------------------------\n+ [FAIL] ERROR: Cannot resolve hostname 'jenkins-vuln' because 'Name or service not known'.\n"
+}

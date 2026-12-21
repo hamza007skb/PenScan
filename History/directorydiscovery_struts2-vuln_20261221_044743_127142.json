@@ -1,0 +1,16 @@
+{
+  "technique": "directorydiscovery",
+  "target": "struts2-vuln",
+  "command": [
+    "ffuf",
+    "-u",
+    "http://struts2-vuln:8080/FUZZ",
+    "-w",
+    "/usr/share/wordlists/dirb/common.txt",
+    "-o",
+    "/root/output/ffuf_struts2-vuln.json",
+    "-of",
+    "json"
+  ],
+  "result": "_inc                    [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 4ms]\n_database               [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 14ms]\n_css                    [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 14ms]\n_conf                   [Status: 200, Size: 1076, Words: 153, Lines: 49, Duration: 15ms]\n_flash                  [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 5ms]\n_dev                    [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 15ms]\n_media                  [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 3ms]\n_install                [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 4ms]\n_assets                 [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 26ms]\n_mygallery              [Status: 200, Size: 1076, Words: 153, Lines: 49, Duration: 1ms]\n                        [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 28ms]\n_mmserverscripts        [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 2ms]\n_baks                   [Status: 200, Size: 1076, Words: 153, Lines: 49, Duration: 18ms]\n_common                 [Status: 200, Size: 1076, Words: 153, Lines: 49, Duration: 15ms]\n_img                    [Status: 200, Size: 1076, Words: 153, Lines: 49, Duration: 5ms]\n_js                     [Status: 200, Size: 1078, Words: 153, Lines: 49, Duration: 4ms]\n_images                 [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 5ms]\n_data                   [Status: 200, Size: 1076, Words: 153, Lines: 49, Duration: 15ms]\n_include                [Status: 200, Size: 1076, Words: 153, Lines: 49, Duration: 4ms]\n_config                 [Status: 200, Size: 1075, Words: 153, Lines: 49, Duration: 15ms]\n_cache                  [Status: 200, Size: 1077, Words: 153, Lines: 49, Duration: 17ms]\n_includes               [Status: 200, Size: 1078, Words: 153, Lines: 49, Duration: 7ms]\n_archive                [Status: 200, Size: 1078, Wor"
+}

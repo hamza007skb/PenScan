@@ -1,9 +1,0 @@
-{
-  "technique": "approval_decision",
-  "target": "/rest/admin?id=1",
-  "command": [
-    "Broken Access Control",
-    "Access to unauthorized admin endpoint"
-  ],
-  "result": "approved by operator (req_id=640cadc3, parameter=None)"
-}

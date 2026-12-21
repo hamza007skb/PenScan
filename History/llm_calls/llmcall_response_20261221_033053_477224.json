@@ -1,0 +1,27 @@
+{
+  "run_id": "01a29594-4386-72f7-9216-fa360102ea69",
+  "event": "response",
+  "texts": [
+    "Based on my training knowledge, the most relevant CVE for Apache Solr version 8.1.1 is CVE-2020-13957. This vulnerability has a CVSS score of 7.5, indicating a high severity level. It is important to verify the applicability of this CVE to your specific environment, as vulnerabilities can depend on configuration and usage."
+  ],
+  "token_usage": {
+    "completion_tokens": 76,
+    "prompt_tokens": 128,
+    "total_tokens": 204,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": 0,
+      "audio_tokens": 0,
+      "reasoning_tokens": 0,
+      "rejected_prediction_tokens": 0,
+      "text_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": 0,
+      "cache_write_tokens": null,
+      "cached_tokens": 0,
+      "image_tokens": null,
+      "text_tokens": null
+    }
+  },
+  "timestamp": "2026-12-21T03:30:53.477224"
+}

@@ -1,0 +1,6 @@
+{
+  "run_id": "01a21a08-fb05-71a6-ab00-76f70aca684f",
+  "event": "error",
+  "error": "Error code: 400 - Invalid schema for response_format 'GeneratedBuild': In context=('properties', 'env'), 'additionalProperties' is required to be supplied and to be false.",
+  "timestamp": "2026-11-27T03:45:27.074060"
+}

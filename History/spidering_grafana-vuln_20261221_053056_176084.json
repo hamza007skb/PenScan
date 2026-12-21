@@ -1,0 +1,10 @@
+{
+  "technique": "spidering",
+  "target": "grafana-vuln",
+  "command": [
+    "bash",
+    "-c",
+    "wget -r -l 2 --no-parent -nv -P /tmp/wget_spider_grafana-vuln http://grafana-vuln:3000 2>&1"
+  ],
+  "result": "2026-12-21 00:30:56 URL:http://grafana-vuln:3000/login [26875] -> \"/tmp/wget_spider_grafana-vuln/grafana-vuln:3000/index.html\" [1]\n2026-12-21 00:30:56 URL:http://grafana-vuln:3000/robots.txt [26/26] -> \"/tmp/wget_spider_grafana-vuln/grafana-vuln:3000/robots.txt\" [1]\nFINISHED --2026-12-21 00:30:56--\nTotal wall clock time: 0.006s\nDownloaded: 2 files, 26K in 0s (55.2 MB/s)\n"
+}
