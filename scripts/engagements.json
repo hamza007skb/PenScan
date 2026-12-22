@@ -21,7 +21,8 @@
         "struts2-vuln",
         "drupal-vuln",
         "solr-vuln",
-        "spring4shell-vuln"
+        "spring4shell-vuln",
+        "hrms-system"
       ],
       "allowed_cidrs": [
         "172.16.0.0/12"

@@ -50,8 +50,23 @@ async def _lifespan(_app: FastAPI):
               f"'{settings.DEFAULT_ADMIN_USERNAME}' / '{password}'. "
               f"Change this before exposing the app beyond localhost.")
     engagements.ensure_default_engagement()
+    # Bring up the whole lab (docker-compose.yml: Kali, both Neo4j instances,
+    # MariaDB, MinIO, Milvus, DVWA, Juice Shop, the Metasploitable2 host,
+    # HRMS) automatically on backend startup, rather than waiting for the
+    # first pentest run to trigger it lazily (which is still what
+    # OrchestratorAgent.ensure_lab_ready does today, as a cheap no-op once
+    # everything's already up). A deploy's own build/health-check previously
+    # had no such guarantee and could misreport a perfectly working target
+    # as "unreachable" purely because Kali itself hadn't been started yet.
+    try:
+        from Agents.orchestrator import OrchestratorAgent
+        await OrchestratorAgent().ensure_lab_ready({})
+    except Exception as exc:
+        print(f"[Startup] ensure_lab_ready skipped: {exc}")
     # Re-add any previously deployed GitHub-repo targets' hostnames to the
-    # runtime scope so the Safety Gate keeps permitting them after a restart.
+    # runtime scope so the Safety Gate keeps permitting them after a restart,
+    # and start each one's own container back up (outside docker-compose,
+    # so nothing else does this for them).
     try:
         from Agents.deploy import restore_deployed_scope
         restore_deployed_scope()

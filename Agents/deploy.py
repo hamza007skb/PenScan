@@ -61,6 +61,21 @@ RUN_SECURITY_FLAGS = [
 ]
 
 BUILD_TIMEOUT = int(os.getenv("DEPLOY_BUILD_TIMEOUT", "1200"))   # 20 min
+MAX_BUILD_ATTEMPTS = int(os.getenv("DEPLOY_MAX_BUILD_ATTEMPTS", "5"))  # 1 initial + up to 4 auto-corrections
+
+# Patterns that mean "the network/registry hiccuped", not "the Dockerfile is
+# wrong" — observed for real (an npm install ECONNRESET mid-build burned a
+# whole auto-correction attempt on a Dockerfile that wasn't actually broken,
+# starving the budget meant for the real bug). These get a plain retry of the
+# SAME Dockerfile, no LLM call, so they don't eat into MAX_BUILD_ATTEMPTS's
+# budget for actually fixing something.
+_TRANSIENT_BUILD_ERROR_RE = re.compile(
+    r"ECONNRESET|ETIMEDOUT|EAI_AGAIN|network aborted|network timeout|"
+    r"temporary failure in name resolution|TLS handshake timeout|"
+    r"i/o timeout|connection reset by peer|http 5\d\d|50[234] (bad gateway|"
+    r"service unavailable|gateway timeout)",
+    re.IGNORECASE,
+)
 CLONE_TIMEOUT = int(os.getenv("DEPLOY_CLONE_TIMEOUT", "180"))
 HEALTH_TIMEOUT = int(os.getenv("DEPLOY_HEALTH_TIMEOUT", "180"))
 
@@ -347,6 +362,21 @@ class DeployAgent:
             "testing. Rules:\n"
             "- use an appropriate official base image for the detected stack; install dependencies; "
             "build if needed; end with a CMD that starts the server in the FOREGROUND.\n"
+            "- If the framework needs a build step before it can start in production mode (e.g. "
+            "`next build` before `next start`/`npm start` for Next.js, `tsc`/`vite build` for a "
+            "TypeScript or Vite app, `ng build` for Angular), that RUN step MUST be present in the "
+            "Dockerfile — starting the production server without it fails immediately with a "
+            "missing-build-output error. Copy the full app source (not a hand-picked subset of "
+            "folders/files) before running the build, so nothing the build needs is silently "
+            "missing.\n"
+            "- Before picking the base image's runtime version, actually read the version "
+            "constraints in the manifest below (package.json's dependencies, requirements.txt, "
+            "go.mod, etc.) and cross-check them against what that exact version of the framework "
+            "needs to run — e.g. Next.js 15+ needs Node 18.18+, Next.js 16 needs Node 20.9+, a "
+            "Django 5.x app needs Python 3.10+. Do not default to a generic/older runtime tag "
+            "(e.g. `node:16`, `python:3.8`) just because it's a common base image — check the "
+            "actual declared framework version first. When in doubt after checking, prefer a "
+            "current LTS runtime version with headroom over the oldest one that might work.\n"
             "- Determine the ACTUAL port the app listens on by reading the code/config (look for "
             "app.listen(...), .run(port=...), runserver 0.0.0.0:PORT, server.port, process.env.PORT "
             "fallbacks, etc.) — do NOT just assume the stack default.\n"
@@ -407,6 +437,60 @@ class DeployAgent:
         self._log(slug, f"AI: generated Dockerfile (port {plan.port}). {plan.notes}")
         return {"method": "ai", "dockerfile": "Dockerfile.penscan",
                 "port": plan.port, "env": env}
+
+    # -- stage 2c: self-correction when a build fails --
+    async def ai_fix_dockerfile(self, slug: str, repo_dir: Path, dockerfile_rel: str,
+                                 build_error: str) -> dict:
+        """A build just failed (AI-generated Dockerfile OR one supplied by the
+        repo itself) — feed the real `docker build` error back to the model
+        and ask for a corrected Dockerfile, rather than giving up on the
+        first failure. Always written to Dockerfile.penscan, never
+        overwriting a Dockerfile that came from the repo, so this is safe to
+        retry against a repo-supplied one too. A version mismatch between the
+        base image and what the app actually needs (e.g. an old Node base
+        image with a framework that requires a much newer runtime) is a real,
+        observed failure mode this is meant to catch — not just a missing
+        system package."""
+        if self._llm is None:
+            from llm import get_llm
+            self._llm = get_llm()
+        existing = (repo_dir / dockerfile_rel).read_text()
+        prompt = (
+            "The following Dockerfile failed to build. Read the actual error "
+            "carefully and fix the real cause, then produce a COMPLETE "
+            "corrected Dockerfile — keep the same app/intent and exposed port "
+            "unless the error itself shows the port was wrong. A common real "
+            "cause is a version mismatch: the base image's runtime version "
+            "(Node/Python/Java/.NET/etc.) is too old for what a dependency in "
+            "the project actually requires — check the project's own manifest "
+            "(package.json/requirements.txt/etc.) for a version requirement "
+            "before assuming it's a missing package.\n\n"
+            "If the error itself states an exact minimum version requirement "
+            "(e.g. \"Node.js version >=20.9.0 is required\"), do not make a "
+            "small, conservative bump that might still fall short — jump "
+            "straight to a current stable/LTS release that clearly clears the "
+            "stated minimum with headroom (e.g. Node 22, Python 3.12) instead "
+            "of the smallest version that technically satisfies it, so a "
+            "slightly stricter follow-up requirement doesn't cause the same "
+            "failure again on the next retry.\n\n"
+            "While fixing this specific error, do not drop anything that was "
+            "already correct in the Dockerfile being fixed — in particular, "
+            "keep any required build step (e.g. `next build`/`tsc`/`vite "
+            "build`) and keep copying the app's full source, not a "
+            "hand-picked subset of files/folders. A fix that solves this "
+            "error but removes something else that was working is not a "
+            "correct fix.\n\n"
+            f"=== Dockerfile that failed ===\n{existing}\n\n"
+            f"=== docker build error (tail) ===\n{build_error[-3000:]}\n"
+        )
+        self._log(slug, "AI: build failed — asking the model to diagnose and fix the Dockerfile...")
+        structured = self._llm.with_structured_output(GeneratedBuild)
+        plan: GeneratedBuild = await structured.ainvoke(prompt)
+        dockerfile_path = repo_dir / "Dockerfile.penscan"
+        dockerfile_path.write_text(plan.dockerfile)
+        env = {e.key: e.value for e in (plan.env or [])}
+        self._log(slug, f"AI: corrected Dockerfile (port {plan.port}). {plan.notes}")
+        return {"dockerfile": "Dockerfile.penscan", "port": plan.port, "env": env}
 
     # -- stage 3: build + run --
     async def _build_image(self, slug: str, repo_dir: Path, dockerfile_rel: str) -> str:
@@ -479,12 +563,27 @@ class DeployAgent:
 
     # -- stage 4: health check from Kali --
     async def health_check(self, slug: str, port: int) -> bool:
+        # The probe runs via `docker exec` into Kali, so if Kali itself isn't
+        # running the exec fails outright (a Docker-daemon error, not "DOWN")
+        # and was previously indistinguishable from the target genuinely
+        # being unreachable — observed for real: a correctly built, actually
+        # running target got reported "unreachable" only because Kali had
+        # stopped. Start it first so a stopped Kali doesn't masquerade as a
+        # broken target.
+        await self._run(["docker", "start", KALI_CONTAINER], timeout=30)
         self._step(slug, f"Health check: waiting for {slug}:{port} from Kali")
         deadline = HEALTH_TIMEOUT
         probe = (f"for i in $(seq 1 {deadline // 3}); do "
                  f"(exec 3<>/dev/tcp/{slug}/{port}) 2>/dev/null && {{ echo UP; exit 0; }}; sleep 3; done; echo DOWN; exit 1")
         rc, out = await self._run(
             ["docker", "exec", KALI_CONTAINER, "bash", "-c", probe], timeout=deadline + 20)
+        if "UP" not in out and "DOWN" not in out:
+            # Neither marker appeared at all — the exec itself failed
+            # (Kali not running/not found), not a real connectivity result.
+            self._log(slug, f"Health check: could not run the probe from Kali at all "
+                             f"(rc={rc}): {out[-300:]} — this is a checker problem, "
+                             f"not evidence the target itself is down.")
+            return False
         up = "UP" in out
         self._log(slug, f"Health check: {'reachable' if up else 'NOT reachable'} at {slug}:{port}")
         return up
@@ -543,7 +642,45 @@ class DeployAgent:
                     build_method = "dockerfile"
                 port = port_override or plan.get("port") or self._detect_stack(repo_dir)[1]
                 env = {**(plan.get("env") or {}), **(env_overrides or {})}
-                image = await self._build_image(slug, repo_dir, plan["dockerfile"])
+                dockerfile_rel = plan["dockerfile"]
+
+                # Self-correcting build: a failed build is fed back to the
+                # model (real docker build error + the Dockerfile that
+                # produced it) instead of failing the whole deploy on the
+                # first bad guess — e.g. the AI picking a base-image runtime
+                # version too old for what the app's own manifest requires.
+                # A transient registry/network error (observed for real: an
+                # npm-install ECONNRESET mid-build) gets a plain retry of the
+                # SAME Dockerfile instead — it isn't a bug to fix, and asking
+                # the model to "fix" it would just burn a real attempt on
+                # nothing, as happened before this was added.
+                attempt = 1
+                transient_retries = 0
+                max_transient_retries = 2
+                while True:
+                    try:
+                        image = await self._build_image(slug, repo_dir, dockerfile_rel)
+                        break
+                    except RuntimeError as build_err:
+                        err_text = str(build_err)
+                        if _TRANSIENT_BUILD_ERROR_RE.search(err_text) and transient_retries < max_transient_retries:
+                            transient_retries += 1
+                            self._log(slug, f"Build failed on what looks like a transient network/"
+                                             f"registry error (not the Dockerfile) — retrying as-is "
+                                             f"({transient_retries}/{max_transient_retries}).")
+                            await asyncio.sleep(5)
+                            continue
+                        if attempt >= MAX_BUILD_ATTEMPTS:
+                            raise
+                        attempt += 1
+                        self._log(slug, f"Build attempt {attempt - 1} failed "
+                                         f"({attempt}/{MAX_BUILD_ATTEMPTS}) — auto-correcting and retrying.")
+                        fix = await self.ai_fix_dockerfile(slug, repo_dir, dockerfile_rel, err_text)
+                        dockerfile_rel = fix["dockerfile"]
+                        if fix.get("port") and not port_override:
+                            port = fix["port"]
+                        env = {**env, **(fix.get("env") or {}), **(env_overrides or {})}
+                        build_method = "ai-dockerfile (auto-corrected)"
                 container = await self._run_container(slug, image, port, env)
 
             reachable = await self.health_check(slug, port)
@@ -626,7 +763,36 @@ class DeployAgent:
 def restore_deployed_scope() -> None:
     """On server startup, re-add every persisted running target's hostname
     to the runtime master range so scope.py keeps permitting it after a
-    restart (settings.ALLOWED_TARGET_HOSTS is rebuilt fresh each process)."""
+    restart (settings.ALLOWED_TARGET_HOSTS is rebuilt fresh each process),
+    and start that target's own container back up — a deployed target is a
+    plain `docker run` container outside docker-compose, so nothing else
+    brings it back after the host/Docker restarts, and a user shouldn't have
+    to notice and manually start it before they can pentest it again."""
+    import subprocess
     for slug, rec in _load_targets().get("targets", {}).items():
         if rec.get("status") in ("running", "unreachable"):
             settings.ALLOWED_TARGET_HOSTS.add((rec.get("hostname") or slug).lower())
+            container = rec.get("container_name")
+            if container:
+                try:
+                    subprocess.run(["docker", "start", container], capture_output=True, timeout=30)
+                except Exception as exc:
+                    print(f"[Deploy] couldn't start '{container}' for target '{slug}': {exc}")
+
+
+async def ensure_deployed_target_running(target: str) -> None:
+    """Called right before a pentest run, not just at server startup — a
+    deployed target can be stopped mid-session (to save resources, say) and
+    should still just work the next time someone runs a scan against it,
+    the same way the fixed lab targets do via OrchestratorAgent.
+    ensure_lab_ready. A no-op for any target that isn't one of ours
+    (the fixed docker-compose lab targets, or an unrecognized hostname)."""
+    rec = _load_targets().get("targets", {}).get(target)
+    container = rec.get("container_name") if rec else None
+    if not container:
+        return
+    proc = await asyncio.create_subprocess_exec(
+        "docker", "start", container,
+        stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
+    )
+    await proc.wait()

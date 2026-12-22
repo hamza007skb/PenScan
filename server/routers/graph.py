@@ -66,6 +66,8 @@ class _TeeStdout:
 async def _run_once(target: str) -> dict:
     orchestrator = OrchestratorAgent()
     await orchestrator.ensure_lab_ready({})
+    from Agents.deploy import ensure_deployed_target_running
+    await ensure_deployed_target_running(target)
     result = await run_agent(target)
     return {
         "target": result["target"],
@@ -304,6 +306,8 @@ async def run_graph_parallel_stream(target: str):
             try:
                 orchestrator = OrchestratorAgent()
                 await orchestrator.ensure_lab_ready({})
+                from Agents.deploy import ensure_deployed_target_running
+                await ensure_deployed_target_running(target)
                 result = await run_parallel_agents(target)
                 payload = _serialize_parallel_result(result)
                 await queue.put(_EVENT_MARKER + json.dumps({"type": "result", "payload": payload}))

@@ -61,6 +61,21 @@
       "status": "running",
       "created_at": "2026-11-28T07:03:16.364034",
       "error": null
+    },
+    "hrms-system": {
+      "slug": "hrms-system",
+      "repo_url": "https://github.com/ahbutt330-rgb/hrms-system",
+      "branch": null,
+      "hostname": "hrms-system",
+      "port": 8080,
+      "container_name": "penscan-target-hrms-system",
+      "build_method": "ai-dockerfile",
+      "env": {
+        "PORT": "8080"
+      },
+      "status": "running",
+      "created_at": "2026-12-23T04:25:39.039767",
+      "error": null
     }
   }
 }

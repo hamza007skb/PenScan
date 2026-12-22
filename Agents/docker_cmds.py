@@ -141,7 +141,18 @@ class DockerAgent:
     # --------------------------------
     async def start_lab(self):
         print("[DockerAgent] Starting docker compose lab...")
-        await self.run_host_command(["docker", "compose", "up", "-d"], timeout=300)
+        # Named explicitly rather than a bare `up -d` (every service): compose
+        # fails the whole command if ANY one service can't come up, and
+        # hrms-db/hrms-web's build context (`../../../sgi-hrms-main`) points
+        # outside this repo entirely and doesn't exist on this machine — a
+        # stale legacy pairing superseded by the separately AI-deployed
+        # `sgi-hr` target (its own mssql container, `hrms-mssql`, isn't part
+        # of this compose file at all). Without naming services, that one
+        # broken definition silently took Kali/Neo4j/everything else down
+        # with it every time this ran.
+        services = ["dvwa", "mariadb", "juice-shop", "kali", "vulnerable-host",
+                    "neo4j", "neo4j-knowledge", "minio", "milvus"]
+        await self.run_host_command(["docker", "compose", "up", "-d", *services], timeout=300)
 
     # --------------------------------
     # Check if tool exists inside Kali
