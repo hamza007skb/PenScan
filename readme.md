@@ -1,9 +1,15 @@
 # Comprehensive Project Review: PenScan — A Safety-Gated, AI-Driven Autonomous Penetration Testing System
 
-See `architecture.md` (component architecture) and `dfd.md` (data flow) for the
-authoritative, detailed reference — this document is a higher-level project review.
-See `CONTEXT.md` for a session-by-session handover log of recent implementation work
-and open/known-incomplete items, and `CHANGES.md` for the full chronological history.
+**Full documentation index: [`docs/README.md`](docs/README.md)** — setup, architecture,
+API reference, data model, security/safety design, evaluation results, and the full
+project history all live there.
+
+See [`docs/architecture.md`](docs/architecture.md) (component architecture) and
+[`docs/data-flow.md`](docs/data-flow.md) (data flow) for the authoritative, detailed
+reference — this document is a higher-level project review. See
+[`docs/development-context.md`](docs/development-context.md) for a session-by-session
+handover log of recent implementation work and open/known-incomplete items, and
+[`docs/changelog.md`](docs/changelog.md) for the full chronological history.
 
 ---
 
@@ -77,7 +83,7 @@ Evaluator that explains every confidence score rather than returning a black-box
   produce the flow-level features it needs); FR03-08's live false-positive measurement
   is handled separately and empirically by `ground_truth.py`
 - The payload classifier does not generalize to scoring arbitrary exploit source code
-  (verified directly, see `architecture.md` §5) — this is why real exploitation always
+  (verified directly, see `docs/architecture.md` §5) — this is why real exploitation always
   requires human approval rather than a confidence-based shortcut
 - No integration with commercial vulnerability databases (CVE/NVD feeds)
 - No adversarial machine learning or active-defense-evasion support, by design
@@ -98,8 +104,8 @@ full assessment, a dynamically-sized set of concurrently running ReAct agents) c
 freely from a tool list assembled fresh on every run. A Safety Gate (scope check,
 kill-switch, mandatory human approval for real exploitation) sits in front of every
 tool call, and a hybrid rule-based/ML Evaluator scores every finding. See
-`architecture.md` for the full component breakdown and `dfd.md` for the data-flow
-diagrams.
+`docs/architecture.md` for the full component breakdown and `docs/data-flow.md` for
+the data-flow diagrams.
 
 ### Frontend / Backend Breakdown
 
@@ -245,8 +251,9 @@ FinalYearProject/
 - **Redundancy, same as before:** the three RAG ingest/retrieval implementations
   (sqlmap/ffuf/nmap) still follow near-identical patterns — a candidate for
   abstraction, not yet addressed
-- **Documentation:** `architecture.md`/`dfd.md` are the authoritative technical
-  reference; `ML/` notebooks document the Evaluator with inline markdown explanation
+- **Documentation:** `docs/architecture.md`/`docs/data-flow.md` are the authoritative
+  technical reference (see `docs/README.md` for the full index); `ML/` notebooks
+  document the Evaluator with inline markdown explanation
 
 ---
 
@@ -264,7 +271,7 @@ Every tool call is checked against kill-switch state, the active engagement's sc
 and module enablement before running. Any real exploitation attempt — SQL-injection
 data extraction or an arbitrary demonstrated exploit — pauses the run and waits for an
 explicit, editable human decision, unconditionally, regardless of any confidence score
-(a deliberate, tested decision — see `architecture.md` §5).
+(a deliberate, tested decision — see `docs/architecture.md` §5).
 
 ### Feature 3: Evaluator — Rule-Based + ML Confidence Scoring
 A rule-based heuristic blended with one of two LightGBM classifiers (payload text,
