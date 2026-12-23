@@ -3,9 +3,16 @@ FR02 Target Configuration & Scope Management — a saved Engagement is a
 named scope (which hosts/CIDRs are in-play, which test modules are
 enabled) that has to exist and be valid before any scan/test runs
 (FR02-05/06), and that an operator can view/edit before execution
-(FR02-07). scope.py's per-action allowlist check reads the ACTIVE
-engagement's scope, not a static config — this is the actual "engagement
-allowlist" FR06-01 evaluates every action against.
+(FR02-07). scope.py's per-action allowlist check reads the CALLING
+USER's active engagement, not a global config — this is the actual
+"engagement allowlist" FR06-01 evaluates every action against.
+
+Per-user ownership: every engagement has an `owner` (None for the
+auto-seeded default, which every account starts out pointed at), and
+which engagement is "active" is tracked per-user (db.py's
+users.active_engagement_id), not a single value shared by everyone — a
+normal user's own scan is scoped by their own active engagement,
+independent of anyone else's.
 
 Backed by Postgres (db.py's engagements table), not scripts/engagements.json
 anymore — same reasoning as auth.py's user store: this is config data, not
@@ -36,21 +43,52 @@ def _save(data: dict) -> None:
     db.save_engagements(data)
 
 
-def list_engagements() -> list[dict]:
+def list_engagements(username: Optional[str] = None, is_admin: bool = False) -> list[dict]:
+    """Admin (or no username given — internal/CLI use) sees every
+    engagement; a normal user only sees their own plus the ownerless
+    auto-seeded default everyone starts on."""
     data = _load()
-    return sorted(data.get("engagements", {}).values(), key=lambda e: e["created_at"], reverse=True)
+    engs = sorted(data.get("engagements", {}).values(), key=lambda e: e["created_at"], reverse=True)
+    if is_admin or username is None:
+        return engs
+    return [e for e in engs if e.get("owner") in (None, username)]
 
 
 def get_engagement(engagement_id: str) -> Optional[dict]:
     return _load().get("engagements", {}).get(engagement_id)
 
 
-def get_active_engagement() -> Optional[dict]:
+def _resolve_active_engagement_id(username: Optional[str]) -> Optional[str]:
     data = _load()
-    active_id = data.get("active_id")
-    if not active_id:
+    engs = data.get("engagements", {})
+    if not engs:
         return None
-    return data.get("engagements", {}).get(active_id)
+    if username:
+        active_id = db.get_user_active_engagement_id(username)
+        if active_id and active_id in engs:
+            return active_id
+    # No specific active engagement set for this user (or no username
+    # given at all — CLI/background use) — fall back to the oldest/
+    # default one, the same one every fresh account starts pointed at.
+    return sorted(engs.values(), key=lambda e: e["created_at"])[0]["id"]
+
+
+def get_active_engagement(username: Optional[str] = None) -> Optional[dict]:
+    engagement_id = _resolve_active_engagement_id(username)
+    if not engagement_id:
+        return None
+    return _load().get("engagements", {}).get(engagement_id)
+
+
+def is_active_for(engagement_id: str, username: Optional[str] = None) -> bool:
+    """Whether `engagement_id` is THIS viewer's own resolved active
+    engagement — the only correct source of truth for an "active" badge
+    in the UI now that activeness is per-user, not a stored field on the
+    engagement row itself (the old `status` field is a separate,
+    unrelated lifecycle label and was never toggled by activate/
+    set_active — using it for "is this active" was the bug that made
+    every engagement look active at once)."""
+    return _resolve_active_engagement_id(username) == engagement_id
 
 
 def _validate_within_testbed(allowed_hosts: list[str], allowed_cidrs: list[str]) -> None:
@@ -72,9 +110,12 @@ def _validate_within_testbed(allowed_hosts: list[str], allowed_cidrs: list[str])
 def create_engagement(
     name: str, description: str, target_environment: str,
     allowed_hosts: list[str], allowed_cidrs: list[str], enabled_modules: list[str],
-    set_active: bool = True,
+    owner: Optional[str] = None, set_active: bool = True,
 ) -> dict:
-    """FR02-01/02/04/05."""
+    """FR02-01/02/04/05. `owner=None` is reserved for the auto-seeded
+    default engagement — every real, operator-created one has an owner,
+    the account that created it, and only that account (or an admin) can
+    edit/delete/activate it (server/routers/engagements_router.py)."""
     invalid_modules = set(enabled_modules) - VALID_MODULES
     if invalid_modules:
         raise ValueError(f"Unknown module(s): {invalid_modules}. Valid: {sorted(VALID_MODULES)}")
@@ -89,17 +130,19 @@ def create_engagement(
         "allowed_hosts": allowed_hosts, "allowed_cidrs": allowed_cidrs,
         "enabled_modules": enabled_modules,
         "created_at": datetime.datetime.now().isoformat(),
-        "status": "active",
+        "status": "active", "owner": owner,
     }
     data["engagements"][engagement_id] = engagement
-    if set_active:
-        data["active_id"] = engagement_id
     _save(data)
+    if set_active and owner:
+        db.set_user_active_engagement_id(owner, engagement_id)
     return engagement
 
 
 def update_engagement(engagement_id: str, **fields) -> Optional[dict]:
-    """FR02-07: view/edit an existing engagement's scope before execution."""
+    """FR02-07: view/edit an existing engagement's scope before execution.
+    Ownership itself is immutable here — ownership checks happen at the
+    router level before this is even called."""
     data = _load()
     engagement = data.get("engagements", {}).get(engagement_id)
     if not engagement:
@@ -121,58 +164,54 @@ def update_engagement(engagement_id: str, **fields) -> Optional[dict]:
     return engagement
 
 
-def set_active(engagement_id: str) -> bool:
-    data = _load()
-    if engagement_id not in data.get("engagements", {}):
+def set_active(engagement_id: str, username: str) -> bool:
+    if engagement_id not in _load().get("engagements", {}):
         return False
-    data["active_id"] = engagement_id
-    _save(data)
+    db.set_user_active_engagement_id(username, engagement_id)
     return True
 
 
 def delete_engagement(engagement_id: str) -> bool:
-    """Returns False if the engagement doesn't exist. Deleting the
-    currently-active engagement auto-promotes another remaining one (the
-    most recently created) to active instead of leaving nothing active;
-    if it was the last engagement, active_id just becomes None — scope.py
-    falls back to the static testbed master range in that case, it
-    doesn't lock the system out the way deleting the last admin would."""
+    """Returns False if the engagement doesn't exist. Any account whose
+    active engagement was this one falls back to the default the next
+    time get_active_engagement() resolves for them (_resolve_active_
+    engagement_id's fallback) — nobody is left permanently pointed at a
+    row that no longer exists."""
     data = _load()
     if engagement_id not in data.get("engagements", {}):
         return False
     del data["engagements"][engagement_id]
-    if data.get("active_id") == engagement_id:
-        remaining = sorted(data["engagements"].values(), key=lambda e: e["created_at"], reverse=True)
-        data["active_id"] = remaining[0]["id"] if remaining else None
     _save(data)
+    db.clear_active_engagement_everywhere(engagement_id)
     return True
 
 
-def module_enabled(module: str) -> bool:
+def module_enabled(module: str, username: Optional[str] = None) -> bool:
     """Used by Agents/coded_tools.py to refuse a scan/test whose module
-    isn't turned on for the active engagement (FR02-04/06)."""
-    active = get_active_engagement()
+    isn't turned on for the CALLING USER's active engagement (FR02-04/06)."""
+    active = get_active_engagement(username)
     if not active:
         return False
     return module in active.get("enabled_modules", [])
 
 
-def register_deployed_host(host: str) -> None:
+def register_deployed_host(host: str, username: Optional[str] = None) -> None:
     """Add a freshly deployed GitHub-repo target's hostname to BOTH the
     runtime master testbed range (settings.ALLOWED_TARGET_HOSTS, so the
-    testbed-range guard accepts it) and the ACTIVE engagement's
-    allowed_hosts (so scope.py permits scanning it), persisting the
-    latter. This is a sanctioned, SYSTEM-initiated scope expansion for a
-    target the operator explicitly asked us to stand up via the Deploy
-    panel — deliberately NOT routed through _validate_within_testbed,
-    which guards an operator HAND-TYPING a host, a different trust case."""
+    testbed-range guard accepts it) and the DEPLOYING USER's active
+    engagement's allowed_hosts (so scope.py permits scanning it for the
+    person who actually deployed it), persisting the latter. This is a
+    sanctioned, SYSTEM-initiated scope expansion for a target the
+    operator explicitly asked us to stand up via the Deploy panel —
+    deliberately NOT routed through _validate_within_testbed, which
+    guards an operator HAND-TYPING a host, a different trust case."""
     host = (host or "").strip().lower()
     if not host:
         return
     settings.ALLOWED_TARGET_HOSTS.add(host)
     data = _load()
-    active_id = data.get("active_id")
-    eng = data.get("engagements", {}).get(active_id) if active_id else None
+    engagement_id = _resolve_active_engagement_id(username)
+    eng = data.get("engagements", {}).get(engagement_id) if engagement_id else None
     if not eng:
         return
     hosts = eng.setdefault("allowed_hosts", [])
@@ -183,7 +222,9 @@ def register_deployed_host(host: str) -> None:
 
 def unregister_deployed_host(host: str) -> None:
     """Reverse of register_deployed_host — on teardown, drop the hostname
-    from the runtime master range and from every engagement's scope."""
+    from the runtime master range and from every engagement's scope
+    (not just the deploying user's — once it's gone, it's gone for
+    everyone who had it in scope)."""
     host = (host or "").strip().lower()
     if not host:
         return
@@ -200,12 +241,14 @@ def unregister_deployed_host(host: str) -> None:
 
 
 def ensure_default_engagement() -> Optional[dict]:
-    """Seeds one engagement covering today's existing defaults on first
-    run, same reasoning as auth.ensure_default_user() — FR02-06 ("block
-    scans without a valid scope") must not mean the existing simple
-    "pick a target and run" flow breaks for everyone who hasn't manually
-    created an engagement yet. Returns the seeded engagement, or None if
-    engagements already exist."""
+    """Seeds one ownerless engagement covering today's existing defaults
+    on first run, same reasoning as auth.ensure_default_user() — FR02-06
+    ("block scans without a valid scope") must not mean the existing
+    simple "pick a target and run" flow breaks for everyone who hasn't
+    manually created an engagement yet. Every account (new or existing)
+    falls back to this one until they create/activate their own
+    (_resolve_active_engagement_id's fallback). Returns the seeded
+    engagement, or None if engagements already exist."""
     data = _load()
     if data.get("engagements"):
         return None
@@ -217,4 +260,5 @@ def ensure_default_engagement() -> Optional[dict]:
         allowed_hosts=sorted(settings.ALLOWED_TARGET_HOSTS),
         allowed_cidrs=list(settings.ALLOWED_TARGET_CIDRS),
         enabled_modules=sorted(VALID_MODULES),
+        owner=None, set_active=False,
     )

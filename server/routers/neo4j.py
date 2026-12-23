@@ -3,23 +3,67 @@ Read-only views over the exact Neo4j schema already written by
 Agents/Recon/network_scan.py (_store_hosts) and Agents/execution.py
 (_store_spidered_paths, _store_sqli_findings):
 
-    (:Host {ip, status})-[:HAS_PORT]->(:Port {number, protocol})
+    (:Host {ip, status, scanned_by})-[:HAS_PORT]->(:Port {number, protocol})
                                             -[:RUNS]->(:Service {name, product, version})
     (:Host)-[:HAS_PATH]->(:DiscoveredPath {path, host, source})
     (:Host)-[:HAS_VULNERABILITY]->(:SQLiVulnerability {parameter, host, type, dbms, exploited})
 
 These are new SELECT-only queries written for display purposes; nothing
 here writes to the graph or changes what the agents already persist.
-"""
+
+Per-user scoping: every Host node now carries `scanned_by` (the account
+that ran the scan which created it — see network_scan.py/execution.py/
+coded_tools.py), so a Host for the same target scanned by two different
+accounts is actually two separate nodes. Every endpoint below filters to
+the CALLING account's own `scanned_by` unless they're admin (who sees
+everything unfiltered, or one specific account's via `as_user` — same
+admin-drill-down pattern as server/routers/{reports,history,
+engagements_router,targets}.py). Without this, the Recon/Graph panels
+showed every account's scan results mixed together — a real gap, since
+nothing here ever checked who was asking."""
 
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from neo4j import AsyncGraphDatabase
 
+import auth
 from server.config import settings
+from server.deps import require_auth
 
 router = APIRouter(prefix="/api/neo4j", tags=["neo4j"])
+
+
+def _resolve_scope_user(username: str, as_user: Optional[str]) -> Optional[str]:
+    """None means "no scanned_by filter at all" — only ever returned for
+    an admin with no `as_user`, i.e. the deliberate "show everything"
+    case. Every other caller (normal user, or admin drilling into one
+    specific account) gets back a real username to filter by."""
+    is_admin = auth.get_user_role(username) == "admin"
+    if as_user and not is_admin:
+        raise HTTPException(status_code=403, detail="as_user is admin-only.")
+    if as_user:
+        return as_user
+    if is_admin:
+        return None
+    return username
+
+
+def _host_map_filter(target: Optional[str], scope_user: Optional[str]) -> tuple[str, dict]:
+    """Builds the inline `{ip: $target, scanned_by: $scope_user}`-style
+    map filter for a Host pattern, including only the keys that actually
+    apply. `target=None` means "any host"; `scope_user=None` means "any
+    scanned_by" (admin's unfiltered view)."""
+    parts = []
+    params: dict = {}
+    if target:
+        parts.append("ip: $target")
+        params["target"] = target
+    if scope_user is not None:
+        parts.append("scanned_by: $scope_user")
+        params["scope_user"] = scope_user
+    filt = "{" + ", ".join(parts) + "}" if parts else ""
+    return filt, params
 
 # A fresh AsyncGraphDatabase.driver() per request (the original pattern
 # here) does a full Bolt handshake + authentication on every single call.
@@ -62,19 +106,23 @@ def _kg_driver():
 
 
 @router.get("/hosts")
-async def get_hosts():
-    """Hosts with their ports and the service running on each port."""
-    query = """
-    MATCH (h:Host)
+async def get_hosts(username: str = Depends(require_auth), as_user: Optional[str] = None):
+    """Hosts with their ports and the service running on each port —
+    only the calling account's own (admin sees everyone's, or one
+    account's via `as_user`)."""
+    scope_user = _resolve_scope_user(username, as_user)
+    host_filter, params = _host_map_filter(None, scope_user)
+    query = f"""
+    MATCH (h:Host {host_filter})
     OPTIONAL MATCH (h)-[:HAS_PORT]->(port:Port)-[:RUNS]->(s:Service)
-    RETURN h.ip AS ip, h.status AS status,
-           collect({number: port.number, protocol: port.protocol,
-                     service: s.name, product: s.product, version: s.version}) AS ports
+    RETURN h.ip AS ip, h.status AS status, h.scanned_by AS scanned_by,
+           collect({{number: port.number, protocol: port.protocol,
+                     service: s.name, product: s.product, version: s.version}}) AS ports
     """
     driver = _driver()
     try:
         async with driver.session() as session:
-            result = await session.run(query)
+            result = await session.run(query, params)
             records = await result.data()
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
@@ -82,20 +130,16 @@ async def get_hosts():
 
 
 @router.get("/paths")
-async def get_paths(target: Optional[str] = None):
-    """Discovered paths, optionally filtered to one target host."""
-    if target:
-        query = """
-        MATCH (h:Host {ip: $target})-[:HAS_PATH]->(p:DiscoveredPath)
-        RETURN h.ip AS host, p.path AS path, p.source AS source
-        """
-        params = {"target": target}
-    else:
-        query = """
-        MATCH (h:Host)-[:HAS_PATH]->(p:DiscoveredPath)
-        RETURN h.ip AS host, p.path AS path, p.source AS source
-        """
-        params = {}
+async def get_paths(target: Optional[str] = None, username: str = Depends(require_auth), as_user: Optional[str] = None):
+    """Discovered paths, optionally filtered to one target host — only
+    the calling account's own (admin sees everyone's, or one account's
+    via `as_user`)."""
+    scope_user = _resolve_scope_user(username, as_user)
+    host_filter, params = _host_map_filter(target, scope_user)
+    query = f"""
+    MATCH (h:Host {host_filter})-[:HAS_PATH]->(p:DiscoveredPath)
+    RETURN h.ip AS host, p.path AS path, p.source AS source
+    """
 
     driver = _driver()
     try:
@@ -108,11 +152,14 @@ async def get_paths(target: Optional[str] = None):
 
 
 @router.get("/vulnerabilities")
-async def get_vulnerabilities(target: Optional[str] = None):
+async def get_vulnerabilities(target: Optional[str] = None, username: str = Depends(require_auth), as_user: Optional[str] = None):
     """Both vulnerability node types: SQLiVulnerability (sqli_scan/
     sqli_exploit) and the generalized Vulnerability label (store_finding/
-    nuclei_scan/dalfox_scan — every non-SQLi category)."""
-    host_filter = "{ip: $target}" if target else ""
+    nuclei_scan/dalfox_scan — every non-SQLi category). Only the calling
+    account's own (admin sees everyone's, or one account's via
+    `as_user`)."""
+    scope_user = _resolve_scope_user(username, as_user)
+    host_filter, params = _host_map_filter(target, scope_user)
     query = f"""
     MATCH (h:Host {host_filter})-[:HAS_VULNERABILITY]->(v)
     WHERE v:SQLiVulnerability OR v:Vulnerability
@@ -121,7 +168,6 @@ async def get_vulnerabilities(target: Optional[str] = None):
            v.target_endpoint AS target_endpoint, v.evidence AS evidence,
            v.severity AS severity, v.exploited AS exploited
     """
-    params = {"target": target} if target else {}
 
     driver = _driver()
     try:
@@ -134,7 +180,7 @@ async def get_vulnerabilities(target: Optional[str] = None):
 
 
 @router.get("/graph")
-async def get_graph(target: Optional[str] = None):
+async def get_graph(target: Optional[str] = None, username: str = Depends(require_auth), as_user: Optional[str] = None):
     """Every node+relationship for a target in a generic, label-agnostic
     shape — {"nodes":[{id,label,type,properties}], "edges":[{source,
     target,type}]} — so a future node type (e.g. a coverage-tracking
@@ -142,20 +188,22 @@ async def get_graph(target: Optional[str] = None):
     render whatever comes back without knowing the schema in advance.
     Uses a variable-length path match (not nested OPTIONAL MATCHes) so
     each relationship's own start/end node ids are available directly —
-    no fragile re-linking across traversal depths needed.
+    no fragile re-linking across traversal depths needed. Only the
+    calling account's own Host (admin sees everyone's, or one account's
+    via `as_user`).
 
     The curated CVE knowledge graph used to be reachable here too, as a
     `target == "__cve__"` sentinel running a different query against this
     same database — that's gone now (see GET /knowledge-graph below). It
     lives in a physically separate Neo4j instance, so there's nothing left
     for a traversal from a Host here to accidentally leak into."""
-    host_filter = "{ip: $target}" if target else ""
+    scope_user = _resolve_scope_user(username, as_user)
+    host_filter, params = _host_map_filter(target, scope_user)
     query = f"""
     MATCH (h:Host {host_filter})
     OPTIONAL MATCH p = (h)-[*0..2]->(n)
     RETURN collect(p) AS paths
     """
-    params = {"target": target} if target else {}
 
     driver = _driver()
     nodes: dict = {}

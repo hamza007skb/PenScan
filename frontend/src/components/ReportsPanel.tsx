@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { listReports, getReportMarkdown, getReportPdfUrl, type ReportEntry, ApiError } from '../lib/api'
 import { Panel, ErrorBox, EmptyState, Skeleton } from './Panel'
 import { FileIcon, RefreshIcon } from './icons'
+import { formatTimestamp } from '../lib/utils'
 
 type ViewTab = 'markdown' | 'pdf'
 
@@ -38,7 +39,7 @@ export function ReportsPanel() {
     <Panel
       title="Reports"
       icon={<FileIcon className="h-5 w-5" />}
-      subtitle="The report node (Agents/report.py) runs as the last step on every exit path — success, no web service found, or max iterations hit — so a run always leaves one of these behind."
+      subtitle="A report is generated as the last step of every run — success, no web service found, or max iterations hit — so a run always leaves one of these behind."
       action={
         <button onClick={refresh} className="rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-slate-100" title="refresh">
           <RefreshIcon className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
@@ -78,7 +79,7 @@ export function ReportsPanel() {
                     }`}
                   >
                     <td className="px-2.5 py-2 text-slate-300">{e.target ?? '—'}</td>
-                    <td className="px-2.5 py-2 font-mono text-slate-500">{e.timestamp ?? '—'}</td>
+                    <td className="px-2.5 py-2 text-slate-500">{formatTimestamp(e.timestamp)}</td>
                   </tr>
                 ))}
               </tbody>

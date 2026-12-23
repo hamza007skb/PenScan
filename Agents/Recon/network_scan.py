@@ -76,9 +76,17 @@ class ReconAgent:
         uri: str = settings.NEO4J_URI,
         user: str = settings.NEO4J_USER,
         password: str = settings.NEO4J_PASSWORD,
+        username: Optional[str] = None,
     ):
         self.llm = llm
         self.target = target
+        # Whoever is running THIS scan — stamped onto every Host node this
+        # agent writes (see generate_cypher's MERGE key) so one account's
+        # recon data never shows up for another's Recon/Graph panel.
+        # None (CLI/background use with no logged-in user) merges onto a
+        # Host node with no `scanned_by` property at all, same as every
+        # node written before this existed.
+        self.username = username
         self.driver = AsyncGraphDatabase.driver(uri, auth=(user, password))
 
     # -----------------------------
@@ -142,7 +150,7 @@ class ReconAgent:
     // host/path/vulnerability queries (all keyed by target) could never
     // see the ports/services data — the resolved IP is kept as its own
     // property instead.
-    MERGE (h:Host {ip: $target})
+    MERGE (h:Host {ip: $target, scanned_by: $username})
     SET h.status = $status, h.resolved_ip = $resolved_ip
 
     // 2. Carry the Host 'h' and the ports list into the UNWIND
@@ -236,6 +244,7 @@ class ReconAgent:
                     resolved_ip=host.ip,
                     status=host.status,
                     ports=[p.model_dump() for p in host.ports],
+                    username=self.username,
                 )
 
     async def close(self):

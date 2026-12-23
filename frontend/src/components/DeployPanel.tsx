@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  listTargets, deployTarget, getTargetStatus, deleteTarget, getGithubStatus,
+  listTargets, deployTarget, getTargetStatus, deleteTarget,
+  getGithubStatus, githubLoginUrl, disconnectGithub,
   startTarget, stopTarget, getTargetRunning,
   ApiError, type DeployedTarget,
 } from '../lib/api'
@@ -14,7 +15,7 @@ function statusTone(status: string): 'ok' | 'danger' | 'warn' | 'neutral' {
   return 'neutral'
 }
 
-export function DeployPanel() {
+export function DeployPanel({ currentUsername, isAdmin }: { currentUsername: string; isAdmin: boolean }) {
   const [repoUrl, setRepoUrl] = useState('')
   const [branch, setBranch] = useState('')
   const [deploying, setDeploying] = useState(false)
@@ -23,10 +24,23 @@ export function DeployPanel() {
   const [liveLog, setLiveLog] = useState<string[]>([])
   const [liveStatus, setLiveStatus] = useState<string>('')
   const [targets, setTargets] = useState<DeployedTarget[]>([])
-  const [githubConnected, setGithubConnected] = useState<boolean | null>(null)
+  const [github, setGithub] = useState<{ connected: boolean; github_username: string | null } | null>(null)
   const [runningMap, setRunningMap] = useState<Record<string, boolean>>({})
   const [busySlug, setBusySlug] = useState<string | null>(null)
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  function refreshGithub() {
+    getGithubStatus().then(setGithub).catch(() => setGithub(null))
+  }
+
+  async function handleDisconnectGithub() {
+    try {
+      await disconnectGithub()
+      refreshGithub()
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : String(e))
+    }
+  }
 
   async function refreshList() {
     try {
@@ -64,10 +78,7 @@ export function DeployPanel() {
 
   useEffect(() => {
     refreshList()
-    // Best-effort — a role="user" account's token still 403s this (the
-    // whole /api/github/* surface is admin-only), so a failure here just
-    // means "don't show the hint," not an error worth surfacing.
-    getGithubStatus().then((s) => setGithubConnected(s.connected)).catch(() => setGithubConnected(null))
+    refreshGithub()
     return () => {
       if (pollRef.current) clearInterval(pollRef.current)
     }
@@ -135,15 +146,28 @@ export function DeployPanel() {
         </button>
       }
     >
+      <div className="mb-5 rounded-xl border border-white/10 bg-black/20 p-4">
+        <div className="mb-1 text-sm font-medium text-slate-200">Your GitHub connection</div>
+        <p className="mb-3 text-[11px] text-slate-500">
+          Connect your own GitHub account so repos you deploy can clone private ones, not just public. The
+          token is stored server-side on your own user record — never sent to the browser.
+        </p>
+        {github?.connected ? (
+          <div className="flex items-center justify-between">
+            <Badge tone="ok">Connected as {github.github_username}</Badge>
+            <Button variant="secondary" onClick={handleDisconnectGithub} className="text-xs">Disconnect</Button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between">
+            <Badge tone="neutral">Not connected — only public repos will work</Badge>
+            <a href={githubLoginUrl()}>
+              <Button variant="primary" className="text-xs">Connect GitHub</Button>
+            </a>
+          </div>
+        )}
+      </div>
+
       <div className="space-y-3">
-        {githubConnected === false && (
-          <p className="text-xs text-slate-500">
-            Only public repos will work right now — connect GitHub from the <strong>Users</strong> tab to deploy private ones too.
-          </p>
-        )}
-        {githubConnected === true && (
-          <p className="text-xs text-emerald-400/80">GitHub connected — private repos work here too.</p>
-        )}
         <div className="flex flex-col gap-3 sm:flex-row">
           <input
             value={repoUrl}
@@ -200,6 +224,9 @@ export function DeployPanel() {
                     <Badge tone={statusTone(t.status)}>{t.status}</Badge>
                     {t.port && <span className="text-[11px] text-slate-500">:{t.port}</span>}
                     {t.build_method && <span className="text-[11px] text-slate-600">via {t.build_method}</span>}
+                    {isAdmin && (
+                      <span className="text-[11px] text-slate-600">deployed by {t.owner || 'unknown'}</span>
+                    )}
                   </div>
                   {t.repo_url && <div className="truncate text-[11px] text-slate-500">{t.repo_url}</div>}
                   {t.error && <div className="mt-1 text-[11px] text-red-400">{t.error}</div>}
@@ -227,12 +254,14 @@ export function DeployPanel() {
                   )}
                   {runningMap[t.slug] ? 'Stop' : 'Run'}
                 </Button>
-                <button
-                  onClick={() => handleTeardown(t.slug)}
-                  className="rounded-lg border border-red-500/30 bg-red-600/10 px-3 py-1.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-600/20"
-                >
-                  Tear down
-                </button>
+                {(isAdmin || t.owner === currentUsername) && (
+                  <button
+                    onClick={() => handleTeardown(t.slug)}
+                    className="rounded-lg border border-red-500/30 bg-red-600/10 px-3 py-1.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-600/20"
+                  >
+                    Tear down
+                  </button>
+                )}
               </div>
             ))}
           </div>

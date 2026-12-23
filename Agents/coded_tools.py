@@ -386,14 +386,18 @@ async def _embed_text(text: str) -> list:
     return json.loads(stdout.decode().strip().splitlines()[-1])["embedding"]
 
 
-def build_coded_tools(llm) -> list:
+def build_coded_tools(llm, username: Optional[str] = None) -> list:
     """Returns the list of coded tools, all sharing one OrchestratorAgent
     (so the Kali container connection/tool-install cache is reused) and
-    one Neo4j driver per helper class. Call once per agent build."""
+    one Neo4j driver per helper class. Call once per agent build (per
+    run_agent()/run_parallel_agents() call, not a global singleton —
+    confirmed by agent.py's own callers), which is what makes `username`
+    safe to bake into these closures: it's whoever is actually running
+    THIS scan, not shared state across every run."""
     orchestrator = OrchestratorAgent()
-    recon = ReconAgent(target="", llm=llm)
-    exec_helper = ExecutionAgent(orchestrator)
-    report_agent = ReportAgent(llm)
+    recon = ReconAgent(target="", llm=llm, username=username)
+    exec_helper = ExecutionAgent(orchestrator, username=username)
+    report_agent = ReportAgent(llm, username)
     allowlist = _load_allowlist()
 
     async def _run(command: List[str], timeout_override: Optional[int] = None) -> dict:
@@ -414,7 +418,10 @@ def build_coded_tools(llm) -> list:
         file per shell command) to populate a report's "Steps Executed"
         section; nothing wrote it anymore after an earlier cleanup pass
         trimmed the old code that used to, without noticing report.py
-        still depended on the side effect."""
+        still depended on the side effect. Also tags `username` (whoever
+        is running this scan) so server/routers/history.py can show each
+        account only their own runs — the first time this record has ever
+        carried who triggered it."""
         try:
             os.makedirs(settings.HISTORY_DIR, exist_ok=True)
             ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
@@ -422,7 +429,8 @@ def build_coded_tools(llm) -> list:
             path = f"{settings.HISTORY_DIR}/{technique}_{safe_target}_{ts}.json"
             with open(path, "w") as f:
                 json.dump({"technique": technique, "target": target, "command": command,
-                           "result": (result or "")[:2000]}, f, indent=2, default=str)
+                           "result": (result or "")[:2000], "username": username},
+                          f, indent=2, default=str)
         except Exception as e:
             print(f"[History] write failed: {e}")
 
@@ -470,9 +478,9 @@ def build_coded_tools(llm) -> list:
         except asyncio.TimeoutError:
             approval.resolve(req_id, False)
             approved, modified, log_decision = False, {}, "denied (timed out)"
-        # FR08-03: every approval/rejection decision gets a log entry.
-        # "operator identifier" is a placeholder until FR01 auth exists —
-        # there's no logged-in user to attribute this to yet.
+        # FR08-03: every approval/rejection decision gets a log entry,
+        # attributed to whoever is running this scan (_write_history's
+        # username, below) — the operator identifier FR08-03 asks for.
         if modified:
             log_decision += f" with modified params: {modified}"
         _write_history(
@@ -483,20 +491,21 @@ def build_coded_tools(llm) -> list:
         return approved, modified
 
     def _scope_check(tool_name: str, target_or_url: str) -> Optional[str]:
-        """FR06-01/02: evaluate every proposed action's target against the
-        engagement's allowed scope before permitting it to run, and log
-        the reason when one is blocked (FR08-02)."""
-        violation = scope.scope_violation(target_or_url)
+        """FR06-01/02: evaluate every proposed action's target against
+        THIS RUN'S OWN USER's active engagement scope before permitting
+        it to run, and log the reason when one is blocked (FR08-02)."""
+        violation = scope.scope_violation(target_or_url, username)
         if violation:
             _write_blocked(tool_name, target_or_url, violation)
             return f"Refused: {violation}."
         return None
 
     def _module_check(module: str, tool_name: str, target: str) -> Optional[str]:
-        """FR02-04/06: only run a module the active engagement actually
-        has enabled — "specify which testing modules are enabled... from
-        the available options of port scanning and SQL injection"."""
-        if engagements.module_enabled(module):
+        """FR02-04/06: only run a module THIS RUN'S OWN USER's active
+        engagement actually has enabled — "specify which testing modules
+        are enabled... from the available options of port scanning and
+        SQL injection"."""
+        if engagements.module_enabled(module, username):
             return None
         reason = f"module '{module}' is not enabled for the active engagement"
         _write_blocked(tool_name, target, reason)
@@ -807,19 +816,19 @@ def build_coded_tools(llm) -> list:
                     command_str = " ".join(command)
                     await session.run(
                         """
-                        MATCH (h:Host {ip: $target})-[:HAS_VULNERABILITY]->(v:SQLiVulnerability)
+                        MATCH (h:Host {ip: $target, scanned_by: $username})-[:HAS_VULNERABILITY]->(v:SQLiVulnerability)
                         SET v.exploited = true, v.exploit_script = $cmd
                         MERGE (s:ExploitScript {code: $cmd})
                         SET s.created_at = coalesce(s.created_at, datetime())
                         MERGE (v)-[:EXPLOITED_VIA]->(s)
                         """,
-                        target=target, cmd=command_str,
+                        target=target, cmd=command_str, username=username,
                     )
                 else:
                     await session.run(
-                        "MATCH (h:Host {ip: $target})-[:HAS_VULNERABILITY]->(v:SQLiVulnerability) "
+                        "MATCH (h:Host {ip: $target, scanned_by: $username})-[:HAS_VULNERABILITY]->(v:SQLiVulnerability) "
                         "SET v.exploited = false",
-                        target=target,
+                        target=target, username=username,
                     )
         except Exception as e:
             print(f"[Neo4j] exploited-flag update failed: {e}")
@@ -1163,14 +1172,14 @@ def build_coded_tools(llm) -> list:
             return module_refusal
         match_params = {
             "target": target, "category": category, "vuln_type": vuln_type,
-            "target_endpoint": target_endpoint, "parameter": parameter,
+            "target_endpoint": target_endpoint, "parameter": parameter, "username": username,
         }
         saved_script = None
         try:
             async with exec_helper.driver.session() as session:
                 res = await session.run(
                     """
-                    MATCH (h:Host {ip: $target})-[:HAS_VULNERABILITY]->(v:Vulnerability)
+                    MATCH (h:Host {ip: $target, scanned_by: $username})-[:HAS_VULNERABILITY]->(v:Vulnerability)
                     WHERE v.category = $category AND v.vuln_type = $vuln_type
                       AND v.target_endpoint = $target_endpoint
                       AND coalesce(v.parameter, '') = coalesce($parameter, '')
@@ -1209,7 +1218,7 @@ def build_coded_tools(llm) -> list:
                 async with exec_helper.driver.session() as session:
                     await session.run(
                         """
-                        MATCH (h:Host {ip: $target})-[:HAS_VULNERABILITY]->(v:Vulnerability)
+                        MATCH (h:Host {ip: $target, scanned_by: $username})-[:HAS_VULNERABILITY]->(v:Vulnerability)
                         WHERE v.category = $category AND v.vuln_type = $vuln_type
                           AND v.target_endpoint = $target_endpoint
                           AND coalesce(v.parameter, '') = coalesce($parameter, '')
@@ -1261,7 +1270,7 @@ def build_coded_tools(llm) -> list:
         async with exec_helper.driver.session() as session:
             await session.run(
                 f"""
-                MERGE (h:Host {{ip: $target}})
+                MERGE (h:Host {{ip: $target, scanned_by: $username}})
                 SET h.{host_version_field} = $host_version_value
                 MERGE (ref:CVERef {{number: $number}})
                 SET ref.name = $name, ref.cvss = $cvss
@@ -1269,7 +1278,8 @@ def build_coded_tools(llm) -> list:
                 SET r.confidence = $confidence, r.reasoning = $reasoning, r.matched_at = datetime()
                 """,
                 {"target": target, "host_version_value": host_version_value, "number": number,
-                 "name": name, "cvss": cvss, "confidence": confidence, "reasoning": reasoning},
+                 "name": name, "cvss": cvss, "confidence": confidence, "reasoning": reasoning,
+                 "username": username},
             )
 
     @tool
@@ -1538,10 +1548,10 @@ def build_coded_tools(llm) -> list:
         async with exec_helper.driver.session() as session:
             result = await session.run(
                 """
-                MATCH (h:Host {ip: $target})-[r:POTENTIALLY_VULNERABLE_TO]->(ref:CVERef {number: $num})
+                MATCH (h:Host {ip: $target, scanned_by: $username})-[r:POTENTIALLY_VULNERABLE_TO]->(ref:CVERef {number: $num})
                 RETURN r.confidence AS confidence
                 """,
-                {"target": target, "num": cve_number},
+                {"target": target, "num": cve_number, "username": username},
             )
             match_record = await result.single()
         if not match_record:
@@ -1598,11 +1608,11 @@ def build_coded_tools(llm) -> list:
         async with exec_helper.driver.session() as session:
             await session.run(
                 """
-                MATCH (h:Host {ip: $target})-[r:POTENTIALLY_VULNERABLE_TO]->(ref:CVERef {number: $num})
+                MATCH (h:Host {ip: $target, scanned_by: $username})-[r:POTENTIALLY_VULNERABLE_TO]->(ref:CVERef {number: $num})
                 MERGE (h)-[a:ATTEMPTED_EXPLOIT]->(ref)
                 SET a.at = datetime(), a.evidence = $evidence, a.rce_achieved = $rce
                 """,
-                {"target": target, "num": cve_number, "evidence": evidence, "rce": rce_achieved},
+                {"target": target, "num": cve_number, "evidence": evidence, "rce": rce_achieved, "username": username},
             )
 
         if rce_achieved:
@@ -1691,14 +1701,14 @@ def build_coded_tools(llm) -> list:
         async with exec_helper.driver.session() as session:
             await session.run(
                 """
-                MERGE (h:Host {ip: $target})
+                MERGE (h:Host {ip: $target, scanned_by: $username})
                 MERGE (ref:TechniqueRef {id: $tech_id})
                 SET ref.name = $name
                 MERGE (h)-[r:MATCHED_TECHNIQUE]->(ref)
                 SET r.confidence = $score, r.observation = $observation, r.matched_at = datetime()
                 """,
                 {"target": target, "tech_id": best["id"], "name": best["name"],
-                 "score": round(best["score"], 3), "observation": observation},
+                 "score": round(best["score"], 3), "observation": observation, "username": username},
             )
         _write_history("match_technique_by_description", target,
                         ["semantic_match", observation[:80]],

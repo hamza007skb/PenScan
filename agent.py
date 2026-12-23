@@ -185,12 +185,15 @@ def extract_report_path(messages) -> Optional[str]:
     return None
 
 
-async def build_agent():
+async def build_agent(username: Optional[str] = None):
     """Returns (compiled_agent, tools_by_name). Tools are coded + whatever
     mcp_config.json currently lists — rebuilt on every call so a config
-    edit takes effect on the next run without a code change."""
+    edit takes effect on the next run without a code change. `username`
+    is whoever is actually running this scan — baked into the coded
+    tools' scope/module checks and audit-trail writes for this run only
+    (see build_coded_tools's own docstring)."""
     llm = get_llm()
-    coded = build_coded_tools(llm)
+    coded = build_coded_tools(llm, username)
     mcp = await load_mcp_tools()
     tools = coded + mcp
     print(f"[Agent] {len(coded)} coded tool(s) + {len(mcp)} MCP tool(s) = {len(tools)} total: "
@@ -200,26 +203,27 @@ async def build_agent():
     return compiled, tools_by_name
 
 
-async def run_agent(target: str) -> dict:
-    """One full autonomous run against `target`. Always returns a
-    report_path — if the agent didn't call generate_report itself before
-    stopping, or the run itself raised (a single bad tool call, a model
-    error, hitting the recursion limit...), a report is still generated
-    from whatever ended up in the knowledge graph, instead of the whole
-    run producing nothing to show."""
+async def run_agent(target: str, username: Optional[str] = None) -> dict:
+    """One full autonomous run against `target`, on behalf of `username`
+    (their own active engagement governs scope/modules for this run —
+    see build_coded_tools). Always returns a report_path — if the agent
+    didn't call generate_report itself before stopping, or the run itself
+    raised (a single bad tool call, a model error, hitting the recursion
+    limit...), a report is still generated from whatever ended up in the
+    knowledge graph, instead of the whole run producing nothing to show."""
     # A previous engagement's kill-switch activation must not silently
     # block a brand new one (FR06-09/NFR06-01's halt is per-run, not
     # permanent).
     killswitch.reset()
     # FR02-06: "prevent the initiation of any scan or test if no valid
     # scope configuration exists for the current engagement."
-    if not engagements.get_active_engagement():
+    if not engagements.get_active_engagement(username):
         return {
             "target": target, "messages": [], "report_path": None,
             "error": "No active engagement/scope configuration exists — create one in the "
                      "Engagements panel before running.",
         }
-    agent, tools_by_name = await build_agent()
+    agent, tools_by_name = await build_agent(username)
     recursion_limit = settings.MAX_LOOP_ITERATIONS * 4 + 10
 
     error = None
@@ -443,18 +447,20 @@ async def run_assignment_agent(
         }
 
 
-async def run_parallel_agents(target: str) -> dict:
+async def run_parallel_agents(target: str, username: Optional[str] = None) -> dict:
     """Recon-first (deterministic), then up to MAX_PLANNING_ROUNDS rounds
     of: plan -> run that round's assignments concurrently (bounded by
     MAX_PARALLEL_AGENTS) -> check checklist coverage -> stop early if
-    everything's addressed. build_coded_tools(llm) runs exactly ONCE for
-    the whole call, so the existing Neo4j drivers / shared
-    OrchestratorAgent-Kali connection stay at today's count regardless of
-    how many assignments run, and every assignment agent's tool calls go
-    through the exact same _is_denied/_violates_allowlist/TOOL_TIMEOUTS
-    checks — not duplicated, not bypassed, not loosened."""
+    everything's addressed. On behalf of `username` — their own active
+    engagement governs scope/modules for every assignment this spawns.
+    build_coded_tools(llm) runs exactly ONCE for the whole call, so the
+    existing Neo4j drivers / shared OrchestratorAgent-Kali connection
+    stay at today's count regardless of how many assignments run, and
+    every assignment agent's tool calls go through the exact same
+    _is_denied/_violates_allowlist/TOOL_TIMEOUTS checks — not duplicated,
+    not bypassed, not loosened."""
     killswitch.reset()
-    if not engagements.get_active_engagement():
+    if not engagements.get_active_engagement(username):
         return {
             "target": target, "recon_context": "", "rounds": [], "coverage": None,
             "report_path": None,
@@ -462,7 +468,7 @@ async def run_parallel_agents(target: str) -> dict:
                      "Engagements panel before running.",
         }
     llm = get_llm()
-    coded = build_coded_tools(llm)
+    coded = build_coded_tools(llm, username)
     mcp = await load_mcp_tools()
     tools_by_name = {t.name: t for t in coded + mcp}
     print(f"[Agent] Parallel run: {len(coded)} coded tool(s) + {len(mcp)} MCP tool(s) "

@@ -29,3 +29,14 @@ async def docker_start():
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     return DockerStartResponse(docker_status=result_state.get("docker_status", "UNKNOWN"))
+
+
+@router.get("/containers")
+async def docker_containers():
+    """Health overview of every container `docker ps -a` knows about —
+    infra, fixed lab targets, and deployed GitHub-repo targets alike, in
+    one place instead of three separate checks. Purely informational
+    (no ownership concept for infra containers), so it's open to any
+    authenticated account, not admin-gated."""
+    agent = DockerAgent()
+    return await agent.list_containers()

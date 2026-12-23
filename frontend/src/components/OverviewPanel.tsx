@@ -1,12 +1,19 @@
 import { useEffect, useState } from 'react'
 import {
   getOverview, getActiveEngagement, getPendingApprovals, approveExploit, listHistory,
+  getHosts, listTargets,
   type OverviewData, type Engagement, type ApprovalRequest, type HistoryEntry, ApiError,
 } from '../lib/api'
 import { Panel, Badge, StatCard, ErrorBox, EmptyState, Skeleton, Button } from './Panel'
 import { LayoutIcon, ContainerIcon, RadarIcon, PathsIcon, AlertIcon, ShieldIcon, FileIcon, ClockIcon, RefreshIcon } from './icons'
+import { formatTimestamp } from '../lib/utils'
 
-const TARGETS = ['dvwa', 'juice-shop', 'vulnerable-host', 'hrms-web'] as const
+// Fixed shared lab targets — same three RunPanel.tsx/GraphPanel.tsx
+// offer. The selector below adds this account's own scanned/deployed
+// targets to it dynamically (see the effect in OverviewPanel), instead
+// of a hardcoded list that showed every account the same options
+// (including a dead one, hrms-web) regardless of who they were.
+const FIXED_TARGETS = ['dvwa', 'juice-shop', 'vulnerable-host'] as const
 
 // FR01-04: "the dashboard shall display the current engagement status,
 // pending approvals, and recent activity" — polled every few seconds so
@@ -33,13 +40,31 @@ function useDashboardFeed() {
 }
 
 export function OverviewPanel({ onNavigateRun }: { onNavigateRun?: () => void }) {
-  const [target, setTarget] = useState<string>(TARGETS[1])
+  const [targets, setTargets] = useState<string[]>([...FIXED_TARGETS])
+  const [target, setTarget] = useState<string>('')
   const [data, setData] = useState<OverviewData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const { engagement, pending, recent, refreshPending } = useDashboardFeed()
 
+  // This account's own selectable targets — fixed shared lab plus
+  // whatever they've actually scanned or deployed, same sources
+  // GraphPanel.tsx uses, both already scoped to the caller.
+  useEffect(() => {
+    Promise.all([getHosts(), listTargets()])
+      .then(([hosts, deployed]) => {
+        const names = new Set<string>(FIXED_TARGETS)
+        hosts.forEach((h) => names.add(h.ip))
+        deployed.forEach((t) => names.add(t.hostname || t.slug))
+        const list = Array.from(names).sort()
+        setTargets(list)
+        setTarget((prev) => (prev && list.includes(prev) ? prev : list[0] ?? ''))
+      })
+      .catch(() => {})
+  }, [])
+
   async function refresh() {
+    if (!target) return
     setLoading(true)
     setError(null)
     try {
@@ -76,7 +101,7 @@ export function OverviewPanel({ onNavigateRun }: { onNavigateRun?: () => void })
             onChange={(e) => setTarget(e.target.value)}
             className="rounded-lg border border-white/10 bg-slate-900 px-3 py-1.5 text-sm text-slate-100"
           >
-            {TARGETS.map((t) => (
+            {targets.map((t) => (
               <option key={t} value={t}>
                 {t}
               </option>
@@ -235,7 +260,7 @@ export function OverviewPanel({ onNavigateRun }: { onNavigateRun?: () => void })
                   <div key={r.filename} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
                     <span className="font-mono text-slate-300">{r.technique ?? '—'}</span>
                     <span className="truncate text-slate-500">{r.target ?? ''}</span>
-                    <span className="shrink-0 font-mono text-slate-600">{r.timestamp ?? ''}</span>
+                    <span className="shrink-0 text-slate-600">{formatTimestamp(r.timestamp)}</span>
                   </div>
                 ))}
               </div>

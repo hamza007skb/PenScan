@@ -30,18 +30,18 @@ def _extract_host(target_or_url: str) -> str:
     return value.split("/")[0].split(":")[0]
 
 
-def _active_scope() -> tuple[set[str], list[str]]:
-    active = engagements.get_active_engagement()
+def _active_scope(username: Optional[str] = None) -> tuple[set[str], list[str]]:
+    active = engagements.get_active_engagement(username)
     if active:
         return {h.lower() for h in active.get("allowed_hosts", [])}, active.get("allowed_cidrs", [])
     return settings.ALLOWED_TARGET_HOSTS, settings.ALLOWED_TARGET_CIDRS
 
 
-def is_in_scope(target_or_url: str) -> bool:
+def is_in_scope(target_or_url: str, username: Optional[str] = None) -> bool:
     host = _extract_host(target_or_url)
     if not host:
         return False
-    hosts, cidrs = _active_scope()
+    hosts, cidrs = _active_scope(username)
     if host.lower() in hosts:
         return True
     try:
@@ -57,14 +57,16 @@ def is_in_scope(target_or_url: str) -> bool:
     return False
 
 
-def scope_violation(target_or_url: str) -> Optional[str]:
+def scope_violation(target_or_url: str, username: Optional[str] = None) -> Optional[str]:
     """Returns a human-readable refusal reason if `target_or_url` is out
-    of scope, or None if it's fine to proceed. Callers use this as a gate
-    before any network action, and log the reason when it fires (FR08-02)."""
-    if is_in_scope(target_or_url):
+    of scope for `username`'s own active engagement (falling back to no
+    particular user's, e.g. for CLI/background use, if omitted), or None
+    if it's fine to proceed. Callers use this as a gate before any
+    network action, and log the reason when it fires (FR08-02)."""
+    if is_in_scope(target_or_url, username):
         return None
     host = _extract_host(target_or_url) or target_or_url
-    hosts, cidrs = _active_scope()
+    hosts, cidrs = _active_scope(username)
     return (
         f"'{host}' is not in the active engagement's allowed scope "
         f"(hosts: {', '.join(sorted(hosts))}; CIDRs: {', '.join(cidrs)})"

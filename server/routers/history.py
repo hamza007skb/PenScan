@@ -12,10 +12,12 @@ import os
 import re
 import zipfile
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
+import auth
 from server.config import settings
+from server.deps import require_auth
 
 router = APIRouter(prefix="/api/history", tags=["history"])
 
@@ -30,6 +32,20 @@ _FILENAME_RE = re.compile(r"^(?P<technique>.+)_(?P<target>.+)_(?P<timestamp>\d{8
 
 def _history_dir() -> str:
     return settings.HISTORY_DIR
+
+
+def _read_username(full_path: str) -> str | None:
+    """Agents/coded_tools.py's _write_history() tags every record it
+    writes with who ran it — read it back here so entries can be filtered
+    per-account. Records written before that field existed, or anything
+    not even valid JSON, come back None (visible only to admin — see
+    _visible_to below)."""
+    try:
+        with open(full_path) as f:
+            data = json.load(f)
+        return data.get("username") if isinstance(data, dict) else None
+    except Exception:
+        return None
 
 
 def _list_entries(history_dir: str) -> list[dict]:
@@ -51,9 +67,19 @@ def _list_entries(history_dir: str) -> list[dict]:
                 "technique": match.group("technique") if match else None,
                 "target": match.group("target") if match else None,
                 "timestamp": match.group("timestamp") if match else None,
+                "username": _read_username(os.path.join(root, name)),
             })
     entries.sort(key=lambda e: e["filename"])
     return entries
+
+
+def _visible_to(entries: list[dict], current_user: str, is_admin: bool) -> list[dict]:
+    """Admin sees everything, including records from before `username`
+    existed (nothing else can attribute those). A normal user sees only
+    their own runs."""
+    if is_admin:
+        return entries
+    return [e for e in entries if e["username"] == current_user]
 
 
 def _apply_filters(
@@ -89,13 +115,25 @@ async def list_history(
     date_from: str | None = None,  # YYYYMMDD
     date_to: str | None = None,  # YYYYMMDD
     q: str | None = None,
+    as_user: str | None = None,
+    current_user: str = Depends(require_auth),
 ):
     """List history files with technique/target/timestamp parsed from the
-    filename, optionally filtered (FR08-06)."""
+    filename, optionally filtered (FR08-06). A normal user only sees
+    their own runs; admin sees everyone's. `as_user` (admin-only — see
+    server/routers/users.py's per-user drill-down) narrows that view to
+    one specific account's own runs instead."""
     history_dir = _history_dir()
     if not os.path.isdir(history_dir):
         return []
+    is_admin = auth.get_user_role(current_user) == "admin"
+    if as_user and not is_admin:
+        raise HTTPException(status_code=403, detail="as_user is admin-only.")
     entries = _list_entries(history_dir)
+    if as_user:
+        entries = _visible_to(entries, as_user, is_admin=False)
+    elif not is_admin:
+        entries = _visible_to(entries, current_user, is_admin=False)
     return _apply_filters(entries, technique, target, date_from, date_to, q)
 
 
@@ -106,6 +144,7 @@ async def export_history(
     date_from: str | None = None,
     date_to: str | None = None,
     q: str | None = None,
+    current_user: str = Depends(require_auth),
 ):
     """FR08-07: audit log entries available for export, honoring the same
     filters as the list endpoint so an operator can export exactly what
@@ -115,7 +154,9 @@ async def export_history(
     history_dir = _history_dir()
     if not os.path.isdir(history_dir):
         raise HTTPException(status_code=404, detail="No history directory exists yet")
-    entries = _apply_filters(_list_entries(history_dir), technique, target, date_from, date_to, q)
+    is_admin = auth.get_user_role(current_user) == "admin"
+    entries = _visible_to(_list_entries(history_dir), current_user, is_admin)
+    entries = _apply_filters(entries, technique, target, date_from, date_to, q)
     if not entries:
         raise HTTPException(status_code=404, detail="No history entries match these filters")
 
@@ -133,7 +174,7 @@ async def export_history(
 
 
 @router.get("/{filename:path}")
-async def get_history_file(filename: str):
+async def get_history_file(filename: str, current_user: str = Depends(require_auth)):
     """Return one history file's raw content, path-sanitized to stay
     inside the history dir. `:path` (not a plain string param) so nested
     entries like "llm_calls/llmcall_prompt_....json" resolve — a plain
@@ -145,6 +186,8 @@ async def get_history_file(filename: str):
         raise HTTPException(status_code=400, detail="Invalid filename")
     if not os.path.isfile(requested_path):
         raise HTTPException(status_code=404, detail="History file not found")
+    if auth.get_user_role(current_user) != "admin" and _read_username(requested_path) != current_user:
+        raise HTTPException(status_code=403, detail="Not your history entry.")
 
     with open(requested_path, "r") as f:
         try:

@@ -27,8 +27,8 @@ import {
 const TABS = [
   { key: 'overview', label: 'Overview', icon: LayoutIcon, adminOnly: false },
   { key: 'run', label: 'Run', icon: BoltIcon, adminOnly: false },
-  { key: 'deploy', label: 'Deploy', icon: RocketIcon, adminOnly: true },
-  { key: 'engagements', label: 'Engagements', icon: ShieldIcon, adminOnly: true },
+  { key: 'deploy', label: 'Deploy', icon: RocketIcon, adminOnly: false },
+  { key: 'engagements', label: 'Engagements', icon: ShieldIcon, adminOnly: false },
   { key: 'docker', label: 'Docker', icon: ContainerIcon, adminOnly: false },
   { key: 'recon', label: 'Recon', icon: RadarIcon, adminOnly: false },
   { key: 'graph', label: 'Graph', icon: ShareIcon, adminOnly: false },
@@ -226,10 +226,10 @@ function Dashboard({ username, role }: { username: string; role: Role }) {
             <RunPanel />
           </div>
           <div className={active === 'deploy' ? '' : 'hidden'}>
-            <DeployPanel />
+            <DeployPanel currentUsername={username} isAdmin={role === 'admin'} />
           </div>
           <div className={active === 'engagements' ? '' : 'hidden'}>
-            <EngagementsPanel />
+            <EngagementsPanel currentUsername={username} isAdmin={role === 'admin'} />
           </div>
           <div className={active === 'docker' ? '' : 'hidden'}>
             <DockerPanel />

@@ -1,29 +1,30 @@
 import { useEffect, useState } from 'react'
 import {
-  listUsers, createUser, updateUser, deleteUser, getGithubStatus, githubLoginUrl, disconnectGithub,
+  listUsers, createUser, updateUser, deleteUser,
   type UserRecord, type Role, ApiError,
 } from '../lib/api'
 import { Panel, ErrorBox, EmptyState, Skeleton, Button, Badge } from './Panel'
 import { UsersIcon } from './icons'
+import { UserInspectPanel } from './UserInspectPanel'
 
 // Admin-only (server/main.py gates the whole /api/users router behind
 // require_admin — App.tsx also hides this tab for role="user", but the
 // backend check is the real boundary, this is just not showing a tab
-// that would 403 anyway).
+// that would 403 anyway). Each account's own GitHub connection now lives
+// in the Deploy tab (DeployPanel.tsx) instead — that's reachable by
+// every user, not just admin, since deploying with your own GitHub
+// token is no longer an admin-only action.
 export function UsersPanel({ currentUsername }: { currentUsername: string }) {
   const [users, setUsers] = useState<UserRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null) // username, or 'new'
-  const [github, setGithub] = useState<{ connected: boolean; github_username: string | null } | null>(null)
+  const [inspecting, setInspecting] = useState<string | null>(null) // username whose own data is being drilled into
 
   function refresh() {
     setLoading(true)
-    Promise.all([listUsers(), getGithubStatus()])
-      .then(([u, g]) => {
-        setUsers(u)
-        setGithub(g)
-      })
+    listUsers()
+      .then(setUsers)
       .catch((e) => setError(e instanceof ApiError ? e.message : String(e)))
       .finally(() => setLoading(false))
   }
@@ -49,37 +50,12 @@ export function UsersPanel({ currentUsername }: { currentUsername: string }) {
     }
   }
 
-  async function handleDisconnectGithub() {
-    try {
-      await disconnectGithub()
-      refresh()
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : String(e))
-    }
+  if (inspecting) {
+    return <UserInspectPanel username={inspecting} onClose={() => setInspecting(null)} />
   }
 
   return (
     <div className="space-y-6">
-      <Panel
-        title="GitHub connection"
-        icon={<UsersIcon className="h-5 w-5" />}
-        subtitle="Connect your GitHub account so Deploy can clone private repos, not just public ones. The token is stored server-side on your own user record — never sent to the browser."
-      >
-        {github?.connected ? (
-          <div className="flex items-center justify-between">
-            <Badge tone="ok">Connected as {github.github_username}</Badge>
-            <Button variant="secondary" onClick={handleDisconnectGithub}>Disconnect</Button>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between">
-            <Badge tone="neutral">Not connected</Badge>
-            <a href={githubLoginUrl()}>
-              <Button variant="primary">Connect GitHub</Button>
-            </a>
-          </div>
-        )}
-      </Panel>
-
       <Panel
         title="Users"
         icon={<UsersIcon className="h-5 w-5" />}
@@ -134,6 +110,13 @@ export function UsersPanel({ currentUsername }: { currentUsername: string }) {
                     </td>
                     <td className="px-4 py-2.5 text-right">
                       <div className="flex justify-end gap-2">
+                        <Button
+                          variant="secondary"
+                          className="px-2.5 py-1 text-xs"
+                          onClick={() => setInspecting(u.username)}
+                        >
+                          View details
+                        </Button>
                         <Button
                           variant="secondary"
                           className="px-2.5 py-1 text-xs"

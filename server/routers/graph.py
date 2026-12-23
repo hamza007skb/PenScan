@@ -13,7 +13,7 @@ import os
 import sys
 from typing import TextIO
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
 import approval
@@ -22,6 +22,7 @@ from agent import run_agent, run_parallel_agents, serialize_messages
 from Agents.orchestrator import OrchestratorAgent
 from config import settings
 from log_stream import APPROVAL_MARKER, PLAN_MARKER, log_source
+from server.deps import require_auth
 from server.models import RunGraphRequest, RunGraphResponse
 
 router = APIRouter(prefix="/api/graph", tags=["graph"])
@@ -63,13 +64,13 @@ class _TeeStdout:
         self._original.flush()
 
 
-async def _run_once(target: str) -> dict:
+async def _run_once(target: str, username: str) -> dict:
     orchestrator = OrchestratorAgent()
     await orchestrator.ensure_lab_ready({})
     from Agents.deploy import schedule_idle_stop, start_target
     await start_target(target)
     try:
-        result = await run_agent(target)
+        result = await run_agent(target, username)
         return {
             "target": result["target"],
             "messages": serialize_messages(result["messages"]),
@@ -98,7 +99,7 @@ def _serialize_parallel_result(result: dict) -> dict:
 
 
 @router.post("/run", response_model=RunGraphResponse)
-async def run_graph(payload: RunGraphRequest):
+async def run_graph(payload: RunGraphRequest, username: str = Depends(require_auth)):
     """
     Exactly main.py's flow: ensure the lab is up, then run_agent(target).
     Blocking: a full autonomous run (recon + several tool calls, each
@@ -109,7 +110,7 @@ async def run_graph(payload: RunGraphRequest):
         raise HTTPException(status_code=409, detail="A pipeline run is already in progress")
     async with _run_lock:
         try:
-            result = await _run_once(payload.target)
+            result = await _run_once(payload.target, username)
         except Exception as exc:
             # Surface the real agent/LLM/Docker error, don't swallow it.
             raise HTTPException(status_code=500, detail=str(exc)) from exc
@@ -118,7 +119,7 @@ async def run_graph(payload: RunGraphRequest):
 
 
 @router.get("/run/stream")
-async def run_graph_stream(target: str):
+async def run_graph_stream(target: str, username: str = Depends(require_auth)):
     """
     Same run as POST /run above, but as a Server-Sent Events stream so the
     frontend can show the agent's reasoning/tool-call output live, line by
@@ -157,7 +158,7 @@ async def run_graph_stream(target: str):
     async def run_pipeline():
         try:
             try:
-                result = await _run_once(target)
+                result = await _run_once(target, username)
                 await queue.put(_EVENT_MARKER + json.dumps({"type": "result", "payload": result}))
             except Exception as exc:
                 await queue.put(_EVENT_MARKER + json.dumps({"type": "error", "payload": str(exc)}))
@@ -277,7 +278,7 @@ async def kill_switch():
 
 
 @router.get("/run-parallel/stream")
-async def run_graph_parallel_stream(target: str):
+async def run_graph_parallel_stream(target: str, username: str = Depends(require_auth)):
     """
     Like GET /run/stream, but runs agent.py's run_parallel_agents(target)
     instead of run_agent() — a deterministic recon phase, then an LLM
@@ -313,7 +314,7 @@ async def run_graph_parallel_stream(target: str):
                 await orchestrator.ensure_lab_ready({})
                 from Agents.deploy import start_target
                 await start_target(target)
-                result = await run_parallel_agents(target)
+                result = await run_parallel_agents(target, username)
                 payload = _serialize_parallel_result(result)
                 await queue.put(_EVENT_MARKER + json.dumps({"type": "result", "payload": payload}))
             except Exception as exc:

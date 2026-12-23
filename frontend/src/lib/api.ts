@@ -415,11 +415,23 @@ export function startDockerLab() {
   return request<{ docker_status: string }>('/api/docker/start', { method: 'POST' })
 }
 
+export interface ContainerInfo {
+  name: string
+  status: string // docker ps's human-readable status, e.g. "Up 2 hours" / "Exited (0) 3 minutes ago"
+  state: string // "running" | "exited" | "created" | "restarting" | ...
+  image: string
+}
+
+export function getDockerContainers() {
+  return request<ContainerInfo[]>('/api/docker/containers')
+}
+
 // --- neo4j ---
 
 export interface HostRecord {
   ip: string
   status: string | null
+  scanned_by?: string | null // who ran the scan that found this host — null for data from before per-user scoping existed
   ports: { number: number | null; protocol: string | null; service: string | null; product: string | null; version: string | null }[]
 }
 
@@ -444,18 +456,24 @@ export interface VulnerabilityRecord {
   exploited?: boolean | null
 }
 
-export function getHosts() {
-  return request<HostRecord[]>('/api/neo4j/hosts')
+function asUserQs(target?: string, asUser?: string): string {
+  const params = new URLSearchParams()
+  if (target) params.set('target', target)
+  if (asUser) params.set('as_user', asUser)
+  const qs = params.toString()
+  return qs ? `?${qs}` : ''
 }
 
-export function getPaths(target?: string) {
-  const qs = target ? `?target=${encodeURIComponent(target)}` : ''
-  return request<PathRecord[]>(`/api/neo4j/paths${qs}`)
+export function getHosts(asUser?: string) {
+  return request<HostRecord[]>(`/api/neo4j/hosts${asUserQs(undefined, asUser)}`)
 }
 
-export function getVulnerabilities(target?: string) {
-  const qs = target ? `?target=${encodeURIComponent(target)}` : ''
-  return request<VulnerabilityRecord[]>(`/api/neo4j/vulnerabilities${qs}`)
+export function getPaths(target?: string, asUser?: string) {
+  return request<PathRecord[]>(`/api/neo4j/paths${asUserQs(target, asUser)}`)
+}
+
+export function getVulnerabilities(target?: string, asUser?: string) {
+  return request<VulnerabilityRecord[]>(`/api/neo4j/vulnerabilities${asUserQs(target, asUser)}`)
 }
 
 export interface GraphNode {
@@ -497,6 +515,7 @@ export interface HistoryEntry {
   technique: string | null
   target: string | null
   timestamp: string | null
+  username?: string | null
 }
 
 export interface HistoryFilters {
@@ -505,6 +524,7 @@ export interface HistoryFilters {
   dateFrom?: string // YYYYMMDD
   dateTo?: string // YYYYMMDD
   q?: string
+  asUser?: string // admin-only — view one specific account's own history
 }
 
 function historyQueryString(filters?: HistoryFilters): string {
@@ -515,6 +535,7 @@ function historyQueryString(filters?: HistoryFilters): string {
   if (filters.dateFrom) params.set('date_from', filters.dateFrom)
   if (filters.dateTo) params.set('date_to', filters.dateTo)
   if (filters.q) params.set('q', filters.q)
+  if (filters.asUser) params.set('as_user', filters.asUser)
   const qs = params.toString()
   return qs ? `?${qs}` : ''
 }
@@ -570,6 +591,8 @@ export interface Engagement {
   enabled_modules: string[]
   created_at: string
   status: string
+  owner: string | null // null = the auto-seeded default, shared by everyone
+  is_active: boolean // true for at most one engagement per viewer — their own resolved active one
 }
 
 export interface ValidScope {
@@ -578,8 +601,8 @@ export interface ValidScope {
   modules: string[]
 }
 
-export function listEngagements() {
-  return request<Engagement[]>('/api/engagements')
+export function listEngagements(asUser?: string) {
+  return request<Engagement[]>(`/api/engagements${asUser ? `?as_user=${encodeURIComponent(asUser)}` : ''}`)
 }
 
 export function getActiveEngagement() {
@@ -653,8 +676,8 @@ export interface ReportEntry {
   timestamp: string | null
 }
 
-export function listReports() {
-  return request<ReportEntry[]>('/api/reports')
+export function listReports(asUser?: string) {
+  return request<ReportEntry[]>(`/api/reports${asUser ? `?as_user=${encodeURIComponent(asUser)}` : ''}`)
 }
 
 export async function getReportMarkdown(filename: string): Promise<string> {
@@ -695,10 +718,11 @@ export interface DeployedTarget {
   error?: string | null
   created_at?: string
   log?: string[]
+  owner?: string | null // who deployed it — null for anything deployed before this existed
 }
 
-export function listTargets() {
-  return request<DeployedTarget[]>('/api/targets')
+export function listTargets(asUser?: string) {
+  return request<DeployedTarget[]>(`/api/targets${asUser ? `?as_user=${encodeURIComponent(asUser)}` : ''}`)
 }
 
 export function deployTarget(repoUrl: string, branch?: string) {

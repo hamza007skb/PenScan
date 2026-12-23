@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import ForceGraph2D from 'react-force-graph-2d'
-import { getGraph, getKnowledgeGraph, type GraphData } from '../lib/api'
+import { getGraph, getHosts, getKnowledgeGraph, listTargets, type GraphData } from '../lib/api'
 import { Panel, ErrorBox, Button, EmptyState } from './Panel'
 import { ShareIcon, RefreshIcon } from './icons'
 
-// Target service names match docker-compose.yml. The CVE knowledge graph
-// is a separate MODE, not a target — it's a different Neo4j instance
-// entirely (see GraphPanel's `mode` state below), not "one more target"
-// on this list.
-const TARGETS = ['bludit', 'dvwa', 'juice-shop', 'vulnerable-host', 'hrms-web', 'sgi-hr'] as const
+// Fixed shared lab targets — same three RunPanel.tsx offers (hrms-web
+// deliberately excluded: its build context doesn't exist on this
+// machine, never a real target). Deployed GitHub-repo targets and
+// anything the CALLING ACCOUNT has actually scanned are added to this
+// dynamically below — this list used to be a hardcoded superset of
+// every target anyone had ever used, which both showed dead entries
+// (hrms-web, sgi-hr not everyone has) and never reflected what a given
+// account could actually see in their own graph.
+const FIXED_TARGETS = ['dvwa', 'juice-shop', 'vulnerable-host'] as const
 
 const COLOR_BY_TYPE: Record<string, string> = {
   Host: '#a855f7',
@@ -33,7 +37,12 @@ const COLOR_BY_TYPE: Record<string, string> = {
  */
 export function GraphPanel() {
   const [mode, setMode] = useState<'working' | 'knowledge'>('working')
-  const [target, setTarget] = useState<string>(TARGETS[0])
+  // Starts empty — populated from this account's own scanned hosts,
+  // deployed targets, and the fixed shared lab (see the effect below)
+  // the moment they load, instead of a hardcoded list that showed
+  // everyone the same targets regardless of who they actually were.
+  const [targets, setTargets] = useState<string[]>([])
+  const [target, setTarget] = useState<string>('')
   const [data, setData] = useState<GraphData>({ nodes: [], edges: [] })
   const [error, setError] = useState<string | null>(null)
   const [live, setLive] = useState(false)
@@ -61,7 +70,25 @@ export function GraphPanel() {
     return () => observer.disconnect()
   }, [])
 
+  // This account's own selectable targets — the fixed shared lab, plus
+  // whatever they've actually scanned (getHosts — already scoped to the
+  // caller) or deployed (listTargets — same), so the dropdown always
+  // matches what their own graph actually has data for.
+  useEffect(() => {
+    Promise.all([getHosts(), listTargets()])
+      .then(([hosts, deployed]) => {
+        const names = new Set<string>(FIXED_TARGETS)
+        hosts.forEach((h) => names.add(h.ip))
+        deployed.forEach((t) => names.add(t.hostname || t.slug))
+        const list = Array.from(names).sort()
+        setTargets(list)
+        setTarget((prev) => (prev && list.includes(prev) ? prev : list[0] ?? ''))
+      })
+      .catch(() => setTargets([...FIXED_TARGETS]))
+  }, [])
+
   async function refresh() {
+    if (mode === 'working' && !target) return
     try {
       const result = mode === 'knowledge' ? await getKnowledgeGraph() : await getGraph(target)
       setData(result)
@@ -109,11 +136,15 @@ export function GraphPanel() {
             onChange={(e) => setTarget(e.target.value)}
             className="rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-sm text-slate-100"
           >
-            {TARGETS.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
+            {targets.length === 0 ? (
+              <option value="">No targets yet</option>
+            ) : (
+              targets.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))
+            )}
           </select>
         )}
         <Button onClick={refresh} variant="secondary">

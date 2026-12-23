@@ -613,9 +613,9 @@ class DeployAgent:
     # -- orchestration --
     async def deploy(self, repo_url: str, branch: Optional[str] = None,
                      env_overrides: Optional[dict] = None, port_override: Optional[int] = None,
-                     github_token: Optional[str] = None) -> dict:
+                     github_token: Optional[str] = None, owner: Optional[str] = None) -> dict:
         slug = _slugify(repo_url)
-        _STATUS[slug] = {"status": "deploying", "step": "starting", "log": [], "error": None}
+        _STATUS[slug] = {"status": "deploying", "step": "starting", "log": [], "error": None, "owner": owner}
         self._log(slug, f"Deploying {repo_url} (branch={branch or 'default'}) as '{slug}'")
         try:
             self._step(slug, "Cloning repository" + (" (authenticated)" if github_token else ""))
@@ -693,7 +693,7 @@ class DeployAgent:
                         reachable = True
 
             self._step(slug, "Registering target in engagement scope")
-            engagements.register_deployed_host(slug)
+            engagements.register_deployed_host(slug, owner)
 
             record = {
                 "slug": slug, "repo_url": repo_url, "branch": branch,
@@ -702,6 +702,7 @@ class DeployAgent:
                 "status": "running" if reachable else "unreachable",
                 "created_at": datetime.datetime.now().isoformat(),
                 "error": None if reachable else "Built and started but not reachable on its port yet — it may still be booting, or the detected port is wrong.",
+                "owner": owner,
             }
             data = _load_targets()
             data.setdefault("targets", {})[slug] = record
@@ -721,6 +722,7 @@ class DeployAgent:
                 "slug": slug, "repo_url": repo_url, "branch": branch, "hostname": slug,
                 "status": "failed", "error": msg,
                 "created_at": datetime.datetime.now().isoformat(),
+                "owner": owner,
             }
             _save_targets(data)
             return {"slug": slug, "status": "failed", "error": msg}

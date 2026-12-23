@@ -15,7 +15,7 @@ function toggle<T>(list: T[], value: T): T[] {
 // active. scope.py reads the ACTIVE engagement here to decide what any
 // scan/exploit tool is allowed to touch — this panel is the only place
 // that scope actually gets set.
-export function EngagementsPanel() {
+export function EngagementsPanel({ currentUsername, isAdmin }: { currentUsername: string; isAdmin: boolean }) {
   const [engagements, setEngagements] = useState<Engagement[]>([])
   const [validScope, setValidScope] = useState<ValidScope | null>(null)
   const [loading, setLoading] = useState(true)
@@ -97,30 +97,41 @@ export function EngagementsPanel() {
             <div
               key={e.id}
               className={`rounded-xl border p-4 ${
-                e.status === 'active' ? 'border-purple-500/40 bg-purple-500/[0.06]' : 'border-white/10 bg-white/[0.02]'
+                e.is_active ? 'border-purple-500/40 bg-purple-500/[0.06]' : 'border-white/10 bg-white/[0.02]'
               }`}
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-slate-100">{e.name}</span>
-                    {e.status === 'active' && <Badge tone="ok">active</Badge>}
+                    {e.is_active && <Badge tone="ok">active</Badge>}
                   </div>
                   <div className="mt-0.5 text-xs text-slate-500">{e.target_environment}</div>
                   {e.description && <div className="mt-1 text-sm text-slate-400">{e.description}</div>}
+                  {isAdmin && (
+                    <div className="mt-1 text-[11px] text-slate-600">owner: {e.owner || 'shared default'}</div>
+                  )}
                 </div>
                 <div className="flex gap-2">
-                  {e.status !== 'active' && (
+                  {/* Activating is allowed for the shared default too (owner === null) —
+                      it only changes the viewer's own selection, never the row itself. */}
+                  {!e.is_active && (isAdmin || e.owner === currentUsername || e.owner === null) && (
                     <Button variant="secondary" onClick={() => handleActivate(e.id)} className="text-xs">
                       Set active
                     </Button>
                   )}
-                  <Button variant="secondary" onClick={() => setEditing(e.id)} className="text-xs">
-                    Edit
-                  </Button>
-                  <Button variant="danger" onClick={() => handleDelete(e)} className="text-xs">
-                    Delete
-                  </Button>
+                  {/* Editing/deleting the shared default is admin-only — it's not
+                      anyone's own row to change. */}
+                  {(isAdmin || e.owner === currentUsername) && (
+                    <>
+                      <Button variant="secondary" onClick={() => setEditing(e.id)} className="text-xs">
+                        Edit
+                      </Button>
+                      <Button variant="danger" onClick={() => handleDelete(e)} className="text-xs">
+                        Delete
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5">

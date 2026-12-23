@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { listHistory, getHistoryFile, getHistoryExportUrl, type HistoryEntry, type HistoryFilters, ApiError } from '../lib/api'
 import { Panel, ErrorBox, EmptyState, Skeleton, Button } from './Panel'
 import { ClockIcon } from './icons'
+import { formatTimestamp } from '../lib/utils'
 
 export function HistoryPanel() {
   const [entries, setEntries] = useState<HistoryEntry[]>([])
@@ -147,7 +148,7 @@ export function HistoryPanel() {
                   >
                     <td className="px-2.5 py-2 text-slate-300">{e.technique ?? '—'}</td>
                     <td className="px-2.5 py-2 text-slate-400">{e.target ?? '—'}</td>
-                    <td className="px-2.5 py-2 font-mono text-slate-500">{e.timestamp ?? '—'}</td>
+                    <td className="px-2.5 py-2 text-slate-500">{formatTimestamp(e.timestamp)}</td>
                   </tr>
                 ))}
               </tbody>

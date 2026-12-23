@@ -68,8 +68,15 @@ class ExecutionAgent:
     def __init__(self, orchestrator,
                  uri: str = settings.NEO4J_URI,
                  user: str = settings.NEO4J_USER,
-                 password: str = settings.NEO4J_PASSWORD):
+                 password: str = settings.NEO4J_PASSWORD,
+                 username: Optional[str] = None):
         self.orchestrator = orchestrator
+        # Whoever is running THIS scan — stamped onto every Host node this
+        # agent's _store_* methods write (same reasoning as ReconAgent's
+        # own `username`, Agents/Recon/network_scan.py), so paths/
+        # vulnerabilities found during this run only ever attach to THIS
+        # account's own Host node.
+        self.username = username
         self.driver = AsyncGraphDatabase.driver(uri, auth=(user, password))
 
     # ----------------------------------------------------------------
@@ -420,24 +427,24 @@ class ExecutionAgent:
     # ----------------------------------------------------------------
     async def _store_spidered_paths(self, target, results):
         q = """
-        MERGE (h:Host {ip: $target})
+        MERGE (h:Host {ip: $target, scanned_by: $username})
         WITH h UNWIND $results AS r
         MERGE (p:DiscoveredPath {path: r.path, host: $target})
         SET p.source = 'wget'
         MERGE (h)-[:HAS_PATH]->(p)
         """
-        await self._run_query(q, {"target": target, "results": results})
+        await self._run_query(q, {"target": target, "results": results, "username": self.username})
 
     async def _store_directorydiscovery(self, target: str, results: list):
         q = """
-        MERGE (h:Host {ip: $target})
+        MERGE (h:Host {ip: $target, scanned_by: $username})
         WITH h UNWIND $results AS r
         MERGE (p:DiscoveredPath {path: r.path, host: $target})
         SET p.status = r.status, p.size = r.size, p.words = r.words,
             p.lines = r.lines, p.duration = r.duration, p.source = 'ffuf'
         MERGE (h)-[:HAS_PATH]->(p)
         """
-        await self._run_query(q, {"target": target, "results": results})
+        await self._run_query(q, {"target": target, "results": results, "username": self.username})
         print(f"[Neo4j] Stored {len(results)} discovered paths for {target}")
 
     async def _store_sqli_findings(self, target, findings):
@@ -449,7 +456,7 @@ class ExecutionAgent:
         whatever a previous run already stored, same as `exploited`)
         since older/degraded sqlmap output may not yield all of them."""
         q = """
-        MERGE (h:Host {ip: $target})
+        MERGE (h:Host {ip: $target, scanned_by: $username})
         WITH h UNWIND $findings AS f
         MERGE (v:SQLiVulnerability {parameter: f.parameter, host: $target})
         SET v.type = f.type, v.dbms = f.dbms, v.exploited = coalesce(f.exploited, false),
@@ -459,7 +466,7 @@ class ExecutionAgent:
             v.classification = coalesce(f.classification, v.classification)
         MERGE (h)-[:HAS_VULNERABILITY]->(v)
         """
-        await self._run_query(q, {"target": target, "findings": findings})
+        await self._run_query(q, {"target": target, "findings": findings, "username": self.username})
 
     async def _store_generic_finding(self, target: str, findings: list):
         """Generalized counterpart to _store_sqli_findings for every
@@ -468,7 +475,7 @@ class ExecutionAgent:
         node label so Agents/report.py can render all of them, not just
         SQLi, without a new query/render path per category."""
         q = """
-        MERGE (h:Host {ip: $target})
+        MERGE (h:Host {ip: $target, scanned_by: $username})
         WITH h UNWIND $findings AS f
         MERGE (v:Vulnerability {category: f.category, vuln_type: f.vuln_type,
                                  target_endpoint: f.target_endpoint, host: $target})
@@ -476,7 +483,7 @@ class ExecutionAgent:
             v.exploited = coalesce(f.exploited, false), v.source_tool = f.source_tool
         MERGE (h)-[:HAS_VULNERABILITY]->(v)
         """
-        await self._run_query(q, {"target": target, "findings": findings})
+        await self._run_query(q, {"target": target, "findings": findings, "username": self.username})
 
     async def _run_query(self, query, params):
         try:

@@ -132,19 +132,22 @@ def _driver():
     return _driver_instance
 
 
-async def _fetch_discovered_ports(target: str) -> list[dict]:
+async def _fetch_discovered_ports(target: str, username: Optional[str] = None) -> list[dict]:
     """Same Cypher shape as Agents/report.py's ReportAgent._fetch_hosts —
     reused deliberately so this reports on exactly what that existing
     query already treats as "this target's discovered ports", rather
-    than inventing a second, possibly-divergent read of the graph."""
+    than inventing a second, possibly-divergent read of the graph.
+    `username=None` (CLI/no-login use) matches a Host with no
+    `scanned_by` property at all — see server/routers/neo4j.py's module
+    docstring for the per-user Host-node split this relies on."""
     q = """
-    MATCH (h:Host {ip: $target})-[:HAS_PORT]->(p:Port)-[:RUNS]->(s:Service)
+    MATCH (h:Host {ip: $target, scanned_by: $username})-[:HAS_PORT]->(p:Port)-[:RUNS]->(s:Service)
     RETURN p.number AS port, p.protocol AS protocol, s.name AS service,
            s.product AS product, s.version AS version
     ORDER BY p.number
     """
     async with _driver().session() as session:
-        res = await session.run(q, target=target)
+        res = await session.run(q, target=target, username=username)
         return [dict(r) async for r in res]
 
 
@@ -152,7 +155,7 @@ def _key(port: int, protocol: str) -> tuple:
     return (int(port), (protocol or "tcp").lower())
 
 
-async def ground_truth_comparison(target: str) -> dict:
+async def ground_truth_comparison(target: str, username: Optional[str] = None) -> dict:
     """FR03-08's actual comparison/scoring logic.
 
     Queries Neo4j for whatever `target` currently has stored under
@@ -209,7 +212,7 @@ async def ground_truth_comparison(target: str) -> dict:
     truth_rows = GROUND_TRUTH[target]
     truth_by_key = {_key(r["port"], r["protocol"]): r for r in truth_rows}
 
-    discovered_rows = await _fetch_discovered_ports(target)
+    discovered_rows = await _fetch_discovered_ports(target, username)
     discovered_by_key = {_key(r["port"], r["protocol"]): r for r in discovered_rows}
 
     truth_keys = set(truth_by_key)

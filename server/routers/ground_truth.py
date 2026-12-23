@@ -12,9 +12,10 @@ call directly and on-demand, and FR03-08 reads as its own standalone
 check ("report false positive rates for port scan results"), not
 something that only makes sense bundled inside a full pentest report.
 """
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
 from ground_truth import GROUND_TRUTH, ground_truth_comparison
+from server.deps import require_auth
 
 router = APIRouter(prefix="/api/ground-truth", tags=["ground-truth"])
 
@@ -28,7 +29,7 @@ async def list_ground_truth_targets():
 
 
 @router.get("/{target}")
-async def get_ground_truth_comparison(target: str):
+async def get_ground_truth_comparison(target: str, username: str = Depends(require_auth)):
     """Compares `target`'s CURRENTLY STORED discovered ports (Neo4j) against
     its ground-truth record and returns true/false positives, false
     negatives, and the false-positive rate. 404s only when there's no
@@ -36,8 +37,10 @@ async def get_ground_truth_comparison(target: str):
     nothing yet scanned/stored just comes back with empty `discovered`/
     `true_positives` and every ground-truth port listed under
     `false_negatives` (nothing has been found yet, so nothing's missing to
-    report there — see ground_truth.py's docstring for the exact formula)."""
-    result = await ground_truth_comparison(target)
+    report there — see ground_truth.py's docstring for the exact formula).
+    Scoped to the caller's own scans (see server/routers/neo4j.py's
+    module docstring for why Host nodes are per-account)."""
+    result = await ground_truth_comparison(target, username)
     if "error" in result:
         raise HTTPException(status_code=404, detail=result["error"])
     return result

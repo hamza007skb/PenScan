@@ -43,6 +43,10 @@ users_table = Table(
     Column("created_at", String, nullable=True),
     Column("github_token", String, nullable=True),
     Column("github_username", String, nullable=True),
+    # Per-user active engagement (replaces a single global active_id) —
+    # each account's own scans are scoped by their OWN active engagement,
+    # not one shared across everyone.
+    Column("active_engagement_id", String, nullable=True),
 )
 
 engagements_table = Table(
@@ -57,6 +61,10 @@ engagements_table = Table(
     Column("created_at", String, nullable=True),
     Column("status", String, nullable=True),
     Column("is_active", Boolean, nullable=False, default=False),
+    # Who created it — None for the auto-seeded default engagement, which
+    # every account starts out pointed at until they create/activate
+    # their own. A normal user can only CRUD their own; admin can touch any.
+    Column("owner", String, nullable=True),
 )
 
 allowlist_table = Table(
@@ -79,6 +87,10 @@ deployed_targets_table = Table(
     Column("status", String, nullable=True),
     Column("created_at", String, nullable=True),
     Column("error", String, nullable=True),
+    # Who deployed it — can tear it down themselves without needing an
+    # admin; None for anything deployed before this column existed (only
+    # admin can tear those down).
+    Column("owner", String, nullable=True),
 )
 
 _engine = None
@@ -96,8 +108,25 @@ def get_engine():
         return _engine
     _engine = create_engine(settings.DATABASE_URL, pool_pre_ping=True)
     metadata.create_all(_engine)
+    _add_missing_columns()
     _migrate_from_json_once()
     return _engine
+
+
+def _add_missing_columns() -> None:
+    """create_all() only creates tables that don't exist yet — it never
+    ALTERs an existing one to add a column a newer version of this file
+    introduced (e.g. owner/active_engagement_id, added after this project
+    had already been running against Postgres for a while). Postgres's
+    `ADD COLUMN IF NOT EXISTS` makes this safe to run on every startup."""
+    statements = [
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS active_engagement_id VARCHAR",
+        "ALTER TABLE engagements ADD COLUMN IF NOT EXISTS owner VARCHAR",
+        "ALTER TABLE deployed_targets ADD COLUMN IF NOT EXISTS owner VARCHAR",
+    ]
+    with _engine.begin() as conn:
+        for stmt in statements:
+            conn.execute(text(stmt))
 
 
 def _table_is_empty(conn, table: Table) -> bool:
@@ -110,6 +139,19 @@ def _migrate_from_json_once() -> None:
     Postgres, and running it again (every backend restart calls
     get_engine()) after the first successful migration is a no-op."""
     with _engine.begin() as conn:
+        # Read the old global active_id, if there's an engagements.json to
+        # migrate, so every migrated user's active_engagement_id starts
+        # out pointing at whatever was globally active before — nobody's
+        # current scope silently changes the moment this migration runs.
+        legacy_active_id = None
+        legacy_path = _JSON_PATHS["engagements"]()
+        if os.path.isfile(legacy_path):
+            try:
+                with open(legacy_path) as f:
+                    legacy_active_id = json.load(f).get("active_id")
+            except Exception:
+                pass
+
         if _table_is_empty(conn, users_table):
             path = _JSON_PATHS["users"]()
             if os.path.isfile(path):
@@ -118,7 +160,8 @@ def _migrate_from_json_once() -> None:
                 rows = [
                     {"username": u, "password_hash": r["password_hash"], "role": r.get("role", "admin"),
                      "created_at": r.get("created_at"), "github_token": r.get("github_token"),
-                     "github_username": r.get("github_username")}
+                     "github_username": r.get("github_username"),
+                     "active_engagement_id": legacy_active_id}
                     for u, r in users.items()
                 ]
                 if rows:
@@ -130,13 +173,12 @@ def _migrate_from_json_once() -> None:
             if os.path.isfile(path):
                 with open(path) as f:
                     data = json.load(f)
-                active_id = data.get("active_id")
                 rows = [
                     {"id": eid, "name": e.get("name"), "description": e.get("description"),
                      "target_environment": e.get("target_environment"),
                      "allowed_hosts": e.get("allowed_hosts", []), "allowed_cidrs": e.get("allowed_cidrs", []),
                      "enabled_modules": e.get("enabled_modules", []), "created_at": e.get("created_at"),
-                     "status": e.get("status"), "is_active": (eid == active_id)}
+                     "status": e.get("status"), "is_active": False, "owner": None}
                     for eid, e in data.get("engagements", {}).items()
                 ]
                 if rows:
@@ -167,7 +209,7 @@ def _migrate_from_json_once() -> None:
                      "hostname": t.get("hostname"), "port": t.get("port"),
                      "container_name": t.get("container_name"), "build_method": t.get("build_method"),
                      "env": t.get("env", {}), "status": t.get("status"),
-                     "created_at": t.get("created_at"), "error": t.get("error")}
+                     "created_at": t.get("created_at"), "error": t.get("error"), "owner": None}
                     for slug, t in data.get("targets", {}).items()
                 ]
                 if rows:
@@ -186,6 +228,7 @@ def load_users() -> dict:
     return {
         r["username"]: {
             "password_hash": r["password_hash"], "role": r["role"], "created_at": r["created_at"],
+            "active_engagement_id": r["active_engagement_id"],
             **({"github_token": r["github_token"]} if r["github_token"] else {}),
             **({"github_username": r["github_username"]} if r["github_username"] else {}),
         }
@@ -205,31 +248,61 @@ def save_users(users: dict) -> None:
             rows = [
                 {"username": u, "password_hash": r["password_hash"], "role": r.get("role", "user"),
                  "created_at": r.get("created_at"), "github_token": r.get("github_token"),
-                 "github_username": r.get("github_username")}
+                 "github_username": r.get("github_username"),
+                 "active_engagement_id": r.get("active_engagement_id")}
                 for u, r in users.items()
             ]
             conn.execute(users_table.insert(), rows)
 
 
+def get_user_active_engagement_id(username: str) -> Optional[str]:
+    with get_engine().connect() as conn:
+        row = conn.execute(
+            select(users_table.c.active_engagement_id).where(users_table.c.username == username)
+        ).first()
+    return row[0] if row else None
+
+
+def set_user_active_engagement_id(username: str, engagement_id: Optional[str]) -> None:
+    with get_engine().begin() as conn:
+        conn.execute(
+            users_table.update().where(users_table.c.username == username)
+            .values(active_engagement_id=engagement_id)
+        )
+
+
+def clear_active_engagement_everywhere(engagement_id: str) -> None:
+    """Called when an engagement is deleted — any account that had it as
+    their active one gets reset to None, so engagements.
+    _resolve_active_engagement_id's fallback (the default engagement)
+    takes over for them on their next scan instead of pointing at a
+    now-nonexistent row."""
+    with get_engine().begin() as conn:
+        conn.execute(
+            users_table.update().where(users_table.c.active_engagement_id == engagement_id)
+            .values(active_engagement_id=None)
+        )
+
+
 # --- engagements ---
 
 def load_engagements() -> dict:
-    """Same shape _load() in engagements.py used to return:
-    {"engagements": {id: {...}}, "active_id": "..." | None}."""
+    """{"engagements": {id: {..., "owner": username|None}}} — no more
+    top-level active_id: which engagement is active is per-user now
+    (users.active_engagement_id via get/set_user_active_engagement_id
+    above), not a single value shared by everyone."""
     with get_engine().connect() as conn:
         rows = conn.execute(select(engagements_table)).mappings().all()
-    active_id = next((r["id"] for r in rows if r["is_active"]), None)
     return {
         "engagements": {
             r["id"]: {
                 "id": r["id"], "name": r["name"], "description": r["description"],
                 "target_environment": r["target_environment"], "allowed_hosts": r["allowed_hosts"],
                 "allowed_cidrs": r["allowed_cidrs"], "enabled_modules": r["enabled_modules"],
-                "created_at": r["created_at"], "status": r["status"],
+                "created_at": r["created_at"], "status": r["status"], "owner": r["owner"],
             }
             for r in rows
         },
-        "active_id": active_id,
     }
 
 
@@ -237,7 +310,6 @@ def save_engagements(data: dict) -> None:
     """Same shape load_engagements() returns — full replace, same
     read-modify-write contract _save() always had."""
     engine = get_engine()
-    active_id = data.get("active_id")
     with engine.begin() as conn:
         conn.execute(engagements_table.delete())
         rows = [
@@ -245,7 +317,7 @@ def save_engagements(data: dict) -> None:
              "target_environment": e.get("target_environment"),
              "allowed_hosts": e.get("allowed_hosts", []), "allowed_cidrs": e.get("allowed_cidrs", []),
              "enabled_modules": e.get("enabled_modules", []), "created_at": e.get("created_at"),
-             "status": e.get("status"), "is_active": (eid == active_id)}
+             "status": e.get("status"), "is_active": False, "owner": e.get("owner")}
             for eid, e in data.get("engagements", {}).items()
         ]
         if rows:
@@ -287,7 +359,7 @@ def load_deployed_targets() -> dict:
                 "slug": r["slug"], "repo_url": r["repo_url"], "branch": r["branch"],
                 "hostname": r["hostname"], "port": r["port"], "container_name": r["container_name"],
                 "build_method": r["build_method"], "env": r["env"], "status": r["status"],
-                "created_at": r["created_at"], "error": r["error"],
+                "created_at": r["created_at"], "error": r["error"], "owner": r["owner"],
             }
             for r in rows
         },
@@ -305,7 +377,7 @@ def save_deployed_targets(data: dict) -> None:
              "hostname": t.get("hostname"), "port": t.get("port"),
              "container_name": t.get("container_name"), "build_method": t.get("build_method"),
              "env": t.get("env", {}), "status": t.get("status"),
-             "created_at": t.get("created_at"), "error": t.get("error")}
+             "created_at": t.get("created_at"), "error": t.get("error"), "owner": t.get("owner")}
             for slug, t in data.get("targets", {}).items()
         ]
         if rows:

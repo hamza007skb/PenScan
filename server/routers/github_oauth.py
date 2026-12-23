@@ -1,23 +1,26 @@
 """
-GitHub OAuth App login — lets the admin-gated deploy flow
-(targets.py -> Agents/deploy.py) clone PRIVATE repos, not just public
-ones, by attaching a real access token instead of a bare git URL.
+GitHub OAuth App login — lets any authenticated user's deploy flow
+(targets.py -> Agents/deploy.py) clone PRIVATE repos of THEIR OWN, not
+just public ones, by attaching their own real access token instead of a
+bare git URL.
 
 This is a real "Login with GitHub" flow, not a pasted personal-access-
 token field: GET /login redirects to GitHub's own authorize page, GET
 /callback exchanges the returned code for an access token server-side
-and stores it on the admin's own user record (auth.py:set_github_token).
+and stores it on the connecting user's own user record
+(auth.py:set_github_token) — every user connects their own account, this
+isn't shared/admin-only.
 
 Not mounted behind a router-level `dependencies=` in server/main.py like
 most routers — /login and /callback are full BROWSER NAVIGATIONS (the
 user clicks a link, GitHub itself redirects the browser back), so they
 can't carry an Authorization header the way a fetch() call can. /login
-instead takes `require_admin` as a per-route dependency that reads the
+instead takes `require_auth` as a per-route dependency that reads the
 session token from the `?token=` query param (require_auth already
 supports this, same mechanism the SSE routes use); /callback has no auth
 dependency at all by design — that's standard OAuth, the `state` param
 IS its security boundary, not a session token. /status and /token (DELETE)
-are normal fetch() calls from the SPA, so they use `require_admin`
+are normal fetch() calls from the SPA, so they use `require_auth`
 normally via the Authorization header.
 """
 import secrets
@@ -29,7 +32,7 @@ from fastapi.responses import RedirectResponse
 
 import auth
 from config import settings
-from server.deps import require_admin
+from server.deps import require_auth
 
 router = APIRouter(prefix="/api/github", tags=["github"])
 
@@ -48,7 +51,7 @@ def _prune_expired_states() -> None:
 
 
 @router.get("/login")
-async def github_login(username: str = Depends(require_admin)):
+async def github_login(username: str = Depends(require_auth)):
     """Redirects the browser to GitHub's own authorize page. `username`
     comes from the caller's own session (via the `?token=` query param
     require_admin falls back to), never a caller-supplied value — so
@@ -112,13 +115,13 @@ async def github_callback(code: str = Query(...), state: str = Query(...)):
 
 
 @router.get("/status")
-async def github_status(username: str = Depends(require_admin)):
-    """Whether the logged-in admin currently has a GitHub token on file,
+async def github_status(username: str = Depends(require_auth)):
+    """Whether the logged-in user currently has a GitHub token on file,
     and which GitHub account it belongs to."""
     return auth.get_github_connection(username)
 
 
 @router.delete("/token")
-async def github_disconnect(username: str = Depends(require_admin)):
+async def github_disconnect(username: str = Depends(require_auth)):
     auth.clear_github_token(username)
     return {"ok": True}

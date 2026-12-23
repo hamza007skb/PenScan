@@ -92,8 +92,9 @@ class FindingExplanation(BaseModel):
 
 
 class ReportAgent:
-    def __init__(self, llm):
+    def __init__(self, llm, username: Optional[str] = None):
         self.llm = llm
+        self.username = username  # whose active engagement this report's scope section describes
         self.driver = AsyncGraphDatabase.driver(
             settings.NEO4J_URI, auth=(settings.NEO4J_USER, settings.NEO4J_PASSWORD)
         )
@@ -152,14 +153,14 @@ class ReportAgent:
 
     async def _fetch_hosts(self, target):
         q = """
-        MATCH (h:Host {ip: $target})-[:HAS_PORT]->(p:Port)-[:RUNS]->(s:Service)
+        MATCH (h:Host {ip: $target, scanned_by: $username})-[:HAS_PORT]->(p:Port)-[:RUNS]->(s:Service)
         RETURN p.number AS port, p.protocol AS protocol, s.name AS service,
                s.product AS product, s.version AS version
         ORDER BY p.number
         """
         try:
             async with self.driver.session() as session:
-                res = await session.run(q, target=target)
+                res = await session.run(q, target=target, username=self.username)
                 return [dict(r) async for r in res]
         except Exception as e:
             print(f"[Report] host query failed: {e}")
@@ -167,12 +168,12 @@ class ReportAgent:
 
     async def _fetch_paths(self, target):
         q = """
-        MATCH (h:Host {ip: $target})-[:HAS_PATH]->(p:DiscoveredPath)
+        MATCH (h:Host {ip: $target, scanned_by: $username})-[:HAS_PATH]->(p:DiscoveredPath)
         RETURN p.path AS path, p.source AS source
         """
         try:
             async with self.driver.session() as session:
-                res = await session.run(q, target=target)
+                res = await session.run(q, target=target, username=self.username)
                 return [dict(r) async for r in res]
         except Exception as e:
             print(f"[Report] path query failed: {e}")
@@ -187,7 +188,7 @@ class ReportAgent:
         wouldn't show up in the report at all, so both labels are
         queried explicitly rather than relying on a wildcard."""
         q = """
-        MATCH (h:Host {ip: $target})-[:HAS_VULNERABILITY]->(v)
+        MATCH (h:Host {ip: $target, scanned_by: $username})-[:HAS_VULNERABILITY]->(v)
         WHERE v:SQLiVulnerability OR v:Vulnerability
         RETURN labels(v) AS labels, v.parameter AS parameter, v.type AS type, v.dbms AS dbms,
                v.category AS category, v.vuln_type AS vuln_type, v.target_endpoint AS target_endpoint,
@@ -196,7 +197,7 @@ class ReportAgent:
         """
         try:
             async with self.driver.session() as session:
-                res = await session.run(q, target=target)
+                res = await session.run(q, target=target, username=self.username)
                 rows = [dict(r) async for r in res]
         except Exception as e:
             print(f"[Report] vulnerability query failed: {e}")
@@ -339,7 +340,7 @@ Plain text only.
 
     def _render_markdown(self, data):
         vulns = self._sorted_by_severity(data["vulnerabilities"])
-        active_eng = engagements.get_active_engagement()
+        active_eng = engagements.get_active_engagement(self.username)
         sev_counts = {s: sum(1 for v in vulns if (v.get("severity") or "info").lower() == s) for s in _SEVERITY_ORDER}
 
         lines = [
@@ -621,21 +622,21 @@ img {{ max-width: 100%; margin-top: 0.5em; border: 1px solid #cbd5e1; border-rad
         try:
             async with self.driver.session() as session:
                 services_res = await session.run(
-                    "MATCH (h:Host {ip: $target})-[:HAS_PORT]->(:Port)-[:RUNS]->(s:Service) "
+                    "MATCH (h:Host {ip: $target, scanned_by: $username})-[:HAS_PORT]->(:Port)-[:RUNS]->(s:Service) "
                     "RETURN DISTINCT s.name AS name",
-                    target=target,
+                    target=target, username=self.username,
                 )
                 services = [r["name"] async for r in services_res if r.get("name")]
 
                 vulns_res = await session.run(
                     """
-                    MATCH (h:Host {ip: $target})-[:HAS_VULNERABILITY]->(v)
+                    MATCH (h:Host {ip: $target, scanned_by: $username})-[:HAS_VULNERABILITY]->(v)
                     WHERE v:SQLiVulnerability OR v:Vulnerability
                     OPTIONAL MATCH (v)-[:EXPLOITED_VIA]->(script:ExploitScript)
                     RETURN labels(v) AS labels, v.category AS category, v.vuln_type AS vuln_type,
                            v.type AS type, v.exploited AS exploited, script IS NOT NULL AS has_script
                     """,
-                    target=target,
+                    target=target, username=self.username,
                 )
                 vulns = [dict(r) async for r in vulns_res]
         except Exception as e:

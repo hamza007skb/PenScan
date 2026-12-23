@@ -263,7 +263,7 @@ export function RunPanel() {
     <Panel
       title="Run agent"
       icon={<BoltIcon className="h-5 w-5" />}
-      subtitle="Single agent: one tool-calling LLM agent (agent.py) picks freely from every coded tool and any connected MCP server's tools, in a loop, until it calls generate_report. Parallel scan: a deterministic recon phase, then an LLM planning step decides at runtime how many agents to run concurrently and what each investigates against the standard black-box checklist — streamed live below."
+      subtitle="Single agent: one tool-calling AI agent picks freely from every available tool, in a loop, until it generates the final report. Parallel scan: a deterministic recon phase, then an AI planning step decides at runtime how many agents to run concurrently and what each investigates against the standard black-box checklist — streamed live below."
     >
       <div className="flex flex-wrap items-center gap-3">
         <select

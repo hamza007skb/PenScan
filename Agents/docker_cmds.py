@@ -137,6 +137,31 @@ class DockerAgent:
             return False
 
     # --------------------------------
+    # Health overview — every container this app might have started
+    # --------------------------------
+    async def list_containers(self) -> list[dict]:
+        """`docker ps -a` (not just `docker ps`) so a stopped-but-idle
+        fixed/deployed target still shows up as 'stopped' rather than
+        silently missing — one combined health view covering infra
+        (Kali/Neo4j/Postgres/...), fixed lab targets, and deployed
+        GitHub-repo targets alike, instead of three separate checks."""
+        try:
+            output = await self.run_host_command(
+                ["docker", "ps", "-a", "--format", "{{.Names}}|{{.Status}}|{{.State}}|{{.Image}}"],
+                timeout=15,
+            )
+        except (CommandFailed, TimeoutError):
+            return []
+        containers = []
+        for line in output.strip().splitlines():
+            parts = line.split("|", 3)
+            if len(parts) != 4:
+                continue
+            name, status_text, state, image = parts
+            containers.append({"name": name, "status": status_text, "state": state, "image": image})
+        return sorted(containers, key=lambda c: c["name"])
+
+    # --------------------------------
     # Start docker compose
     # --------------------------------
     async def start_lab(self):

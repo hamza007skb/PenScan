@@ -5,20 +5,24 @@ of the frontend firing several separate requests on load. Purely a
 convenience composition over server/routers/docker.py and neo4j.py's own
 existing queries plus reports.py's listing; nothing new is written
 anywhere, no new logic beyond combining reads that already exist.
+
+Per-user scoping (see server/routers/neo4j.py's own module docstring for
+the full reasoning): these counts/latest-report now reflect only the
+calling account's own data unless they're admin.
 """
 import os
-import re
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from neo4j import AsyncGraphDatabase
 
 import evaluator
 from Agents.docker_cmds import DockerAgent
 from server.config import settings
+from server.deps import require_auth
+from server.routers.neo4j import _host_map_filter, _resolve_scope_user
+from server.routers.reports import _FILENAME_RE, _report_owner
 
 router = APIRouter(prefix="/api/overview", tags=["overview"])
-
-_FILENAME_RE = re.compile(r"^report_(?P<target>.+)_(?P<timestamp>\d{8}_\d{6})\.(?P<ext>md|json)$")
 
 
 # Shared, long-lived driver — see server/routers/neo4j.py's _driver() for
@@ -38,7 +42,7 @@ def _driver():
 
 
 @router.get("")
-async def get_overview(target: str | None = None):
+async def get_overview(target: str | None = None, username: str = Depends(require_auth), as_user: str | None = None):
     kali_running = False
     try:
         kali_running = await DockerAgent().is_kali_running()
@@ -51,8 +55,8 @@ async def get_overview(target: str | None = None):
     exploited_count = 0
     path_count = 0
 
-    host_filter = "{ip: $target}" if target else ""
-    params = {"target": target} if target else {}
+    scope_user = _resolve_scope_user(username, as_user)
+    host_filter, params = _host_map_filter(target, scope_user)
     driver = _driver()
     try:
         async with driver.session() as session:
@@ -100,6 +104,8 @@ async def get_overview(target: str | None = None):
             if not match:
                 continue
             if target and match.group("target") != target:
+                continue
+            if scope_user is not None and _report_owner(match.group("target"), match.group("timestamp")) != scope_user:
                 continue
             entries.append({
                 "filename": filename,
