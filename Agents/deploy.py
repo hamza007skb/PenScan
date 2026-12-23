@@ -763,36 +763,145 @@ class DeployAgent:
 def restore_deployed_scope() -> None:
     """On server startup, re-add every persisted running target's hostname
     to the runtime master range so scope.py keeps permitting it after a
-    restart (settings.ALLOWED_TARGET_HOSTS is rebuilt fresh each process),
-    and start that target's own container back up — a deployed target is a
-    plain `docker run` container outside docker-compose, so nothing else
-    brings it back after the host/Docker restarts, and a user shouldn't have
-    to notice and manually start it before they can pentest it again."""
-    import subprocess
+    restart (settings.ALLOWED_TARGET_HOSTS is rebuilt fresh each process).
+    Deliberately does NOT start any target's container anymore — targets
+    (fixed lab or deployed) only start on demand now (start_target, called
+    right before a pentest run or from the manual Run button), not at
+    server boot, so nothing sits running that isn't actually being used."""
     for slug, rec in _load_targets().get("targets", {}).items():
         if rec.get("status") in ("running", "unreachable"):
             settings.ALLOWED_TARGET_HOSTS.add((rec.get("hostname") or slug).lower())
-            container = rec.get("container_name")
-            if container:
-                try:
-                    subprocess.run(["docker", "start", container], capture_output=True, timeout=30)
-                except Exception as exc:
-                    print(f"[Deploy] couldn't start '{container}' for target '{slug}': {exc}")
 
 
-async def ensure_deployed_target_running(target: str) -> None:
-    """Called right before a pentest run, not just at server startup — a
-    deployed target can be stopped mid-session (to save resources, say) and
-    should still just work the next time someone runs a scan against it,
-    the same way the fixed lab targets do via OrchestratorAgent.
-    ensure_lab_ready. A no-op for any target that isn't one of ours
-    (the fixed docker-compose lab targets, or an unrecognized hostname)."""
+# The fixed docker-compose lab targets — never infrastructure, never
+# auto-started with it (Agents/docker_cmds.py's start_lab() only brings up
+# kali/neo4j/neo4j-knowledge/minio/milvus). hrms-web/hrms-db are
+# deliberately excluded: that compose service's build context points
+# outside this repo and doesn't exist on this machine (see start_lab()'s
+# own docstring) — the real HRMS target is the AI-deployed `sgi-hr`
+# instead. Vulhub-style names (jenkins-vuln, grafana-vuln, ...) aren't
+# here either: those are one-off manual evaluation targets, never reached
+# through the production Deploy panel, so there's nothing for a Run
+# button to control.
+FIXED_TARGETS = {
+    # mariadb has no explicit `container_name:` in docker-compose.yml, so
+    # compose auto-names it <project>-mariadb-1 — confirmed directly on
+    # this machine as "docker-mariadb-1" (the compose project name comes
+    # from the `docker/` directory it lives in).
+    "dvwa": {"container": "dvwa", "depends_on": ["docker-mariadb-1"]},
+    "juice-shop": {"container": "juice-shop", "depends_on": []},
+    "vulnerable-host": {"container": "vulnerable-host", "depends_on": []},
+}
+
+# Idle-auto-stop timers, one pending asyncio.Task per target at most — a
+# fresh start_target() call (a new run, or the manual Run button) cancels
+# whatever was pending and the caller re-arms it, so a target only ever
+# stops after IDLE_STOP_SECONDS of genuinely nothing happening against it,
+# never mid-use (scheduling only ever happens after a run/request
+# finishes, not during one).
+_pending_stops: dict[str, asyncio.Task] = {}
+IDLE_STOP_SECONDS = int(os.getenv("TARGET_IDLE_STOP_SECONDS", "600"))
+
+
+def resolve_target_container(target: str) -> Optional[dict]:
+    """Fixed lab target first, then an AI-deployed one. Returns
+    {"container": name, "depends_on": [names]} or None for an unrecognized
+    hostname."""
+    fixed = FIXED_TARGETS.get(target)
+    if fixed:
+        return fixed
     rec = _load_targets().get("targets", {}).get(target)
-    container = rec.get("container_name") if rec else None
-    if not container:
-        return
+    if rec and rec.get("container_name"):
+        return {"container": rec["container_name"], "depends_on": []}
+    return None
+
+
+async def _docker_start(container: str) -> None:
     proc = await asyncio.create_subprocess_exec(
         "docker", "start", container,
         stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
     )
     await proc.wait()
+
+
+async def _docker_stop(container: str) -> None:
+    proc = await asyncio.create_subprocess_exec(
+        "docker", "stop", container,
+        stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
+    )
+    await proc.wait()
+
+
+def _cancel_pending_stop(target: str) -> None:
+    task = _pending_stops.pop(target, None)
+    if task and not task.done():
+        task.cancel()
+
+
+async def start_target(target: str) -> bool:
+    """Called right before a pentest run (single or parallel), and by the
+    manual Run button — a target (fixed lab or deployed) can be stopped
+    between uses to save resources, and should still just work the next
+    time it's needed, the same way infra does via OrchestratorAgent.
+    ensure_lab_ready. Cancels any pending idle-auto-stop for this target
+    first, since starting it again means it's back in use. Returns False
+    for an unrecognized hostname (a no-op, not an error — plenty of targets
+    this is called for aren't ours to manage)."""
+    info = resolve_target_container(target)
+    if not info:
+        return False
+    _cancel_pending_stop(target)
+    for dep in info["depends_on"]:
+        await _docker_start(dep)
+    await _docker_start(info["container"])
+    return True
+
+
+def schedule_idle_stop(target: str, delay_s: int = IDLE_STOP_SECONDS) -> None:
+    """Arm the idle-auto-stop for `target`, replacing any timer already
+    pending for it. Call this once a run against `target` has finished (or
+    right after a manual start) — never while it's still in use, since the
+    whole point is the target keeps running for as long as it's actually
+    being used and only counts down once it's idle."""
+    if not resolve_target_container(target):
+        return
+    _cancel_pending_stop(target)
+
+    async def _stop_later():
+        try:
+            await asyncio.sleep(delay_s)
+            info = resolve_target_container(target)
+            if info:
+                await _docker_stop(info["container"])
+                print(f"[Deploy] '{target}' stopped after {delay_s}s idle.")
+        except asyncio.CancelledError:
+            pass
+
+    _pending_stops[target] = asyncio.create_task(_stop_later())
+
+
+async def stop_target(target: str) -> bool:
+    """Manual Stop button — stops immediately and cancels any pending
+    idle-auto-stop so nothing redundant fires later."""
+    info = resolve_target_container(target)
+    if not info:
+        return False
+    _cancel_pending_stop(target)
+    await _docker_stop(info["container"])
+    return True
+
+
+async def is_target_running(target: str) -> Optional[bool]:
+    """Live docker state for a fixed-or-deployed target's container — not
+    the persisted JSON `status` field, which only reflects what happened at
+    deploy time. None for an unrecognized hostname (so the API can tell
+    "not ours" apart from "ours, but stopped")."""
+    info = resolve_target_container(target)
+    if not info:
+        return None
+    proc = await asyncio.create_subprocess_exec(
+        "docker", "inspect", "-f", "{{.State.Running}}", info["container"],
+        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
+    )
+    out, _ = await proc.communicate()
+    return out.decode().strip() == "true"

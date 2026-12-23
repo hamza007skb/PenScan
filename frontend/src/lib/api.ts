@@ -689,3 +689,29 @@ export function deleteTarget(slug: string) {
     method: 'DELETE',
   })
 }
+
+export interface FixedTarget {
+  name: string
+  container: string
+  running: boolean
+}
+
+export function listFixedTargets() {
+  return request<FixedTarget[]>('/api/targets/fixed')
+}
+
+export function startTarget(name: string) {
+  return request<{ name: string; status: string }>(`/api/targets/${encodeURIComponent(name)}/start`, {
+    method: 'POST',
+  })
+}
+
+export function stopTarget(name: string) {
+  return request<{ name: string; status: string }>(`/api/targets/${encodeURIComponent(name)}/stop`, {
+    method: 'POST',
+  })
+}
+
+export function getTargetRunning(name: string) {
+  return request<{ name: string; running: boolean }>(`/api/targets/${encodeURIComponent(name)}/running`)
+}

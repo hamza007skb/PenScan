@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   listTargets, deployTarget, getTargetStatus, deleteTarget, getGithubStatus,
+  startTarget, stopTarget, getTargetRunning,
   ApiError, type DeployedTarget,
 } from '../lib/api'
 import { Panel, ErrorBox, Badge, Button, EmptyState, LogStreamBox } from './Panel'
-import { RocketIcon, RefreshIcon } from './icons'
+import { RocketIcon, RefreshIcon, PlayIcon, SquareIcon } from './icons'
 
 function statusTone(status: string): 'ok' | 'danger' | 'warn' | 'neutral' {
   if (status === 'running') return 'ok'
@@ -23,13 +24,41 @@ export function DeployPanel() {
   const [liveStatus, setLiveStatus] = useState<string>('')
   const [targets, setTargets] = useState<DeployedTarget[]>([])
   const [githubConnected, setGithubConnected] = useState<boolean | null>(null)
+  const [runningMap, setRunningMap] = useState<Record<string, boolean>>({})
+  const [busySlug, setBusySlug] = useState<string | null>(null)
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   async function refreshList() {
     try {
-      setTargets(await listTargets())
+      const list = await listTargets()
+      setTargets(list)
+      // Live docker state, not the deploy-time `status` field — it goes
+      // stale the moment something's idle-auto-stopped or manually stopped.
+      const entries = await Promise.all(
+        list.map(async (t) => {
+          try {
+            return [t.slug, (await getTargetRunning(t.slug)).running] as const
+          } catch {
+            return [t.slug, false] as const
+          }
+        }),
+      )
+      setRunningMap(Object.fromEntries(entries))
     } catch (e) {
       setError(e instanceof ApiError ? e.message : String(e))
+    }
+  }
+
+  async function handleTargetToggle(slug: string) {
+    setBusySlug(slug)
+    try {
+      if (runningMap[slug]) await stopTarget(slug)
+      else await startTarget(slug)
+      await refreshList()
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : String(e))
+    } finally {
+      setBusySlug(null)
     }
   }
 
@@ -179,7 +208,25 @@ export function DeployPanel() {
                       Reachable as <code className="text-emerald-300">{t.hostname || t.slug}</code> — now selectable in the Run panel.
                     </div>
                   )}
+                  <div className="mt-1 text-[11px] text-slate-500">
+                    Container is {runningMap[t.slug] ? 'running now' : 'stopped — starts on demand for the next run, or via Run below'}.
+                  </div>
                 </div>
+                <Button
+                  onClick={() => handleTargetToggle(t.slug)}
+                  disabled={busySlug === t.slug}
+                  variant={runningMap[t.slug] ? 'danger' : 'secondary'}
+                  className="flex items-center gap-1.5 !px-3 !py-1.5 text-xs"
+                >
+                  {busySlug === t.slug ? (
+                    <span className="h-3 w-3 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                  ) : runningMap[t.slug] ? (
+                    <SquareIcon className="h-3 w-3" />
+                  ) : (
+                    <PlayIcon className="h-3 w-3" />
+                  )}
+                  {runningMap[t.slug] ? 'Stop' : 'Run'}
+                </Button>
                 <button
                   onClick={() => handleTeardown(t.slug)}
                   className="rounded-lg border border-red-500/30 bg-red-600/10 px-3 py-1.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-600/20"

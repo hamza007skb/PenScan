@@ -66,16 +66,21 @@ class _TeeStdout:
 async def _run_once(target: str) -> dict:
     orchestrator = OrchestratorAgent()
     await orchestrator.ensure_lab_ready({})
-    from Agents.deploy import ensure_deployed_target_running
-    await ensure_deployed_target_running(target)
-    result = await run_agent(target)
-    return {
-        "target": result["target"],
-        "messages": serialize_messages(result["messages"]),
-        "report_path": result["report_path"],
-        "done": True,
-        "error": result.get("error"),
-    }
+    from Agents.deploy import schedule_idle_stop, start_target
+    await start_target(target)
+    try:
+        result = await run_agent(target)
+        return {
+            "target": result["target"],
+            "messages": serialize_messages(result["messages"]),
+            "report_path": result["report_path"],
+            "done": True,
+            "error": result.get("error"),
+        }
+    finally:
+        # Arms the idle timer only once the run is actually over (success
+        # or failure) — never while still in use.
+        schedule_idle_stop(target)
 
 
 def _serialize_parallel_result(result: dict) -> dict:
@@ -306,14 +311,16 @@ async def run_graph_parallel_stream(target: str):
             try:
                 orchestrator = OrchestratorAgent()
                 await orchestrator.ensure_lab_ready({})
-                from Agents.deploy import ensure_deployed_target_running
-                await ensure_deployed_target_running(target)
+                from Agents.deploy import start_target
+                await start_target(target)
                 result = await run_parallel_agents(target)
                 payload = _serialize_parallel_result(result)
                 await queue.put(_EVENT_MARKER + json.dumps({"type": "result", "payload": payload}))
             except Exception as exc:
                 await queue.put(_EVENT_MARKER + json.dumps({"type": "error", "payload": str(exc)}))
         finally:
+            from Agents.deploy import schedule_idle_stop
+            schedule_idle_stop(target)
             sys.stdout = original_stdout
             await queue.put(_DONE_MARKER)
             _run_lock.release()

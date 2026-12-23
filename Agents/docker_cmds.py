@@ -140,7 +140,7 @@ class DockerAgent:
     # Start docker compose
     # --------------------------------
     async def start_lab(self):
-        print("[DockerAgent] Starting docker compose lab...")
+        print("[DockerAgent] Starting docker compose lab (infra only)...")
         # Named explicitly rather than a bare `up -d` (every service): compose
         # fails the whole command if ANY one service can't come up, and
         # hrms-db/hrms-web's build context (`../../../sgi-hrms-main`) points
@@ -150,8 +150,15 @@ class DockerAgent:
         # of this compose file at all). Without naming services, that one
         # broken definition silently took Kali/Neo4j/everything else down
         # with it every time this ran.
-        services = ["dvwa", "mariadb", "juice-shop", "kali", "vulnerable-host",
-                    "neo4j", "neo4j-knowledge", "minio", "milvus"]
+        #
+        # Only real infrastructure here — never itself a pentest target —
+        # so it's always up: the sandbox executor (Kali), both knowledge
+        # graphs, artifact storage, and the RAG vector store. dvwa/
+        # juice-shop/vulnerable-host/mariadb are pentest TARGETS, not
+        # infrastructure, and start on demand instead (Agents/deploy.py's
+        # start_target()) so they aren't left running when nothing is
+        # actually being tested.
+        services = ["kali", "neo4j", "neo4j-knowledge", "minio", "milvus"]
         await self.run_host_command(["docker", "compose", "up", "-d", *services], timeout=300)
 
     # --------------------------------

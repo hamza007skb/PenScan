@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react'
-import { getDockerStatus, startDockerLab, ApiError } from '../lib/api'
+import {
+  getDockerStatus, startDockerLab, listFixedTargets, startTarget, stopTarget,
+  ApiError, type FixedTarget,
+} from '../lib/api'
 import { Panel, ErrorBox, Badge, Button } from './Panel'
-import { ContainerIcon, RefreshIcon } from './icons'
+import { ContainerIcon, RefreshIcon, PlayIcon, SquareIcon } from './icons'
 
 export function DockerPanel() {
   const [running, setRunning] = useState<boolean | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [targets, setTargets] = useState<FixedTarget[]>([])
+  const [targetsError, setTargetsError] = useState<string | null>(null)
+  const [busyTarget, setBusyTarget] = useState<string | null>(null)
 
   async function refresh() {
     try {
@@ -18,8 +24,18 @@ export function DockerPanel() {
     }
   }
 
+  async function refreshTargets() {
+    try {
+      setTargets(await listFixedTargets())
+      setTargetsError(null)
+    } catch (e) {
+      setTargetsError(e instanceof ApiError ? e.message : String(e))
+    }
+  }
+
   useEffect(() => {
     refresh()
+    refreshTargets()
   }, [])
 
   async function handleStart() {
@@ -35,13 +51,34 @@ export function DockerPanel() {
     }
   }
 
+  async function handleTargetToggle(t: FixedTarget) {
+    setBusyTarget(t.name)
+    setTargetsError(null)
+    try {
+      if (t.running) await stopTarget(t.name)
+      else await startTarget(t.name)
+      await refreshTargets()
+    } catch (e) {
+      setTargetsError(e instanceof ApiError ? e.message : String(e))
+    } finally {
+      setBusyTarget(null)
+    }
+  }
+
   return (
     <Panel
       title="Docker / Kali lab"
       icon={<ContainerIcon className="h-5 w-5" />}
       subtitle="DockerAgent.is_kali_running() and OrchestratorAgent.ensure_lab_ready()."
       action={
-        <button onClick={refresh} className="rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-slate-100" title="refresh">
+        <button
+          onClick={() => {
+            refresh()
+            refreshTargets()
+          }}
+          className="rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-slate-100"
+          title="refresh"
+        >
           <RefreshIcon className="h-4 w-4" />
         </button>
       }
@@ -53,13 +90,57 @@ export function DockerPanel() {
       </div>
       <Button onClick={handleStart} disabled={loading} variant="secondary" className="mt-4">
         {loading && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-500 border-t-purple-400" />}
-        Start lab (docker compose up -d)
+        Start lab infra (Kali, Neo4j, MinIO, Milvus)
       </Button>
       {error && (
         <div className="mt-4">
           <ErrorBox message={error} />
         </div>
       )}
+
+      <div className="mt-6 border-t border-white/10 pt-4">
+        <div className="mb-3 text-sm font-medium text-slate-300">
+          Lab targets — start on demand, idle-stop automatically 10 minutes after use
+        </div>
+        <div className="space-y-2">
+          {targets.map((t) => (
+            <div
+              key={t.name}
+              className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2"
+            >
+              <div className="flex items-center gap-3">
+                <Badge tone={t.running ? 'ok' : 'neutral'} pulse={t.running}>
+                  {t.running ? 'Running' : 'Stopped'}
+                </Badge>
+                <span className="text-sm text-slate-200">{t.name}</span>
+              </div>
+              <Button
+                onClick={() => handleTargetToggle(t)}
+                disabled={busyTarget === t.name}
+                variant={t.running ? 'danger' : 'primary'}
+                className="flex items-center gap-1.5 !px-3 !py-1.5 text-xs"
+              >
+                {busyTarget === t.name ? (
+                  <span className="h-3 w-3 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                ) : t.running ? (
+                  <SquareIcon className="h-3 w-3" />
+                ) : (
+                  <PlayIcon className="h-3 w-3" />
+                )}
+                {t.running ? 'Stop' : 'Run'}
+              </Button>
+            </div>
+          ))}
+          {targets.length === 0 && !targetsError && (
+            <div className="text-sm text-slate-500">No fixed lab targets configured.</div>
+          )}
+        </div>
+        {targetsError && (
+          <div className="mt-3">
+            <ErrorBox message={targetsError} />
+          </div>
+        )}
+      </div>
     </Panel>
   )
 }

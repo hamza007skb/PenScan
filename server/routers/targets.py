@@ -15,7 +15,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 import auth
-from Agents.deploy import DeployAgent, list_targets, get_target, status as deploy_status
+from Agents.deploy import (
+    DeployAgent, FIXED_TARGETS, get_target, is_target_running, list_targets,
+    schedule_idle_stop, start_target, status as deploy_status, stop_target,
+)
 from server.deps import require_admin
 
 router = APIRouter(prefix="/api/targets", tags=["targets"])
@@ -35,6 +38,18 @@ class DeployRequest(BaseModel):
 async def list_all():
     """Every deployed target (persisted) plus any in-flight deploy."""
     return list_targets()
+
+
+@router.get("/fixed")
+async def list_fixed():
+    """The fixed docker-compose lab targets (dvwa/juice-shop/vulnerable-host)
+    with their live running state, so the dashboard can show a Start/Stop
+    button per target — registered ahead of GET /{slug} below so "fixed"
+    isn't swallowed as a slug."""
+    return [
+        {"name": name, "container": info["container"], "running": await is_target_running(name)}
+        for name, info in FIXED_TARGETS.items()
+    ]
 
 
 @router.post("/deploy")
@@ -68,6 +83,42 @@ async def deploy(payload: DeployRequest, username: str = Depends(require_admin))
     asyncio.create_task(_agent.deploy(url, payload.branch, payload.env, payload.port, github_token))
     return {"slug": slug, "status": "deploying",
             "message": f"Deploying {url} as '{slug}'. Poll /api/targets/{slug}/status for progress."}
+
+
+@router.post("/{name}/start")
+async def start(name: str):
+    """Manual Run button — bring a target (fixed lab or deployed) up to
+    look at it in a browser, independent of running a pentest against it.
+    Arms the same idle-auto-stop a real run would, so a manually-started
+    target doesn't sit running forever either. Open to both roles, same as
+    running a pentest — starting an already-existing target isn't the
+    highest-risk action in the app the way POST /deploy is."""
+    started = await start_target(name)
+    if not started:
+        raise HTTPException(status_code=404, detail=f"'{name}' isn't a target this app manages.")
+    schedule_idle_stop(name)
+    return {"name": name, "status": "running"}
+
+
+@router.post("/{name}/stop")
+async def stop(name: str):
+    """Manual Stop button — stops immediately, no idle wait."""
+    stopped = await stop_target(name)
+    if not stopped:
+        raise HTTPException(status_code=404, detail=f"'{name}' isn't a target this app manages.")
+    return {"name": name, "status": "stopped"}
+
+
+@router.get("/{name}/running")
+async def running(name: str):
+    """Live docker state (not the persisted deploy-time `status` field,
+    which goes stale the moment something's idle-auto-stopped or manually
+    stopped) — the Deploy panel polls this to show the Run/Stop button's
+    real current state."""
+    live = await is_target_running(name)
+    if live is None:
+        raise HTTPException(status_code=404, detail=f"'{name}' isn't a target this app manages.")
+    return {"name": name, "running": live}
 
 
 @router.get("/{slug}/status")
