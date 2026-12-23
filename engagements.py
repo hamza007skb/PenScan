@@ -130,6 +130,24 @@ def set_active(engagement_id: str) -> bool:
     return True
 
 
+def delete_engagement(engagement_id: str) -> bool:
+    """Returns False if the engagement doesn't exist. Deleting the
+    currently-active engagement auto-promotes another remaining one (the
+    most recently created) to active instead of leaving nothing active;
+    if it was the last engagement, active_id just becomes None — scope.py
+    falls back to the static testbed master range in that case, it
+    doesn't lock the system out the way deleting the last admin would."""
+    data = _load()
+    if engagement_id not in data.get("engagements", {}):
+        return False
+    del data["engagements"][engagement_id]
+    if data.get("active_id") == engagement_id:
+        remaining = sorted(data["engagements"].values(), key=lambda e: e["created_at"], reverse=True)
+        data["active_id"] = remaining[0]["id"] if remaining else None
+    _save(data)
+    return True
+
+
 def module_enabled(module: str) -> bool:
     """Used by Agents/coded_tools.py to refuse a scan/test whose module
     isn't turned on for the active engagement (FR02-04/06)."""

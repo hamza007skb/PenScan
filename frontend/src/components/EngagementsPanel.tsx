@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  listEngagements, createEngagement, updateEngagement, activateEngagement, getValidScope,
+  listEngagements, createEngagement, updateEngagement, activateEngagement, deleteEngagement, getValidScope,
   type Engagement, type ValidScope, ApiError,
 } from '../lib/api'
 import { Panel, ErrorBox, EmptyState, Skeleton, Button, Badge } from './Panel'
@@ -41,6 +41,16 @@ export function EngagementsPanel() {
       refresh()
     } catch (e) {
       setError(e instanceof ApiError ? e.message : String(e))
+    }
+  }
+
+  async function handleDelete(e: Engagement) {
+    if (!window.confirm(`Delete engagement "${e.name}"? This can't be undone.`)) return
+    try {
+      await deleteEngagement(e.id)
+      refresh()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : String(err))
     }
   }
 
@@ -107,6 +117,9 @@ export function EngagementsPanel() {
                   )}
                   <Button variant="secondary" onClick={() => setEditing(e.id)} className="text-xs">
                     Edit
+                  </Button>
+                  <Button variant="danger" onClick={() => handleDelete(e)} className="text-xs">
+                    Delete
                   </Button>
                 </div>
               </div>

@@ -98,3 +98,14 @@ async def activate(engagement_id: str):
     if not ok:
         raise HTTPException(status_code=404, detail="Engagement not found.")
     return {"ok": True}
+
+
+@router.delete("/{engagement_id}", dependencies=[Depends(require_admin)])
+async def delete(engagement_id: str):
+    """Admin-only, same reasoning as POST/PATCH/activate above — scope
+    changes affect every user. If this was the active engagement, another
+    one is auto-promoted (see engagements.delete_engagement)."""
+    ok = engagements.delete_engagement(engagement_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Engagement not found.")
+    return {"ok": True}

@@ -612,6 +612,10 @@ export function activateEngagement(id: string) {
   return request<{ ok: boolean }>(`/api/engagements/${encodeURIComponent(id)}/activate`, { method: 'POST' })
 }
 
+export function deleteEngagement(id: string) {
+  return request<{ ok: boolean }>(`/api/engagements/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
 // --- allowlist ---
 
 export interface BinaryAllowlistEntry {
