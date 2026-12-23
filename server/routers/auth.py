@@ -21,6 +21,25 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class SignupRequest(BaseModel):
+    username: str
+    password: str
+
+
+@router.post("/signup")
+async def signup(payload: SignupRequest):
+    """Self-service account creation — deliberately NOT behind require_auth,
+    same reasoning as /login. Always creates a `role="user"` account; an
+    admin account can only ever come from the auto-seeded first-run account
+    or an existing admin promoting someone via /api/users, never from here."""
+    if not payload.username or not payload.password:
+        raise HTTPException(status_code=400, detail="username and password are required.")
+    if not auth.create_user(payload.username, payload.password, role="user"):
+        raise HTTPException(status_code=409, detail=f"Username '{payload.username}' is already taken.")
+    token = sessions.create_session(payload.username)
+    return {"token": token, "username": payload.username, "role": "user"}
+
+
 @router.post("/login")
 async def login(payload: LoginRequest):
     """FR01-01/02: validate credentials against stored records, error on

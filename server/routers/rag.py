@@ -34,11 +34,11 @@ def _common_kwargs():
 
 
 _MISSING_DEP_HINT = (
-    "{exc}. This RAG module needs its own dependencies "
-    "(langchain-community, pymilvus) which are not in the project's top-level "
-    "requirements.txt — install them plus a running Milvus + Ollama "
-    "(nomic-embed-text) to use this endpoint, same as running the script "
-    "directly would require."
+    "{exc}. This RAG module needs Milvus running (docker: the 'milvus' lab "
+    "service), and — with config.py's EMBEDDING_PROVIDER left at its default "
+    "'openai' — a valid OPENAI_API_KEY; set EMBEDDING_PROVIDER=ollama instead "
+    "for a fully local setup (needs Ollama running with the configured "
+    "embedding model pulled)."
 )
 
 

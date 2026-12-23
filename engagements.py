@@ -7,35 +7,33 @@ enabled) that has to exist and be valid before any scan/test runs
 engagement's scope, not a static config — this is the actual "engagement
 allowlist" FR06-01 evaluates every action against.
 
-A plain JSON-file store (scripts/engagements.json), same reasoning as
-auth.py's user store: this is config data, not graph data, so it doesn't
-belong in Neo4j alongside recon/vulnerability nodes.
+Backed by Postgres (db.py's engagements table), not scripts/engagements.json
+anymore — same reasoning as auth.py's user store: this is config data, not
+graph data, so it doesn't belong in Neo4j alongside recon/vulnerability
+nodes. Every function below still reads/writes through _load()/_save()
+exactly as before, so this swap is confined to those two functions'
+internals.
 """
 import datetime
-import json
-import os
 import uuid
 from typing import Optional
 
+import db
 from config import settings
 
-VALID_MODULES = {"port_scanning", "sql_injection"}
+VALID_MODULES = {"port_scanning", "sql_injection", "web_vuln_scanning", "exploitation"}
 
 
 def _load() -> dict:
-    if os.path.exists(settings.ENGAGEMENTS_PATH):
-        try:
-            with open(settings.ENGAGEMENTS_PATH) as f:
-                return json.load(f)
-        except Exception:
-            return {}
-    return {}
+    try:
+        return db.load_engagements()
+    except Exception as e:
+        print(f"[Engagements] Postgres unavailable, treating engagement store as empty: {e}")
+        return {}
 
 
 def _save(data: dict) -> None:
-    os.makedirs(os.path.dirname(settings.ENGAGEMENTS_PATH) or ".", exist_ok=True)
-    with open(settings.ENGAGEMENTS_PATH, "w") as f:
-        json.dump(data, f, indent=2)
+    db.save_engagements(data)
 
 
 def list_engagements() -> list[dict]:

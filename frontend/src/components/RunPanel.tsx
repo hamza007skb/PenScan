@@ -111,7 +111,11 @@ function ApprovalCard({
 }
 
 // Matches the target names used as service names in docker-compose.yml
-const TARGETS = ['dvwa', 'juice-shop', 'vulnerable-host', 'hrms-web'] as const
+// (hrms-web deliberately excluded: its build context doesn't exist on this
+// machine, so it was never actually a reachable target — see
+// Agents/docker_cmds.py's start_lab(). The real HRMS target, hrms-system,
+// is an AI-deployed one and already appears dynamically below.)
+const TARGETS = ['dvwa', 'juice-shop', 'vulnerable-host'] as const
 type Mode = 'single' | 'parallel'
 
 export function RunPanel() {

@@ -1,6 +1,27 @@
 # version: '3.8'
 
 services:
+  # Operational state (db.py): engagements, users, allowlist, deployed
+  # targets — replaces the equivalent scripts/*.json files.
+  postgres:
+    image: postgres:16
+    container_name: penscan-postgres
+    environment:
+      POSTGRES_USER: penscan
+      POSTGRES_PASSWORD: penscan
+      POSTGRES_DB: penscan
+    ports:
+      # Host port 5433, not 5432 — this machine already runs a native
+      # Postgres 16 on 5432 (confirmed: /Library/PostgreSQL/16/bin/postgres,
+      # a separate, pre-existing installation this project has no business
+      # touching). Only the host-side port changes; inside the container
+      # and the docker_labnet network it's still plain 5432.
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - labnet
+
   # DVWA (web app with vulnerabilities)
   dvwa:
     build: https://github.com/digininja/DVWA.git
@@ -136,12 +157,37 @@ services:
     networks:
       - labnet
 
-  # Milvus (vector DB) - optional
+  # Milvus's own metadata store — standalone mode needs this; without it
+  # (confirmed this session) milvus starts its entrypoint (`tini`) with no
+  # actual program to supervise and exits immediately, since the milvus
+  # service below previously had neither this dependency nor a `command:`.
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.5
+    container_name: milvus-etcd
+    environment:
+      - ETCD_AUTO_COMPACTION_MODE=revision
+      - ETCD_AUTO_COMPACTION_RETENTION=1000
+      - ETCD_QUOTA_BACKEND_BYTES=4294967296
+      - ETCD_SNAPSHOT_COUNT=50000
+    volumes:
+      - etcd_data:/etcd
+    command: etcd -advertise-client-urls=http://127.0.0.1:2379 -listen-client-urls http://0.0.0.0:2379 --data-dir /etcd
+    networks:
+      - labnet
+
+  # Milvus (vector DB) — RAG search (server/routers/rag.py)
   milvus:
     image: milvusdb/milvus:v2.2.9
     container_name: milvus
+    command: ["milvus", "run", "standalone"]
+    environment:
+      ETCD_ENDPOINTS: etcd:2379
+      MINIO_ADDRESS: minio:9000
     ports:
       - "19530:19530"
+    depends_on:
+      - etcd
+      - minio
     networks:
       - labnet
 
@@ -198,8 +244,10 @@ networks:
     driver: bridge
 
 volumes:
+  postgres_data:
   neo4j_data:
   neo4j_kg_data:
   minio_data:
+  etcd_data:
   hrms_db_data:
   hrms_storage:

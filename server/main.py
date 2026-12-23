@@ -23,6 +23,7 @@ seconds with it. uvloop vs the stdlib asyncio loop was not the cause —
 both behave identically once output is unbuffered.
 """
 
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
@@ -43,26 +44,45 @@ async def _lifespan(_app: FastAPI):
     """First-run bootstrapping so the app isn't unusable out of the box:
     one default operator account (auth.py) and one engagement covering
     today's existing lab targets (engagements.py). Both are no-ops once
-    real ones exist."""
+    real ones exist. Infra comes up FIRST, before any of that — auth/
+    engagements/allowlist/deployed-targets are all Postgres-backed now
+    (db.py), so the database itself has to actually be reachable before
+    anything tries to read or seed it."""
+    # Bring up the whole lab infra (docker-compose.yml: Kali, both Neo4j
+    # instances, MinIO, Milvus, Postgres) automatically on backend startup,
+    # rather than waiting for the first pentest run to trigger it lazily
+    # (which is still what OrchestratorAgent.ensure_lab_ready does today,
+    # as a cheap no-op once everything's already up). A deploy's own
+    # build/health-check previously had no such guarantee and could
+    # misreport a perfectly working target as "unreachable" purely because
+    # Kali itself hadn't been started yet.
+    try:
+        from Agents.orchestrator import OrchestratorAgent
+        await OrchestratorAgent().ensure_lab_ready({})
+    except Exception as exc:
+        print(f"[Startup] ensure_lab_ready skipped: {exc}")
+
+    # Postgres takes a few seconds to accept connections after `docker
+    # start`/`docker compose up`, even once the container itself is
+    # "running" — retry instead of letting the very first real query
+    # (inside ensure_default_user below) be the thing that fails.
+    import db
+    for attempt in range(10):
+        try:
+            db.get_engine()
+            break
+        except Exception as exc:
+            if attempt == 9:
+                print(f"[Startup] Postgres still unreachable after 10 attempts: {exc}")
+            else:
+                await asyncio.sleep(2)
+
     password = auth.ensure_default_user()
     if password:
         print(f"[Auth] No users existed — seeded default account "
               f"'{settings.DEFAULT_ADMIN_USERNAME}' / '{password}'. "
               f"Change this before exposing the app beyond localhost.")
     engagements.ensure_default_engagement()
-    # Bring up the whole lab (docker-compose.yml: Kali, both Neo4j instances,
-    # MariaDB, MinIO, Milvus, DVWA, Juice Shop, the Metasploitable2 host,
-    # HRMS) automatically on backend startup, rather than waiting for the
-    # first pentest run to trigger it lazily (which is still what
-    # OrchestratorAgent.ensure_lab_ready does today, as a cheap no-op once
-    # everything's already up). A deploy's own build/health-check previously
-    # had no such guarantee and could misreport a perfectly working target
-    # as "unreachable" purely because Kali itself hadn't been started yet.
-    try:
-        from Agents.orchestrator import OrchestratorAgent
-        await OrchestratorAgent().ensure_lab_ready({})
-    except Exception as exc:
-        print(f"[Startup] ensure_lab_ready skipped: {exc}")
     # Re-add any previously deployed GitHub-repo targets' hostnames to the
     # runtime scope so the Safety Gate keeps permitting them after a restart,
     # and start each one's own container back up (outside docker-compose,

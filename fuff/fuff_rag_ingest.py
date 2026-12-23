@@ -1,8 +1,12 @@
 import json
 import os
+import sys
+from pathlib import Path
 from langchain_core.documents import Document
-from langchain_community.vectorstores import Milvus
-from langchain_ollama import OllamaEmbeddings
+from langchain_milvus import Milvus
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from llm import get_embeddings  # noqa: E402
 
 # Path containing all ffuf JSON files
 DATA_DIR = "fuff/fuff_docs"
@@ -62,10 +66,11 @@ for file in os.listdir(DATA_DIR):
                     )
                 )
 
-# Embedding model
-embeddings = OllamaEmbeddings(
-    model="nomic-embed-text"
-)
+# Embedding model — config.py's EMBEDDING_PROVIDER switch (llm.py's
+# get_embeddings()), not a hardcoded Ollama model. Must match whatever
+# the retriever (fuff_rag_retrieval.py) uses to query this collection —
+# embedding spaces aren't interchangeable between providers/models.
+embeddings = get_embeddings()
 
 # Store embeddings in Milvus
 vectorstore = Milvus.from_documents(

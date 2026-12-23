@@ -3,11 +3,11 @@ FR01 User Authentication — username/password login, validated against
 stored records. NFR02-03: passwords are stored as a bcrypt hash, never
 plaintext.
 
-A plain JSON-file user store (scripts/users.json), not a database table —
-consistent with this project's existing lightweight config pattern
-(scripts/allowlist.json) and appropriate for a single/small-operator lab
-tool, not a multi-tenant production system. See sessions.py for the
-logged-in-session half of auth.
+Backed by Postgres (db.py's users table), not scripts/users.json anymore —
+every function below still reads/writes through _load_users()/
+_save_users() exactly as before, so this swap is confined to those two
+functions' internals. See sessions.py for the logged-in-session half of
+auth.
 
 Multi-user RBAC: every record carries a `role` of "admin" or "user".
 A record with no `role` key (every account created before this field
@@ -16,32 +16,26 @@ multi-user support *was* the admin, so that's the correct backward-
 compat default, not an arbitrary one.
 """
 import datetime
-import json
-import os
 from typing import Optional
 
 import bcrypt
 
+import db
 from config import settings
 
-USERS_PATH = os.getenv("USERS_PATH", "scripts/users.json")
 VALID_ROLES = ("admin", "user")
 
 
 def _load_users() -> dict:
-    if os.path.exists(USERS_PATH):
-        try:
-            with open(USERS_PATH) as f:
-                return json.load(f)
-        except Exception:
-            return {}
-    return {}
+    try:
+        return db.load_users()
+    except Exception as e:
+        print(f"[Auth] Postgres unavailable, treating user store as empty: {e}")
+        return {}
 
 
 def _save_users(users: dict) -> None:
-    os.makedirs(os.path.dirname(USERS_PATH) or ".", exist_ok=True)
-    with open(USERS_PATH, "w") as f:
-        json.dump(users, f, indent=2)
+    db.save_users(users)
 
 
 def create_user(username: str, password: str, role: str = "user") -> bool:

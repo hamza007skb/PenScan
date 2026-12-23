@@ -33,7 +33,7 @@ export function ReconPanel() {
     <Panel
       title="Recon data"
       icon={<RadarIcon className="h-5 w-5" />}
-      subtitle="Reads the (:Host)-[:HAS_PORT]->(:Port)-[:RUNS]->(:Service), (:Host)-[:HAS_PATH]->(:DiscoveredPath) and (:Host)-[:HAS_VULNERABILITY]->(:Vulnerability|:SQLiVulnerability) graph already written by the agents."
+      subtitle="Hosts, open ports and services, discovered paths, and vulnerabilities already found by the agents during this engagement."
       action={
         <button onClick={refresh} className="rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-slate-100" title="refresh">
           <RefreshIcon className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />

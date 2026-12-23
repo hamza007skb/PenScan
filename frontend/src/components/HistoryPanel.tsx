@@ -52,7 +52,7 @@ export function HistoryPanel() {
     <Panel
       title="Audit log"
       icon={<ClockIcon className="h-5 w-5" />}
-      subtitle="Every action executed (FR08-01), every Safety-Gate block (FR08-02), every approval/rejection decision (FR08-03), and every LLM prompt/response (FR08-04) — all written to History/*.json by the shared logging helpers, viewable, filterable, and exportable here."
+      subtitle="Every action executed, every Safety-Gate block, every approval/rejection decision, and every LLM prompt/response — all logged here, viewable, filterable, and exportable."
     >
       {error && (
         <div className="mb-3">

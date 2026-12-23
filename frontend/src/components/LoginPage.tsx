@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { login, ApiError } from '../lib/api'
+import { login, signup, ApiError } from '../lib/api'
 import { ShieldIcon } from './icons'
 
 // FR01-01/02/03: username/password login, validated server-side, with
@@ -7,6 +7,7 @@ import { ShieldIcon } from './icons'
 // here beyond calling onSuccess — App.tsx's default tab ('overview') IS
 // the Human Dashboard FR01-03 wants landed on after login.
 export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
+  const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -17,7 +18,8 @@ export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
     setError(null)
     setLoading(true)
     try {
-      await login(username, password)
+      if (mode === 'signup') await signup(username, password)
+      else await login(username, password)
       onSuccess()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : String(err))
@@ -35,7 +37,9 @@ export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
           </span>
           <div className="text-center">
             <div className="text-lg font-semibold tracking-tight">PenScan</div>
-            <div className="text-xs text-slate-500">Sign in to the operator console</div>
+            <div className="text-xs text-slate-500">
+              {mode === 'login' ? 'Sign in to the operator console' : 'Create an operator account'}
+            </div>
           </div>
         </div>
 
@@ -56,10 +60,17 @@ export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               className="w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:border-purple-400/50 focus:outline-none"
             />
           </div>
+
+          {mode === 'signup' && (
+            <p className="text-[11px] text-slate-500">
+              New accounts get standard operator access — running pentests, viewing results and
+              reports. An admin can grant admin access later from the Users tab if needed.
+            </p>
+          )}
 
           {error && (
             <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
@@ -72,7 +83,18 @@ export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
             disabled={loading || !username || !password}
             className="w-full rounded-lg bg-purple-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {loading ? 'Signing in...' : 'Sign in'}
+            {loading ? (mode === 'login' ? 'Signing in...' : 'Creating account...') : mode === 'login' ? 'Sign in' : 'Create account'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMode((m) => (m === 'login' ? 'signup' : 'login'))
+              setError(null)
+            }}
+            className="w-full text-center text-xs text-slate-500 transition-colors hover:text-slate-300"
+          >
+            {mode === 'login' ? "Don't have an account? Create one" : 'Already have an account? Sign in'}
           </button>
         </form>
       </div>

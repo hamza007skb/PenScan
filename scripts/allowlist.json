@@ -1,5 +1,5 @@
 {
-  "_comment": "Flags the agent may pick for itself (via nmap_scan/sqli_scan/sqli_exploit's own parameters, or run_security_tool). This bounds WHAT nmap/sqlmap are allowed to do, not whether the agent can tune HOW they scan — deliberately excludes command-execution-escalation flags (nmap --script, sqlmap --os-shell/--os-cmd/--os-pwn/--file-read/--file-write/--sql-shell) since those go beyond 'find and confirm/dump a vulnerability' into arbitrary code execution on the target.",
+  "_comment": "Flags the agent may pick for itself (via nmap_scan/sqli_scan/sqli_exploit's own parameters, or run_security_tool). This bounds WHAT nmap/sqlmap are allowed to do, not whether the agent can tune HOW they scan — deliberately excludes command-execution-escalation flags (nmap --script, sqlmap --os-shell/--os-cmd/--os-pwn/--file-read/--file-write/--sql-shell) since those go beyond 'find and confirm/dump a vulnerability' into arbitrary code execution on the target. Editable from the Allowlist panel (admin only).",
   "nmap": {
     "allowed_flags": ["-sS","-sT","-sV","-sU","-sC","-sN","-p","-p-","-F","-A","-O",
       "-Pn","-n","-T2","-T3","-T4","-T5","--top-ports","-oX","--name"],
@@ -14,5 +14,26 @@
   "hydra": {
     "allowed_flags": ["-l","-L","-p","-P","-s","-t","-f","-vV"],
     "max_args": 12
+  },
+  "_tool_catalog": {
+    "_comment": "Every tool actually exposed to the agent (Agents/coded_tools.py), for display only — not read by the Safety Gate. Each entry either names the binary its allowed_flags/max_args above actually bounds, or explains why there's nothing to bound.",
+    "nmap_scan": {"binary": "nmap"},
+    "sqli_scan": {"binary": "sqlmap"},
+    "sqli_exploit": {"binary": "sqlmap"},
+    "run_security_tool": {"binary": null, "note": "Binary is chosen by the agent at call time — matched against this same list by name (nmap/sqlmap/hydra) if it happens to be one of them; any other binary has no flags restriction here."},
+    "spider_site": {"binary": null, "note": "No CLI flags to bound — doesn't invoke an external binary with agent-supplied flags."},
+    "directory_discovery": {"binary": null, "note": "No CLI flags to bound — doesn't invoke an external binary with agent-supplied flags."},
+    "nuclei_scan": {"binary": null, "note": "No CLI flags to bound — doesn't invoke an external binary with agent-supplied flags."},
+    "dalfox_scan": {"binary": null, "note": "No CLI flags to bound — doesn't invoke an external binary with agent-supplied flags."},
+    "access_control_scan": {"binary": null, "note": "No CLI flags to bound — doesn't invoke an external binary with agent-supplied flags."},
+    "authenticate": {"binary": null, "note": "No CLI flags to bound — doesn't invoke an external binary with agent-supplied flags."},
+    "store_finding": {"binary": null, "note": "Records a finding already confirmed by another tool — no command execution of its own."},
+    "exploit_finding": {"binary": null, "note": "Runs operator-approved exploit code under the Safety Gate's approval workflow, not a flags allowlist — see docs/security-and-safety.md."},
+    "query_knowledge_graph": {"binary": null, "note": "Read-only Neo4j query — no command execution."},
+    "fingerprint_and_match_cve": {"binary": null, "note": "Read-only CVE knowledge graph lookup — no command execution."},
+    "attempt_cve_exploit": {"binary": null, "note": "Runs operator-approved exploit code under the Safety Gate's approval workflow, not a flags allowlist — see docs/security-and-safety.md."},
+    "match_technique_by_description": {"binary": null, "note": "Read-only CVE knowledge graph lookup — no command execution."},
+    "generate_report": {"binary": null, "note": "Reads already-stored findings and renders a report — no command execution."},
+    "run_python_script": {"binary": null, "note": "Runs operator-approved Python under the Safety Gate's mutating-HTTP-call backstop, not a flags allowlist — see docs/security-and-safety.md."}
   }
 }

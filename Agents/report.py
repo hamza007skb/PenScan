@@ -17,6 +17,7 @@ from typing import Optional
 import markdown as md_lib
 import weasyprint
 from neo4j import AsyncGraphDatabase
+from pydantic import BaseModel, Field
 
 import engagements
 import evaluator
@@ -64,11 +65,30 @@ _REMEDIATION_BY_CATEGORY = {
 
 
 def _remediation_for(category: str) -> str:
+    """Fallback only — used when the LLM-grounded explanation/remediation
+    call below fails, so a finding never ships with no advice at all."""
     cat_lower = (category or "").lower()
     for key, advice in _REMEDIATION_BY_CATEGORY.items():
         if key in cat_lower:
             return advice
     return "Review this finding against OWASP guidance for its category and remediate accordingly."
+
+
+class FindingExplanation(BaseModel):
+    """One LLM call per finding, replacing the old static per-category
+    remediation sentence with something grounded in what was actually
+    found — a reader without a security background should be able to
+    follow both fields without looking anything up."""
+    explanation: str = Field(description=(
+        "One paragraph, plain language, explaining what this specific vulnerability means "
+        "and why it matters — no jargon a non-expert wouldn't know. Include exactly one "
+        "short, concrete real-world analogy that makes the risk intuitive."
+    ))
+    remediation: str = Field(description=(
+        "Specific, actionable remediation advice grounded in the actual endpoint, parameter, "
+        "and evidence given below — not generic category advice a reader could get from any "
+        "OWASP cheat sheet. Name the real endpoint/parameter where relevant."
+    ))
 
 
 class ReportAgent:
@@ -216,7 +236,9 @@ class ReportAgent:
             finding["evaluator_classification"] = score.get("classification")
             finding["top_features"] = score.get("top_features", [])
             finding["needs_human_validation"] = evaluator.needs_human_validation(score.get("confidence"))
-            finding["remediation"] = _remediation_for(finding["category"])
+            explanation = await self._explain_finding(finding)
+            finding["explanation"] = explanation["explanation"]
+            finding["remediation"] = explanation["remediation"]
             # VAPT risk rating: pull the REAL CVSS from the CVERef node
             # (fingerprint_and_match_cve/attempt_cve_exploit write it
             # there — see coded_tools.py:_write_cve_match) when this
@@ -230,6 +252,27 @@ class ReportAgent:
                 finding["cvss"] = await self._fetch_real_cvss(finding["cve_number"])
             normalized.append(finding)
         return normalized
+
+    async def _explain_finding(self, finding: dict) -> dict:
+        prompt = (
+            f"A penetration test confirmed the following finding:\n"
+            f"Category: {finding.get('category')}\n"
+            f"Type: {finding.get('vuln_type')}\n"
+            f"Affected endpoint: {finding.get('target_endpoint') or 'not recorded'}\n"
+            f"Parameter: {finding.get('parameter') or 'none'}\n"
+            f"Severity: {finding.get('severity')}\n"
+            f"Actually exploited (real impact demonstrated): {bool(finding.get('exploited'))}\n"
+            f"Evidence: {(finding.get('evidence') or 'none recorded')[:600]}\n\n"
+            "Write the plain-language explanation (with one analogy) and the grounded "
+            "remediation advice described in the schema."
+        )
+        try:
+            structured = self.llm.with_structured_output(FindingExplanation)
+            result: FindingExplanation = await structured.ainvoke(prompt)
+            return {"explanation": result.explanation, "remediation": result.remediation}
+        except Exception as e:
+            print(f"[Report] LLM explanation/remediation failed for a finding: {e}")
+            return {"explanation": None, "remediation": _remediation_for(finding.get("category"))}
 
     async def _fetch_real_cvss(self, cve_number: str) -> Optional[float]:
         try:
@@ -349,6 +392,22 @@ Plain text only.
             lines.append(f"| {sev.capitalize()} | {_SEVERITY_CVSS_BAND[sev]} |")
         lines.append("")
 
+        lines += [
+            "**Understanding these scores.** CVSS (Common Vulnerability Scoring System) is "
+            "the industry-standard way to rate how serious a vulnerability is, on a scale "
+            "from 0 to 10. It's built from several real factors, not a single opinion: how "
+            "the attack is reached (over the network vs. only locally), how hard it is to "
+            "pull off, whether the attacker needs any valid credentials first, whether a "
+            "victim has to be tricked into doing something, and how much damage it does to "
+            "confidentiality (can data be read that shouldn't be), integrity (can data be "
+            "changed that shouldn't be), and availability (can the system be taken down or "
+            "made unusable). A higher score means more of these factors line up against the "
+            "defender. Where a finding matches a real, published CVE, the score shown above "
+            "is that CVE's own real CVSS score — never invented for this report. Everything "
+            "else is shown as the severity band above instead of a fabricated precise score, "
+            "since no official CVSS calculation exists for it.", "",
+        ]
+
         # --- 4. Summary of Findings ---
         lines += ["## 4. Summary of Findings", ""]
         if vulns:
@@ -447,6 +506,8 @@ Plain text only.
         cvss_line = f"{v['cvss']:.1f} (real, CVE {v['cve_number']})" if v.get("cvss") is not None else _SEVERITY_CVSS_BAND[sev]
 
         out = ["", f"### {finding_id}: {v.get('category') or 'Unknown'} — {v.get('vuln_type') or 'unknown'}", ""]
+        if v.get("explanation"):
+            out += [v["explanation"], ""]
         out.append(f"- **Severity:** {sev.capitalize()}")
         out.append(f"- **CVSS:** {cvss_line}")
         out.append(f"- **Status:** {'Exploited (proven impact)' if v.get('exploited') else 'Confirmed, not exploited'}")

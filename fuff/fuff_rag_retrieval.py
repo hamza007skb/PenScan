@@ -1,6 +1,11 @@
-from langchain_community.vectorstores import Milvus
-from langchain_ollama import OllamaEmbeddings
+import sys
+from pathlib import Path
+
+from langchain_milvus import Milvus
 from typing import List, Optional
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from llm import get_embeddings  # noqa: E402
 
 
 class FFUFRAGRetriever:
@@ -10,17 +15,18 @@ class FFUFRAGRetriever:
 
     def __init__(
         self,
-        collection_name: str = "cybersec_rag",
+        # Was "cybersec_rag" — didn't match fuff_rag_ingest.py's own
+        # "ffuf_docs", so this retriever queried an empty/wrong collection
+        # even with Ollama+Milvus both healthy. Confirmed this session.
+        collection_name: str = "ffuf_docs",
         host: str = "localhost",
         port: str = "19530",
-        embedding_model: str = "nomic-embed-text",
         top_k: int = 5,
     ):
 
-        # Embedding model
-        self.embeddings = OllamaEmbeddings(
-            model=embedding_model
-        )
+        # Embedding model — config.py's EMBEDDING_PROVIDER switch, not a
+        # hardcoded Ollama model (see llm.py's get_embeddings()).
+        self.embeddings = get_embeddings()
 
         # Connect to Milvus
         self.vectorstore = Milvus(
@@ -44,17 +50,15 @@ class FFUFRAGRetriever:
         category: Optional[str] = None
     ) -> List[str]:
 
-        search_kwargs = {
-            "k": self.top_k,
-            "filter": {
-                "tool": "ffuf"
-            }
-        }
-
-        # Optional category filtering
+        # langchain_milvus.Milvus (unlike the old, sunset
+        # langchain_community.vectorstores.Milvus) filters via a Milvus
+        # boolean expression string (`expr`), not a `filter` dict — passing
+        # `filter` collided with the library's own internal keyword and
+        # raised "got multiple values for keyword argument 'filter'".
+        expr = 'tool == "ffuf"'
         if category:
-
-            search_kwargs["filter"]["category"] = category
+            expr += f' and category == "{category}"'
+        search_kwargs = {"k": self.top_k, "expr": expr}
 
         retriever = self.vectorstore.as_retriever(
             search_kwargs=search_kwargs
@@ -91,16 +95,10 @@ class FFUFRAGRetriever:
         category: Optional[str] = None
     ):
 
-        search_kwargs = {
-            "k": self.top_k,
-            "filter": {
-                "tool": "ffuf"
-            }
-        }
-
+        expr = 'tool == "ffuf"'
         if category:
-
-            search_kwargs["filter"]["category"] = category
+            expr += f' and category == "{category}"'
+        search_kwargs = {"k": self.top_k, "expr": expr}
 
         retriever = self.vectorstore.as_retriever(
             search_kwargs=search_kwargs

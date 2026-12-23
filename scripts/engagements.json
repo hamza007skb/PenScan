@@ -11,7 +11,6 @@
         "juice-shop",
         "localhost",
         "vulnerable-host",
-        "hrms-web",
         "tiredful-api",
         "node-js-getting-started",
         "sgi-hr",
@@ -28,12 +27,43 @@
         "172.16.0.0/12"
       ],
       "enabled_modules": [
+        "exploitation",
         "port_scanning",
-        "sql_injection"
+        "sql_injection",
+        "web_vuln_scanning"
       ],
       "created_at": "2026-11-17T00:42:06.730935",
       "status": "active"
+    },
+    "bb7e10dc3d4f": {
+      "id": "bb7e10dc3d4f",
+      "name": "TP_LINK",
+      "description": "A WEB APP",
+      "target_environment": "PYTHON",
+      "allowed_hosts": [
+        "127.0.0.1",
+        "bludit",
+        "dvwa",
+        "hrms-system",
+        "juice-shop",
+        "localhost",
+        "node-js-getting-started",
+        "sgi-hr",
+        "tiredful-api",
+        "vulnerable-host"
+      ],
+      "allowed_cidrs": [
+        "172.16.0.0/12"
+      ],
+      "enabled_modules": [
+        "exploitation",
+        "port_scanning",
+        "sql_injection",
+        "web_vuln_scanning"
+      ],
+      "created_at": "2026-12-23T05:31:07.413463",
+      "status": "active"
     }
   },
-  "active_id": "a36e8e62ecde"
+  "active_id": "bb7e10dc3d4f"
 }

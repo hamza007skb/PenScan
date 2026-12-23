@@ -1,6 +1,11 @@
-from langchain_community.vectorstores import Milvus
-from langchain_ollama import OllamaEmbeddings
+import sys
+from pathlib import Path
+
+from langchain_milvus import Milvus
 from typing import List
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from llm import get_embeddings  # noqa: E402
 
 
 class RAGRetriever:
@@ -13,13 +18,12 @@ class RAGRetriever:
         collection_name: str = "nmap_docs",
         host: str = "localhost",
         port: str = "19530",
-        embedding_model: str = "nomic-embed-text",
         top_k: int = 5,
     ):
 
-        self.embeddings = OllamaEmbeddings(
-            model=embedding_model
-        )
+        # Embedding model — config.py's EMBEDDING_PROVIDER switch, not a
+        # hardcoded Ollama model (see llm.py's get_embeddings()).
+        self.embeddings = get_embeddings()
 
         self.vectorstore = Milvus(
             embedding_function=self.embeddings,

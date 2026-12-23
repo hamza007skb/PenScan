@@ -88,6 +88,15 @@ export async function login(username: string, password: string): Promise<{ token
   return res
 }
 
+export async function signup(username: string, password: string): Promise<{ token: string; username: string; role: Role }> {
+  const res = await request<{ token: string; username: string; role: Role }>('/api/auth/signup', {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  })
+  setToken(res.token)
+  return res
+}
+
 export async function logout(): Promise<void> {
   try {
     await request('/api/auth/logout', { method: 'POST' })
@@ -605,12 +614,31 @@ export function activateEngagement(id: string) {
 
 // --- allowlist ---
 
+export interface BinaryAllowlistEntry {
+  allowed_flags: string[]
+  max_args: number
+}
+
+export interface ToolCatalogEntry {
+  binary: string | null
+  note?: string
+}
+
 export interface AllowlistConfig {
-  [tool: string]: { allowed_flags: string[]; max_args: number }
+  _comment?: string
+  _tool_catalog?: Record<string, ToolCatalogEntry>
+  [binary: string]: BinaryAllowlistEntry | string | Record<string, ToolCatalogEntry> | undefined
 }
 
 export function getAllowlist() {
   return request<AllowlistConfig>('/api/allowlist')
+}
+
+export function updateAllowlistBinary(binary: string, entry: BinaryAllowlistEntry) {
+  return request<{ ok: boolean } & BinaryAllowlistEntry>(`/api/allowlist/${encodeURIComponent(binary)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(entry),
+  })
 }
 
 // --- reports ---

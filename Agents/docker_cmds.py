@@ -158,7 +158,7 @@ class DockerAgent:
         # infrastructure, and start on demand instead (Agents/deploy.py's
         # start_target()) so they aren't left running when nothing is
         # actually being tested.
-        services = ["kali", "neo4j", "neo4j-knowledge", "minio", "milvus"]
+        services = ["kali", "neo4j", "neo4j-knowledge", "minio", "etcd", "milvus", "postgres"]
         await self.run_host_command(["docker", "compose", "up", "-d", *services], timeout=300)
 
     # --------------------------------

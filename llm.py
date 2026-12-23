@@ -45,3 +45,31 @@ def get_llm():
     from langchain_openai import ChatOpenAI
     return ChatOpenAI(model=settings.OPENAI_MODEL, api_key=settings.OPENAI_API_KEY,
                        temperature=0, callbacks=_callbacks)
+
+
+def get_embeddings():
+    """The one place that constructs the embedding model backing the RAG
+    knowledge bases (nmap/sqli/fuff *_rag_retrieval.py and *_rag_ingest.py)
+    — same switch-by-provider pattern as get_llm() above, via config.py's
+    EMBEDDING_PROVIDER, instead of each of the 6 call sites hardcoding
+    OllamaEmbeddings directly (as they did before, with no base_url even
+    passed, so OLLAMA_BASE_URL was silently ignored).
+
+    Embedding spaces from different providers/models are NOT
+    interchangeable — a Milvus collection ingested with one provider must
+    be queried with that same provider, or results are meaningless. If
+    this is ever switched, the three collections need re-ingesting, not
+    just the retriever swapped."""
+    provider = settings.EMBEDDING_PROVIDER.lower()
+
+    if provider == "ollama":
+        from langchain_ollama import OllamaEmbeddings
+        return OllamaEmbeddings(model=settings.OLLAMA_EMBEDDING_MODEL, base_url=settings.OLLAMA_BASE_URL)
+
+    if not settings.OPENAI_API_KEY:
+        raise RuntimeError(
+            "OPENAI_API_KEY is empty. Put your key in .env (OPENAI_API_KEY=sk-...) and restart, "
+            "or set EMBEDDING_PROVIDER=ollama to use a local embedding model instead."
+        )
+    from langchain_openai import OpenAIEmbeddings
+    return OpenAIEmbeddings(model=settings.OPENAI_EMBEDDING_MODEL, api_key=settings.OPENAI_API_KEY)

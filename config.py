@@ -32,6 +32,18 @@ class Settings:
     NEO4J_KG_USER: str = os.getenv("NEO4J_KG_USER", "neo4j")
     NEO4J_KG_PASSWORD: str = os.getenv("NEO4J_KG_PASSWORD", "testpassword")
 
+    # --- Postgres (db.py) — operational state: engagements, users,
+    # allowlist, deployed targets. The audit trail (History/*.json) and
+    # generated reports stay plain files on purpose (FR08-05's tamper-
+    # evident, append-only design) — this is only the mutable config/
+    # current-state side that used to be scripts/*.json. ---
+    # Port 5433, not Postgres's default 5432 — see docker-compose.yml's
+    # postgres service for why (a pre-existing native Postgres already
+    # owns 5432 on this machine).
+    DATABASE_URL: str = os.getenv(
+        "DATABASE_URL", "postgresql+psycopg2://penscan:penscan@127.0.0.1:5433/penscan"
+    )
+
     # --- Embedding subprocess (match_technique_by_description) ---
     # sentence-transformers/torch need numpy<2, but this project's main
     # venv also has pandas/scikit-learn (the ML Evaluator), which need
@@ -62,6 +74,16 @@ class Settings:
     OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
     OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "llama3.1")
     OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+
+    # --- Embeddings (llm.py's get_embeddings(), used by the RAG knowledge
+    # bases) — defaults to OpenAI so RAG search works without a local
+    # Ollama process; switch to "ollama" for a fully air-gapped setup.
+    # Embedding spaces aren't interchangeable between providers/models —
+    # switching this means re-ingesting the Milvus collections, not just
+    # restarting.
+    EMBEDDING_PROVIDER: str = os.getenv("EMBEDDING_PROVIDER", "openai")  # "openai" | "ollama"
+    OPENAI_EMBEDDING_MODEL: str = os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small")
+    OLLAMA_EMBEDDING_MODEL: str = os.getenv("OLLAMA_EMBEDDING_MODEL", "nomic-embed-text")
 
     # --- Milvus (RAG retriever classes) ---
     MILVUS_HOST: str = os.getenv("MILVUS_HOST", "localhost")
@@ -125,7 +147,7 @@ class Settings:
     # range so a raw container IP (seen in practice, not just hostnames)
     # still resolves as in-scope.
     ALLOWED_TARGET_HOSTS: set[str] = {h.lower() for h in _parse_csv(os.getenv(
-        "ALLOWED_TARGET_HOSTS", "dvwa,juice-shop,vulnerable-host,hrms-web,localhost,127.0.0.1"
+        "ALLOWED_TARGET_HOSTS", "dvwa,juice-shop,vulnerable-host,hrms-system,localhost,127.0.0.1"
     ))}
     ALLOWED_TARGET_CIDRS: list[str] = _parse_csv(os.getenv("ALLOWED_TARGET_CIDRS", "172.16.0.0/12"))
 

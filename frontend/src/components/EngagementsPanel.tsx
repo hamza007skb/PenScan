@@ -201,7 +201,7 @@ function EngagementForm({
 
       <div>
         <label className="mb-1 block text-xs text-slate-500">
-          Allowed hosts — within the testbed's own master range only (FR02-03)
+          Allowed hosts — within the testbed's own master range only
         </label>
         <div className="flex flex-wrap gap-2">
           {validScope.hosts.map((h) => (
@@ -238,7 +238,7 @@ function EngagementForm({
       </div>
 
       <div>
-        <label className="mb-1 block text-xs text-slate-500">Enabled modules (FR02-04)</label>
+        <label className="mb-1 block text-xs text-slate-500">Enabled modules</label>
         <div className="flex flex-wrap gap-2">
           {validScope.modules.map((m) => (
             <button

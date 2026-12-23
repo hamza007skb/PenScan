@@ -22,7 +22,6 @@ Teardown removes the container, the scope entry and the persisted record.
 """
 import asyncio
 import datetime
-import json
 import os
 import re
 import shutil
@@ -31,6 +30,7 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
+import db
 import engagements
 from config import settings
 
@@ -41,9 +41,6 @@ LAB_NETWORK = os.getenv("PENSCAN_LAB_NETWORK", "docker_labnet")
 KALI_CONTAINER = "kali"
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 DEPLOY_WORKDIR = _REPO_ROOT / "docker" / "deployed_repos"
-DEPLOYED_TARGETS_PATH = os.getenv(
-    "DEPLOYED_TARGETS_PATH", str(_REPO_ROOT / "scripts" / "deployed_targets.json")
-)
 
 # Hardening for `docker run` of an untrusted image. Deliberately moderate:
 # memory/cpu/pids caps + no-new-privileges stop runaway resource use and
@@ -97,22 +94,20 @@ _STACK_SIGNALS = [
 
 
 # ---------------------------------------------------------------------------
-# Persistence: scripts/deployed_targets.json
+# Persistence: Postgres (db.py's deployed_targets table), not
+# scripts/deployed_targets.json anymore — every function below still
+# reads/writes through _load_targets()/_save_targets() exactly as before.
 # ---------------------------------------------------------------------------
 def _load_targets() -> dict:
-    if os.path.exists(DEPLOYED_TARGETS_PATH):
-        try:
-            with open(DEPLOYED_TARGETS_PATH) as f:
-                return json.load(f)
-        except Exception:
-            return {"targets": {}}
-    return {"targets": {}}
+    try:
+        return db.load_deployed_targets()
+    except Exception as e:
+        print(f"[Deploy] Postgres unavailable, treating deployed-targets store as empty: {e}")
+        return {"targets": {}}
 
 
 def _save_targets(data: dict) -> None:
-    os.makedirs(os.path.dirname(DEPLOYED_TARGETS_PATH) or ".", exist_ok=True)
-    with open(DEPLOYED_TARGETS_PATH, "w") as f:
-        json.dump(data, f, indent=2)
+    db.save_deployed_targets(data)
 
 
 def list_targets() -> list[dict]:

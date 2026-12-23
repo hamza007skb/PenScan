@@ -1,10 +1,14 @@
 import json
 import os
+import sys
+from pathlib import Path
 from langchain_core.documents import Document
-from langchain_community.vectorstores import Milvus
-from langchain_ollama import OllamaEmbeddings
+from langchain_milvus import Milvus
 
 from pymilvus import connections, utility
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from llm import get_embeddings  # noqa: E402
 
 connections.connect(
     alias="default",
@@ -58,10 +62,11 @@ for file in os.listdir(DATA_DIR):
 
 print(f"Loaded {len(docs)} documents")
 
-# Create embeddings
-embeddings = OllamaEmbeddings(
-    model="nomic-embed-text"
-)
+# Create embeddings — config.py's EMBEDDING_PROVIDER switch (llm.py's
+# get_embeddings()), not a hardcoded Ollama model. Must match whatever
+# the retriever (sqli_rag_retrieval.py) uses to query this collection —
+# embedding spaces aren't interchangeable between providers/models.
+embeddings = get_embeddings()
 
 # Store into Milvus
 vectorstore = Milvus.from_documents(

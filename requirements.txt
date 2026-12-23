@@ -7,6 +7,13 @@ h11==0.16.0
 httpcore==1.0.9
 httpx==0.28.1
 idna==3.11
+# Postgres-backed operational state (db.py): engagements, users, allowlist,
+# deployed targets. Sync engine deliberately, not asyncpg — every module
+# that reads/writes these (engagements.py, auth.py, Agents/deploy.py,
+# server/routers/allowlist.py) keeps its existing sync function
+# signatures unchanged; only the file I/O inside each swaps for a query.
+sqlalchemy==2.0.36
+psycopg2-binary==2.9.10
 jsonpatch==1.33
 jsonpointer==3.0.0
 langchain==1.1.0
@@ -14,6 +21,17 @@ langchain-core==1.7.6
 langchain-openai==1.7.4
 # FR05-07: local open-source model backend (config.py: LLM_PROVIDER=ollama).
 langchain-ollama==1.1.0
+# RAG (server/routers/rag.py, nmap|sqli|fuff/*_rag_retrieval.py): Milvus
+# vector-store support. NOT langchain-community — that package is sunset
+# (confirmed via its own deprecation warning) and its 0.3.x line (what
+# pip resolves to unpinned) depends on langchain-core<1, which downgrades
+# the whole langchain/langchain-core/langchain-openai/langchain-ollama/
+# langgraph-prebuilt/langchain-mcp-adapters stack this project actually
+# runs on (all pinned to the 1.x line) — confirmed by hitting exactly
+# that conflict directly. langchain-milvus is the current standalone
+# integration package instead.
+langchain-milvus==0.4.0
+pymilvus==3.0.5
 # FR07: Evaluator — trained LightGBM classifiers + SHAP explainability
 # (evaluator_train.py / evaluator.py).
 lightgbm==4.7.0

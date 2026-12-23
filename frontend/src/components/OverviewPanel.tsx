@@ -220,43 +220,7 @@ export function OverviewPanel({ onNavigateRun }: { onNavigateRun?: () => void })
             </Button>
           </div>
 
-          {/* FR07-07: Evaluator accuracy — real held-out test-set
-             numbers from training, not a self-reported live figure. */}
-          {data?.evaluator_metrics && (data.evaluator_metrics.payload || data.evaluator_metrics.network) && (
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {data.evaluator_metrics.payload && (
-                <div className="rounded-xl border border-white/10 bg-black/20 p-4">
-                  <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    Evaluator — payload model
-                  </div>
-                  <div className="mt-1.5 text-sm text-slate-300">
-                    accuracy {(data.evaluator_metrics.payload.metrics.accuracy * 100).toFixed(1)}% · F1{' '}
-                    {data.evaluator_metrics.payload.metrics.f1.toFixed(3)} · ROC-AUC{' '}
-                    {data.evaluator_metrics.payload.metrics.roc_auc.toFixed(3)}
-                  </div>
-                  <div className="mt-1 text-xs text-slate-500">
-                    trained on {data.evaluator_metrics.payload.dataset_sources?.length ?? 0} combined dataset(s),{' '}
-                    {Object.values(data.evaluator_metrics.payload.dataset_rows_by_source ?? {}).reduce((a, b) => a + b, 0)} rows
-                  </div>
-                </div>
-              )}
-              {data.evaluator_metrics.network && (
-                <div className="rounded-xl border border-white/10 bg-black/20 p-4">
-                  <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    Evaluator — network/port-scan model
-                  </div>
-                  <div className="mt-1.5 text-sm text-slate-300">
-                    accuracy {(data.evaluator_metrics.network.metrics.accuracy * 100).toFixed(1)}% · F1{' '}
-                    {data.evaluator_metrics.network.metrics.f1.toFixed(3)} · ROC-AUC{' '}
-                    {data.evaluator_metrics.network.metrics.roc_auc.toFixed(3)}
-                  </div>
-                  <div className="mt-1 text-xs text-slate-500">CIC-IDS2017 PortScan, {data.evaluator_metrics.network.metrics.test_rows + data.evaluator_metrics.network.metrics.train_rows} rows</div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* FR01-04: recent activity — the audit log's own last few
+          {/* Recent activity — the audit log's own last few
              entries, same data HistoryPanel's full filter/search view
              reads, just surfaced here without leaving the dashboard. */}
           <div className="mt-5">

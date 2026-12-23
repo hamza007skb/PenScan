@@ -31,6 +31,7 @@ from langchain_core.tools import tool
 from neo4j import AsyncGraphDatabase
 
 import approval
+import db
 import engagements
 import killswitch
 import scope
@@ -63,13 +64,15 @@ def _is_denied(tool_name: str, args: List[str]) -> bool:
 
 
 def _load_allowlist() -> dict:
-    if os.path.exists(settings.ALLOWLIST_PATH):
-        try:
-            with open(settings.ALLOWLIST_PATH) as f:
-                return json.load(f)
-        except Exception:
-            return {}
-    return {}
+    """Backed by Postgres (db.py's allowlist_entries table), not
+    scripts/allowlist.json anymore — edits made from the Allowlist panel
+    (server/routers/allowlist.py's PATCH) take effect here immediately,
+    since both read the same table."""
+    try:
+        return db.load_allowlist_entries()
+    except Exception as e:
+        print(f"[Safety Gate] Postgres unavailable, treating allowlist as empty: {e}")
+        return {}
 
 
 def _violates_allowlist(allowlist: dict, tool_name: str, args: List[str]) -> Optional[str]:
@@ -840,6 +843,9 @@ def build_coded_tools(llm) -> list:
         scope_refusal = _scope_check("nuclei_scan", target_url)
         if scope_refusal:
             return scope_refusal
+        module_refusal = _module_check("web_vuln_scanning", "nuclei_scan", target_url)
+        if module_refusal:
+            return module_refusal
         safe = re.sub(r"[^a-zA-Z0-9_.-]", "_", _target_from_url(target_url))
         out_file = f"/root/output/nuclei_{safe}.jsonl"
         cmd = ["nuclei", "-u", target_url, "-jsonl", "-o", out_file, "-silent"]
@@ -871,6 +877,9 @@ def build_coded_tools(llm) -> list:
         scope_refusal = _scope_check("dalfox_scan", target_url)
         if scope_refusal:
             return scope_refusal
+        module_refusal = _module_check("web_vuln_scanning", "dalfox_scan", target_url)
+        if module_refusal:
+            return module_refusal
         safe = re.sub(r"[^a-zA-Z0-9_.-]", "_", _target_from_url(target_url))
         out_file = f"/root/output/dalfox_{safe}.json"
         cmd = ["dalfox", "url", target_url, "--format", "json", "-o", out_file, "--silence"]
@@ -915,6 +924,9 @@ def build_coded_tools(llm) -> list:
         scope_refusal = _scope_check("access_control_scan", url_template)
         if scope_refusal:
             return scope_refusal
+        module_refusal = _module_check("web_vuln_scanning", "access_control_scan", url_template)
+        if module_refusal:
+            return module_refusal
         if "{id}" not in url_template:
             return ("Refused: url_template must contain the literal '{id}' placeholder, "
                     "e.g. http://host/api/Users/{id}.")
@@ -1146,6 +1158,9 @@ def build_coded_tools(llm) -> list:
         scope_refusal = _scope_check("exploit_finding", target)
         if scope_refusal:
             return scope_refusal
+        module_refusal = _module_check("exploitation", "exploit_finding", target)
+        if module_refusal:
+            return module_refusal
         match_params = {
             "target": target, "category": category, "vuln_type": vuln_type,
             "target_endpoint": target_endpoint, "parameter": parameter,
@@ -1511,6 +1526,9 @@ def build_coded_tools(llm) -> list:
         scope_refusal = _scope_check("attempt_cve_exploit", target)
         if scope_refusal:
             return scope_refusal
+        module_refusal = _module_check("exploitation", "attempt_cve_exploit", target)
+        if module_refusal:
+            return module_refusal
 
         # The match itself (confidence) lives on the working graph as a
         # (:Host)-[:POTENTIALLY_VULNERABLE_TO]->(:CVERef) edge; the full
