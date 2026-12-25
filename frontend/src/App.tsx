@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { activateKillSwitch, checkSession, getToken, logout, onUnauthorized, type Role } from './lib/api'
+import { activateKillSwitch, checkSession, getToken, setToken, logout, onUnauthorized, type Role } from './lib/api'
 import { RunPanel } from './components/RunPanel'
+import { OAuthUsernamePage } from './components/OAuthUsernamePage'
 import { DockerPanel } from './components/DockerPanel'
 import { ReconPanel } from './components/ReconPanel'
 import { HistoryPanel } from './components/HistoryPanel'
@@ -41,12 +42,41 @@ const TABS = [
 
 type TabKey = (typeof TABS)[number]['key']
 
+// Strips one or more query params from the current URL without a
+// reload — used after consuming a one-shot param (auth_token,
+// auth_error, github_connected, ...) from an OAuth-redirect landing, so
+// refreshing the page never re-processes (or re-displays) it.
+function stripQueryParams(names: string[]) {
+  const url = new URL(window.location.href)
+  for (const name of names) url.searchParams.delete(name)
+  window.history.replaceState({}, '', url.toString())
+}
+
 // FR01-06: "restrict access to all system modules to authenticated users
 // only" — nothing below this gate renders until a live session is
 // confirmed. 'checking' avoids a flash of the login form while the
 // initial /api/auth/me call is still in flight on page load.
 function AuthGate({ children }: { children: (username: string, role: Role) => React.ReactNode }) {
   const [status, setStatus] = useState<'checking' | 'anonymous' | { username: string; role: Role }>('checking')
+  // A Google/GitHub sign-in redirect lands back here with a one-time
+  // session token (or an error) in the URL instead of a normal form
+  // submit — consume it once, synchronously, before the usual
+  // getToken()/checkSession() check below ever runs.
+  const [initialAuthError] = useState<string | null>(() => {
+    const params = new URLSearchParams(window.location.search)
+    const authToken = params.get('auth_token')
+    const authError = params.get('auth_error')
+    if (authToken) {
+      setToken(authToken)
+      stripQueryParams(['auth_token'])
+      return null
+    }
+    if (authError) {
+      stripQueryParams(['auth_error'])
+      return authError
+    }
+    return null
+  })
 
   useEffect(() => {
     if (!getToken()) {
@@ -64,6 +94,7 @@ function AuthGate({ children }: { children: (username: string, role: Role) => Re
   if (status === 'anonymous') {
     return (
       <LoginPage
+        initialError={initialAuthError}
         onSuccess={() => checkSession().then((res) => setStatus({ username: res.username, role: res.role }))}
       />
     )
@@ -71,11 +102,40 @@ function AuthGate({ children }: { children: (username: string, role: Role) => Re
   return <>{children(status.username, status.role)}</>
 }
 
+// A brand-new Google/GitHub sign-in lands here with
+// ?oauth_setup_token=...&oauth_suggested_username=... instead of a
+// ready session — shown regardless of whether a session already
+// exists, same as any other "do this one specific thing" landing page.
+function OAuthSetupGate({ children }: { children: React.ReactNode }) {
+  const [setup, setSetup] = useState<{ token: string; suggested: string } | null>(() => {
+    const params = new URLSearchParams(window.location.search)
+    const token = params.get('oauth_setup_token')
+    if (!token) return null
+    return { token, suggested: params.get('oauth_suggested_username') || '' }
+  })
+  if (setup) {
+    return (
+      <OAuthUsernamePage
+        setupToken={setup.token}
+        suggestedUsername={setup.suggested}
+        onDone={() => {
+          stripQueryParams(['oauth_setup_token', 'oauth_suggested_username'])
+          setSetup(null)
+          window.location.reload()
+        }}
+      />
+    )
+  }
+  return <>{children}</>
+}
+
 function App() {
   return (
-    <AuthGate>
-      {(username, role) => <Dashboard username={username} role={role} />}
-    </AuthGate>
+    <OAuthSetupGate>
+      <AuthGate>
+        {(username, role) => <Dashboard username={username} role={role} />}
+      </AuthGate>
+    </OAuthSetupGate>
   )
 }
 

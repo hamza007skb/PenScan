@@ -1,0 +1,27 @@
+[Unit]
+Description=PenScan FastAPI backend
+# Needs Docker (the lab infra containers) up first, but doesn't hard-fail
+# if Docker is still starting — server/main.py's own lifespan already
+# retries the Postgres connection for up to ~20s on startup.
+After=docker.service network-online.target
+Wants=docker.service network-online.target
+
+[Service]
+Type=simple
+User=penscan
+Group=penscan
+WorkingDirectory=/opt/penscan
+Environment=PYTHONUNBUFFERED=1
+# --host 127.0.0.1 on purpose: Caddy (deploy/Caddyfile) is the only
+# thing that should ever reach this directly. Binding 0.0.0.0 here
+# would put the API straight on the public internet, bypassing Caddy's
+# TLS and the host-port restrictions in deploy/docker-compose.prod.yml
+# entirely.
+ExecStart=/opt/penscan/.venv/bin/uvicorn server.main:app --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:/var/log/penscan/backend.log
+StandardError=append:/var/log/penscan/backend.log
+
+[Install]
+WantedBy=multi-user.target

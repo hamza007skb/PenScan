@@ -1,0 +1,53 @@
+# Production hardening override — rebinds every container's host port
+# from "every network interface" (Docker's default for a bare
+# "8081:80"-style mapping) to 127.0.0.1 only, so none of this lab's own
+# infrastructure or pentest targets are ever reachable from the public
+# internet. Only Caddy (deploy/Caddyfile, ports 80/443) and the backend
+# behind it are meant to be internet-facing — everything below is either
+# a database the app itself talks to, or a target only the Kali
+# container (same docker network) is ever supposed to reach.
+#
+# Use alongside the base file, never alone:
+#   docker compose -f docker/docker-compose.yml -f deploy/docker-compose.prod.yml up -d
+#
+# (deploy/setup.sh does this for you.)
+
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:5433:5432"
+
+  dvwa:
+    ports:
+      - "127.0.0.1:8081:80"
+
+  juice-shop:
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  vulnerable-host:
+    ports:
+      - "127.0.0.1:2222:22"
+      - "127.0.0.1:8083:80"   # moved off host port 80 — Caddy owns 80/443 in production
+
+  neo4j:
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+
+  neo4j-knowledge:
+    ports:
+      - "127.0.0.1:7475:7474"
+      - "127.0.0.1:7688:7687"
+
+  minio:
+    ports:
+      - "127.0.0.1:9000:9000"
+
+  milvus:
+    ports:
+      - "127.0.0.1:19530:19530"
+
+  hrms-web:
+    ports:
+      - "127.0.0.1:8082:8080"

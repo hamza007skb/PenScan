@@ -18,6 +18,7 @@ class CreateUserRequest(BaseModel):
     username: str
     password: str
     role: str = "user"
+    email: Optional[str] = None
 
 
 class UpdateUserRequest(BaseModel):
@@ -36,7 +37,10 @@ async def create_user(payload: CreateUserRequest):
         raise HTTPException(status_code=400, detail=f"role must be one of {auth.VALID_ROLES}.")
     if not payload.username or not payload.password:
         raise HTTPException(status_code=400, detail="username and password are required.")
-    if not auth.create_user(payload.username, payload.password, role=payload.role):
+    weakness = auth.validate_password_strength(payload.password)
+    if weakness:
+        raise HTTPException(status_code=400, detail=weakness)
+    if not auth.create_user(payload.username, payload.password, role=payload.role, email=payload.email):
         raise HTTPException(status_code=409, detail=f"User '{payload.username}' already exists.")
     return {"ok": True, "username": payload.username, "role": payload.role}
 
@@ -56,6 +60,9 @@ async def update_user(username: str, payload: UpdateUserRequest):
     if payload.password is not None:
         if not payload.password:
             raise HTTPException(status_code=400, detail="password cannot be empty.")
+        weakness = auth.validate_password_strength(payload.password)
+        if weakness:
+            raise HTTPException(status_code=400, detail=weakness)
         auth.set_password(username, payload.password)
     return {"ok": True}
 

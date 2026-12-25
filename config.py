@@ -176,6 +176,48 @@ class Settings:
     # Where the browser lands after the OAuth round-trip completes.
     FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:5173")
 
+    # --- Google OAuth App (server/routers/auth.py) — "Sign in with
+    # Google" for login/signup, separate from the GitHub App above (that
+    # one is about cloning private repos, this one is only about
+    # identity). Register a real OAuth Client at
+    # console.cloud.google.com (Authorized redirect URI matching
+    # GOOGLE_OAUTH_CALLBACK_URL below) and put its Client ID/Secret in
+    # .env — empty by default, so the "Sign in with Google" button just
+    # reports "not configured" instead of this being a silent footgun on
+    # a fresh checkout.
+    GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "")
+    GOOGLE_CLIENT_SECRET: str = os.getenv("GOOGLE_CLIENT_SECRET", "")
+    GOOGLE_OAUTH_CALLBACK_URL: str = os.getenv(
+        "GOOGLE_OAUTH_CALLBACK_URL", "http://localhost:8000/api/auth/google/callback"
+    )
+
+    # --- Outbound email (email_service.py) — forgot-password links today,
+    # anything else that needs to reach a user's inbox later. Plain SMTP,
+    # not a provider SDK, so any real mailbox (Gmail with an app password,
+    # SendGrid/Mailgun's SMTP relay, a company mail server, ...) works
+    # without a code change. SMTP_HOST empty by default: email_service.py
+    # then prints the message (and the real reset link) to the server
+    # console instead of actually sending it, so forgot-password is
+    # testable on a fresh checkout with zero setup, and a real mailbox is
+    # a config change away, not a code change.
+    SMTP_HOST: str = os.getenv("SMTP_HOST", "")
+    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_USERNAME: str = os.getenv("SMTP_USERNAME", "")
+    SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
+    SMTP_USE_TLS: bool = os.getenv("SMTP_USE_TLS", "true").lower() == "true"
+    SMTP_FROM_ADDRESS: str = os.getenv("SMTP_FROM_ADDRESS", "PenScan <noreply@penscan.local>")
+
+    # How long a one-time email code (otp.py) stays valid — for both
+    # signup verification and forgot-password — before it's rejected;
+    # long enough to actually receive and type in the email, short
+    # enough that a stale, unused code isn't a standing risk.
+    OTP_TTL_SECONDS: int = int(os.getenv("OTP_TTL_SECONDS", str(10 * 60)))
+
+    # How long a "choose a username" step stays open after a brand-new
+    # Google/GitHub sign-in (server/routers/auth.py's
+    # _pending_oauth_signups) before the operator has to start over.
+    OAUTH_SIGNUP_TTL_SECONDS: int = int(os.getenv("OAUTH_SIGNUP_TTL_SECONDS", str(10 * 60)))
+
     # --- Engagements (engagements.py) ---
     ENGAGEMENTS_PATH: str = os.getenv("ENGAGEMENTS_PATH", "scripts/engagements.json")
 

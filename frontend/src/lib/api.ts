@@ -88,10 +88,27 @@ export async function login(username: string, password: string): Promise<{ token
   return res
 }
 
-export async function signup(username: string, password: string): Promise<{ token: string; username: string; role: Role }> {
-  const res = await request<{ token: string; username: string; role: Role }>('/api/auth/signup', {
+// Step 1 of 2 — doesn't log anyone in yet, just stages the account and
+// emails a 6-digit code; signupVerify() below is what actually creates
+// it and returns a session.
+export function signup(username: string, password: string, email: string) {
+  return request<{ ok: true; message: string }>('/api/auth/signup', {
     method: 'POST',
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({ username, password, email }),
+  })
+}
+
+export function resendSignupOtp(email: string) {
+  return request<{ ok: true; message: string }>('/api/auth/signup/resend', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  })
+}
+
+export async function signupVerify(email: string, otp: string): Promise<{ token: string; username: string; role: Role }> {
+  const res = await request<{ token: string; username: string; role: Role }>('/api/auth/signup/verify', {
+    method: 'POST',
+    body: JSON.stringify({ email, otp }),
   })
   setToken(res.token)
   return res
@@ -109,12 +126,50 @@ export function checkSession() {
   return request<{ username: string; role: Role }>('/api/auth/me')
 }
 
+// Step 1 of 2 — emails a 6-digit code (not a link); resetPassword()
+// below takes that code directly, no separate landing page involved.
+export function forgotPassword(email: string) {
+  return request<{ ok: true; message: string }>('/api/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  })
+}
+
+export function resetPassword(email: string, otp: string, newPassword: string) {
+  return request<{ ok: true }>('/api/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ email, otp, new_password: newPassword }),
+  })
+}
+
+export async function completeOAuthSignup(setupToken: string, username: string): Promise<{ token: string; username: string; role: Role }> {
+  const res = await request<{ token: string; username: string; role: Role }>('/api/auth/oauth/complete-signup', {
+    method: 'POST',
+    body: JSON.stringify({ setup_token: setupToken, username }),
+  })
+  setToken(res.token)
+  return res
+}
+
+// Full-page navigations — same reasoning as githubLoginUrl() below:
+// these aren't fetch() calls, the browser is sent straight to the
+// backend, which redirects to the provider and back.
+export function googleLoginUrl(): string {
+  return `${API_BASE}/api/auth/google/login`
+}
+
+export function githubSigninUrl(): string {
+  return `${API_BASE}/api/github/signin`
+}
+
 // --- user management (admin-only) ---
 
 export interface UserRecord {
   username: string
   role: Role
   created_at: string | null
+  email?: string | null
+  auth_provider?: 'local' | 'google' | 'github'
 }
 
 export function listUsers() {

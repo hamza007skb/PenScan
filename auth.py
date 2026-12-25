@@ -1,7 +1,8 @@
 """
 FR01 User Authentication — username/password login, validated against
-stored records. NFR02-03: passwords are stored as a bcrypt hash, never
-plaintext.
+stored records, plus Google/GitHub sign-in (server/routers/auth.py) and a
+forgot-password flow (password_reset.py + email_service.py). NFR02-03:
+passwords are stored as a bcrypt hash, never plaintext.
 
 Backed by Postgres (db.py's users table), not scripts/users.json anymore —
 every function below still reads/writes through _load_users()/
@@ -16,6 +17,8 @@ multi-user support *was* the admin, so that's the correct backward-
 compat default, not an arbitrary one.
 """
 import datetime
+import re
+import secrets
 from typing import Optional
 
 import bcrypt
@@ -24,6 +27,35 @@ import db
 from config import settings
 
 VALID_ROLES = ("admin", "user")
+VALID_AUTH_PROVIDERS = ("local", "google", "github")
+
+_PASSWORD_RULES: list[tuple[re.Pattern, str]] = [
+    (re.compile(r".{8,}"), "at least 8 characters"),
+    (re.compile(r"[A-Z]"), "an uppercase letter"),
+    (re.compile(r"[a-z]"), "a lowercase letter"),
+    (re.compile(r"\d"), "a digit"),
+    (re.compile(r"[^A-Za-z0-9]"), "a special character"),
+]
+
+
+def validate_password_strength(password: str) -> Optional[str]:
+    """Returns a human-readable reason the password is too weak, or None
+    if it passes every rule. Checked server-side on every path that sets
+    a password (signup, admin-set, self-service reset) — the frontend's
+    own live checklist is a UX convenience, not the real enforcement."""
+    missing = [desc for pattern, desc in _PASSWORD_RULES if not pattern.search(password or "")]
+    if missing:
+        return "Password must have " + ", ".join(missing) + "."
+    return None
+
+
+def _unusable_password_hash() -> str:
+    """A real bcrypt hash of a random string nobody will ever type — used
+    for a Google/GitHub-created account so `password_hash` never has to
+    become nullable, while verify_credentials() still correctly refuses
+    every password for that account (it was never issued one) unless
+    they later set one via /reset-password."""
+    return bcrypt.hashpw(secrets.token_urlsafe(32).encode(), bcrypt.gensalt()).decode()
 
 
 def _load_users() -> dict:
@@ -38,21 +70,50 @@ def _save_users(users: dict) -> None:
     db.save_users(users)
 
 
-def create_user(username: str, password: str, role: str = "user") -> bool:
-    """Returns False if the username already exists."""
+def create_user(
+    username: str, password: Optional[str] = None, role: str = "user",
+    email: Optional[str] = None, auth_provider: str = "local",
+) -> bool:
+    """Returns False if the username already exists. `password=None` is
+    only valid for a non-local `auth_provider` (Google/GitHub sign-in
+    creating the account on first login) — it gets a real but unusable
+    hash instead (see _unusable_password_hash); a local signup always
+    needs a real password, already validated by the caller."""
     if role not in VALID_ROLES:
         raise ValueError(f"role must be one of {VALID_ROLES}, got {role!r}")
+    if auth_provider not in VALID_AUTH_PROVIDERS:
+        raise ValueError(f"auth_provider must be one of {VALID_AUTH_PROVIDERS}, got {auth_provider!r}")
+    if password is None and auth_provider == "local":
+        raise ValueError("a local account needs a real password")
     users = _load_users()
     if username in users:
         return False
-    hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+    hashed = _unusable_password_hash() if password is None else bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
     users[username] = {
         "password_hash": hashed,
         "role": role,
         "created_at": datetime.datetime.now().isoformat(),
+        "email": email,
+        "auth_provider": auth_provider,
     }
     _save_users(users)
     return True
+
+
+def find_username_by_email(email: str) -> Optional[str]:
+    """Used by both the OAuth callbacks (find-or-create by email) and
+    /forgot-password (look up who to email a reset link to)."""
+    if not email:
+        return None
+    email_lower = email.lower()
+    for username, record in _load_users().items():
+        if (record.get("email") or "").lower() == email_lower:
+            return username
+    return None
+
+
+def get_user_email(username: str) -> Optional[str]:
+    return _load_users().get(username, {}).get("email")
 
 
 def verify_credentials(username: str, password: str) -> bool:
@@ -79,9 +140,11 @@ def get_user_role(username: str) -> Optional[str]:
 
 
 def list_users() -> list[dict]:
-    """Username/role/created_at only — never the password hash."""
+    """Username/role/created_at/email/auth_provider only — never the
+    password hash."""
     return [
-        {"username": u, "role": r.get("role", "admin"), "created_at": r.get("created_at")}
+        {"username": u, "role": r.get("role", "admin"), "created_at": r.get("created_at"),
+         "email": r.get("email"), "auth_provider": r.get("auth_provider") or "local"}
         for u, r in _load_users().items()
     ]
 

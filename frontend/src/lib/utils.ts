@@ -22,3 +22,25 @@ export function formatTimestamp(raw: string | null | undefined): string {
   const timePart = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true })
   return `${datePart}, ${timePart}`
 }
+
+// Mirrors auth.py's validate_password_strength() rule-for-rule — this is
+// a live UX checklist only; the backend re-validates independently on
+// every signup/reset and is the real enforcement.
+export interface PasswordRule {
+  label: string
+  met: boolean
+}
+
+export function passwordRules(password: string): PasswordRule[] {
+  return [
+    { label: 'At least 8 characters', met: password.length >= 8 },
+    { label: 'An uppercase letter', met: /[A-Z]/.test(password) },
+    { label: 'A lowercase letter', met: /[a-z]/.test(password) },
+    { label: 'A digit', met: /\d/.test(password) },
+    { label: 'A special character', met: /[^A-Za-z0-9]/.test(password) },
+  ]
+}
+
+export function isPasswordStrong(password: string): boolean {
+  return passwordRules(password).every((r) => r.met)
+}

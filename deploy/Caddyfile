@@ -1,0 +1,56 @@
+
+# Reverse proxy + automatic HTTPS for PenScan.
+#
+# Caddy gets a free Let's Encrypt certificate for this domain on its own
+# the first time it starts — no certbot, no manual renewal, nothing else
+# to configure. Only this file (port 443/80) needs to be reachable from
+# the public internet; everything it proxies to (the backend on 8000,
+# and every infra container in docker/docker-compose.yml) stays bound to
+# 127.0.0.1 — see docker-compose.prod.yml and penscan-backend.service
+# for that half.
+#
+# Before using this: point an A record for the subdomain you're using
+# (e.g. penscan.cachebrains.com) at this VM's public IP, and replace the
+# domain below with it.
+
+penscan.cachebrains.com {
+	encode gzip zstd
+
+	# The FastAPI backend — every REST + SSE endpoint. Proxied first and
+	# more specifically than the catch-all below, so it's never shadowed
+	# by the frontend's static-file fallback.
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8000 {
+			# Server-Sent Events (the live run log, approval requests) need
+			# the connection kept open and unbuffered end to end, not
+			# collected and replayed once the stream ends.
+			flush_interval -1
+		}
+	}
+
+	handle /docs* {
+		reverse_proxy 127.0.0.1:8000
+	}
+
+	handle /openapi.json {
+		reverse_proxy 127.0.0.1:8000
+	}
+
+	# The built frontend (frontend/dist, produced by `npm run build` — see
+	# deploy/setup.sh). No client-side router is in use (App.tsx switches
+	# tabs by plain state, not by URL path), so every other path just
+	# serves index.html — including an OAuth redirect landing on "/" with
+	# a query string, which the app already reads at load time.
+	handle {
+		root * /opt/penscan/frontend/dist
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output file /var/log/caddy/penscan.log {
+			roll_size 10mb
+			roll_keep 5
+		}
+	}
+}

@@ -47,6 +47,16 @@ users_table = Table(
     # each account's own scans are scoped by their OWN active engagement,
     # not one shared across everyone.
     Column("active_engagement_id", String, nullable=True),
+    # Required at signup for every new account (password-reset emails and
+    # OAuth account-linking both need one); nullable only because an
+    # account migrated from the pre-email JSON store has none on record.
+    Column("email", String, nullable=True),
+    # "local" | "google" | "github" — which signup path created this
+    # account. A Google/GitHub account still gets a real row here with a
+    # random, never-used password_hash (see auth.py's _unusable_password_
+    # hash) so it can be found/linked by email on a later OAuth login,
+    # and so password_hash itself never has to become nullable.
+    Column("auth_provider", String, nullable=True),
 )
 
 engagements_table = Table(
@@ -123,6 +133,8 @@ def _add_missing_columns() -> None:
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS active_engagement_id VARCHAR",
         "ALTER TABLE engagements ADD COLUMN IF NOT EXISTS owner VARCHAR",
         "ALTER TABLE deployed_targets ADD COLUMN IF NOT EXISTS owner VARCHAR",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_provider VARCHAR",
     ]
     with _engine.begin() as conn:
         for stmt in statements:
@@ -161,7 +173,8 @@ def _migrate_from_json_once() -> None:
                     {"username": u, "password_hash": r["password_hash"], "role": r.get("role", "admin"),
                      "created_at": r.get("created_at"), "github_token": r.get("github_token"),
                      "github_username": r.get("github_username"),
-                     "active_engagement_id": legacy_active_id}
+                     "active_engagement_id": legacy_active_id,
+                     "email": r.get("email"), "auth_provider": r.get("auth_provider", "local")}
                     for u, r in users.items()
                 ]
                 if rows:
@@ -229,6 +242,7 @@ def load_users() -> dict:
         r["username"]: {
             "password_hash": r["password_hash"], "role": r["role"], "created_at": r["created_at"],
             "active_engagement_id": r["active_engagement_id"],
+            "email": r["email"], "auth_provider": r["auth_provider"] or "local",
             **({"github_token": r["github_token"]} if r["github_token"] else {}),
             **({"github_username": r["github_username"]} if r["github_username"] else {}),
         }
@@ -249,7 +263,8 @@ def save_users(users: dict) -> None:
                 {"username": u, "password_hash": r["password_hash"], "role": r.get("role", "user"),
                  "created_at": r.get("created_at"), "github_token": r.get("github_token"),
                  "github_username": r.get("github_username"),
-                 "active_engagement_id": r.get("active_engagement_id")}
+                 "active_engagement_id": r.get("active_engagement_id"),
+                 "email": r.get("email"), "auth_provider": r.get("auth_provider")}
                 for u, r in users.items()
             ]
             conn.execute(users_table.insert(), rows)

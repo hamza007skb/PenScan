@@ -88,7 +88,9 @@ export function UsersPanel({ currentUsername }: { currentUsername: string }) {
               <thead className="bg-white/[0.03] text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-4 py-2.5">Username</th>
+                  <th className="px-4 py-2.5">Email</th>
                   <th className="px-4 py-2.5">Role</th>
+                  <th className="px-4 py-2.5">Signed up via</th>
                   <th className="px-4 py-2.5">Created</th>
                   <th className="px-4 py-2.5 text-right">Actions</th>
                 </tr>
@@ -102,9 +104,11 @@ export function UsersPanel({ currentUsername }: { currentUsername: string }) {
                         <span className="ml-2 text-xs text-slate-500">(you)</span>
                       )}
                     </td>
+                    <td className="px-4 py-2.5 text-slate-400">{u.email || '—'}</td>
                     <td className="px-4 py-2.5">
                       <Badge tone={u.role === 'admin' ? 'info' : 'neutral'}>{u.role}</Badge>
                     </td>
+                    <td className="px-4 py-2.5 text-slate-400 capitalize">{u.auth_provider || 'local'}</td>
                     <td className="px-4 py-2.5 text-slate-400">
                       {u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}
                     </td>
