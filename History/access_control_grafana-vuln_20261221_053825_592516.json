@@ -1,9 +1,0 @@
-{
-  "technique": "access_control",
-  "target": "grafana-vuln",
-  "command": [
-    "python3",
-    "<idor_probe>"
-  ],
-  "result": "[{\"id\": 1, \"status\": 404, \"len\": 24, \"snippet\": \"{\\\"message\\\":\\\"Not found\\\"}\\n\"}, {\"id\": 2, \"status\": 404, \"len\": 24, \"snippet\": \"{\\\"message\\\":\\\"Not found\\\"}\\n\"}, {\"id\": 3, \"status\": 404, \"len\": 24, \"snippet\": \"{\\\"message\\\":\\\"Not found\\\"}\\n\"}, {\"id\": 4, \"status\": 404, \"len\": 24, \"snippet\": \"{\\\"message\\\":\\\"Not found\\\"}\\n\"}, {\"id\": 5, \"status\": 404, \"len\": 24, \"snippet\": \"{\\\"message\\\":\\\"Not found\\\"}\\n\"}, {\"id\": 6, \"status\": 404, \"len\": 24, \"snippet\": \"{\\\"message\\\":\\\"Not found\\\"}\\n\"}]\n"
-}

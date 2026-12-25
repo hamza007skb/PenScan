@@ -1,8 +1,0 @@
-{
-  "run_id": "01a22118-c803-71c7-8a8c-28bd3d18c9e5",
-  "event": "response",
-  "texts": [
-    "The finding has been successfully stored regarding the lack of exploitable IDOR vulnerabilities in the Bludit application. Here's a summary:\n\n### Summary of Findings\n- **Category**: Broken Access Control\n- **Vuln Type**: IDOR\n- **Endpoints Tested**: \n  - `/ajax/user.php?id={id}`\n  - `/ajax/admin/dashboard.php?id={id}`\n  - `/ajax/admin/settings.php?id={id}`\n  - `/ajax/admin/users.php?id={id}`\n- **Evidence**: No exploitable IDs returned distinct bodies.\n- **Severity**: Medium\n\nNext, I will attempt to explore the presence of any additional features or functionality that may be present in the directories scanned, ensuring we cover as much potential access control exploration as possible. Let's check the `_ajax` directories again for other possible endpoints."
-  ],
-  "timestamp": "2026-11-28T12:40:11.355228"
-}

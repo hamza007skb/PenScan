@@ -1,8 +1,0 @@
-{
-  "run_id": "01a22184-fe46-7123-8d1a-4cbf27173f7f",
-  "event": "response",
-  "texts": [
-    "I attempted to conduct an IDOR check for broken access controls against several endpoints on DVWA. Here are the results of the tests: \n\n1. **Endpoints Tested**:\n   - `http://dvwa/users/{id}`\n   - `http://dvwa/accounts/{id}`\n   - `http://dvwa/api/items/{id}`\n   - `http://dvwa/profile.php?id={id}`\n   - `http://dvwa/articles/{id}`\n   - `http://dvwa/admin/{id}`\n\n2. **Findings**:\n   - All tested endpoints returned a **404 Not Found** status for the user IDs tested (1-6), indicating a lack of valid responses to assess for unauthorized access.\n\nGiven that there were no successful attempts at retrieving distinct bodies or a valid response that could indicate broken access, I will store the findings accordingly with the collected evidence. \n\nNow I will record these findings."
-  ],
-  "timestamp": "2026-11-28T14:38:24.355561"
-}

@@ -1,8 +1,0 @@
-{
-  "run_id": "01a2201c-e5a3-7342-8bf2-2340532cef60",
-  "event": "response",
-  "texts": [
-    "This penetration test report outlines the security assessment of the Bludit platform, which is hosted on Apache httpd version 2.4.69. A critical remote code execution vulnerability (CVE-2026-126714) was identified, attributed to the use of an affected PHP version. While exploitation has not occurred, the presence of this vulnerability poses a significant risk to the system. It is recommended that the organization review this finding against OWASP guidance and undertake appropriate remediation measures to mitigate the risk effectively."
-  ],
-  "timestamp": "2026-11-28T08:04:56.262871"
-}

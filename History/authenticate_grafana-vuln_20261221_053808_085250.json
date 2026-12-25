@@ -1,9 +1,0 @@
-{
-  "technique": "authenticate",
-  "target": "grafana-vuln",
-  "command": [
-    "python3",
-    "<login>"
-  ],
-  "result": "{\"ok\": true, \"status\": 200, \"token\": null, \"cookie\": \"grafana_session=38f517bb08d5733b482fce30c95fd10a\", \"body\": \"{\\\"message\\\":\\\"Logged in\\\"}\"}\n"
-}

@@ -1,8 +1,0 @@
-{
-  "run_id": "01a21fe3-126d-7188-920a-6f36f507ada8",
-  "event": "response",
-  "texts": [
-    "{\"dockerfile\":\"FROM php:8.3-apache\\nRUN apt-get update && apt-get install -y --no-install-recommends libzip-dev libpng-dev libonig-dev unzip && docker-php-ext-install mbstring gd zip && a2enmod rewrite && rm -rf /var/lib/apt/lists/*\\nCOPY . /var/www/html/\\nRUN chown -R www-data:www-data /var/www/html\\nEXPOSE 80\\nCMD [\\\"apache2-foreground\\\"]\",\"port\":80,\"env\":[],\"notes\":\"Detected PHP application served by Apache using the provided build rules.\"}"
-  ],
-  "timestamp": "2026-11-28T07:01:48.374423"
-}

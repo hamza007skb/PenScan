@@ -6,13 +6,18 @@
 #
 # Usage (as a normal sudo-capable user, NOT as root directly):
 #   git clone <your repo url> penscan && cd penscan
-#   sudo bash deploy/setup.sh
+#   git checkout production   # the branch this VM always tracks — see deploy/README.md
+#   cp deploy/.env.production.example .env && nano .env
+#   sudo bash deploy/setup.sh <your repo's clone URL>
 #
 # What this does, in order:
 #   1. Installs Docker + Docker Compose plugin, Caddy, Python 3.11, Node.
 #   2. Creates a dedicated unprivileged `penscan` system user/group that
 #      owns the app and runs the backend (never as root).
-#   3. Copies the repo to /opt/penscan (if not already run from there).
+#   3. Clones the repo straight into /opt/penscan as a real git checkout
+#      of the `production` branch (not a one-off copy) — this is what
+#      lets deploy/redeploy.sh, and the GitHub Actions workflow that
+#      calls it, just `git fetch && git reset --hard` on every deploy.
 #   4. Sets up the Python venv + pip install, and the frontend's
 #      production build (npm run build, NOT the dev server).
 #   5. Brings up the lab infra via docker compose, with
@@ -20,20 +25,34 @@
 #   6. Installs + enables the systemd unit for the backend.
 #   7. Installs the Caddyfile and reloads Caddy (this is also the step
 #      that obtains the Let's Encrypt certificate, the first time).
+#   8. Generates a dedicated SSH keypair for the `penscan` user and a
+#      narrow sudoers rule letting it restart just its own backend
+#      service — this is what the GitHub Actions deploy workflow
+#      authenticates as later. Prints the private key once, at the end,
+#      to paste into a GitHub secret — it is never written anywhere
+#      else on disk readable by anyone but `penscan` itself.
 #
 # What it deliberately does NOT do: write your .env for you. Copy
 # deploy/.env.production.example to .env and fill in every placeholder
-# BEFORE running this, or the backend will start with no LLM key, no
-# OAuth, no email — see that file's own comments.
+# in the repo you ran this from BEFORE running this script, or the
+# backend will start with no LLM key, no OAuth, no email — see that
+# file's own comments.
 
 set -euo pipefail
 
 APP_DIR="/opt/penscan"
 APP_USER="penscan"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_URL="${1:-}"
 
 if [ "$(id -u)" -ne 0 ]; then
-  echo "Run this with sudo: sudo bash deploy/setup.sh" >&2
+  echo "Run this with sudo: sudo bash deploy/setup.sh <repo-url>" >&2
+  exit 1
+fi
+
+if [ -z "$REPO_URL" ] && [ ! -d "$APP_DIR/.git" ]; then
+  echo "Usage: sudo bash deploy/setup.sh <your repo's clone URL>" >&2
+  echo "(only needed the first time — $APP_DIR isn't a git checkout yet)" >&2
   exit 1
 fi
 
@@ -81,10 +100,15 @@ id -u "$APP_USER" >/dev/null 2>&1 || useradd --system --create-home --shell /bin
 usermod -aG docker "$APP_USER"
 
 echo "==> Placing the app at $APP_DIR..."
-if [ "$REPO_DIR" != "$APP_DIR" ]; then
-  mkdir -p "$APP_DIR"
-  rsync -a --exclude 'frontend/node_modules' --exclude 'frontend/dist' --exclude '.venv' \
-    "$REPO_DIR"/ "$APP_DIR"/
+if [ ! -d "$APP_DIR/.git" ]; then
+  # First run: a real clone, not a copy — redeploys from here on are a
+  # plain `git fetch`/`reset` against this same checkout (deploy/redeploy.sh).
+  sudo -u "$APP_USER" git clone --branch production "$REPO_URL" "$APP_DIR"
+elif [ "$REPO_DIR" != "$APP_DIR" ]; then
+  # Re-running the script from a fresh clone elsewhere, against an
+  # already-set-up VM: just hand over this run's .env, leave the
+  # existing $APP_DIR checkout (and its git history/remote) alone.
+  cp "$REPO_DIR/.env" "$APP_DIR/.env"
 fi
 chown -R "$APP_USER":"$APP_USER" "$APP_DIR"
 
@@ -131,6 +155,23 @@ chown caddy:caddy /var/log/caddy
 systemctl enable --now caddy
 systemctl reload caddy
 
+echo "==> Setting up CI deploy access for the penscan user..."
+SSH_KEY_PATH="/home/$APP_USER/.ssh/id_ed25519_deploy"
+if [ ! -f "$SSH_KEY_PATH" ]; then
+  sudo -u "$APP_USER" mkdir -p "/home/$APP_USER/.ssh"
+  sudo -u "$APP_USER" ssh-keygen -t ed25519 -N "" -C "github-actions-deploy" -f "$SSH_KEY_PATH"
+  sudo -u "$APP_USER" bash -c "cat '$SSH_KEY_PATH.pub' >> /home/$APP_USER/.ssh/authorized_keys"
+  sudo -u "$APP_USER" chmod 600 "/home/$APP_USER/.ssh/authorized_keys"
+fi
+# GitHub Actions needs to run `systemctl restart penscan-backend` without a
+# password — narrowed to exactly that one command, nothing else, so a
+# compromised deploy key can restart the service and nothing more.
+cat > /etc/sudoers.d/penscan-deploy <<EOF
+$APP_USER ALL=(root) NOPASSWD: /usr/bin/systemctl restart penscan-backend
+EOF
+chmod 440 /etc/sudoers.d/penscan-deploy
+visudo -cf /etc/sudoers.d/penscan-deploy
+
 echo "==> Done."
 echo "Check status with:"
 echo "  systemctl status penscan-backend"
@@ -139,3 +180,11 @@ echo "  docker ps"
 echo "  tail -f /var/log/penscan/backend.log"
 echo "  tail -f /var/log/caddy/penscan.log"
 echo "Visit: https://$(grep -m1 -oE '^[a-zA-Z0-9.-]+' "$APP_DIR/deploy/Caddyfile")"
+echo
+echo "==> One-time: add these 3 GitHub Actions secrets (repo Settings →"
+echo "    Secrets and variables → Actions) so pushes to 'production' auto-deploy:"
+echo "      PROD_HOST     = $(curl -s -4 ifconfig.me || echo '<this VM'"'"'s public IP>')"
+echo "      PROD_SSH_USER = $APP_USER"
+echo "      PROD_SSH_KEY  = the private key printed below (paste it whole, including the BEGIN/END lines)"
+echo
+cat "$SSH_KEY_PATH"

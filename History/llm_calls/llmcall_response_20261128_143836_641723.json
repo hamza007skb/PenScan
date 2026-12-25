@@ -1,8 +1,0 @@
-{
-  "run_id": "01a22185-4eb2-76f1-9523-f0cb7064feb0",
-  "event": "response",
-  "texts": [
-    "The final report for the DVWA assessment has been successfully generated and saved. You can find it in the following location: \n\n**Report Location**: [History/reports/report_dvwa_20261128_143833.md](sandbox:/History/reports/report_dvwa_20261128_143833.md)\n\nIf you need further assistance or have any other inquiries, feel free to ask!"
-  ],
-  "timestamp": "2026-11-28T14:38:36.641723"
-}

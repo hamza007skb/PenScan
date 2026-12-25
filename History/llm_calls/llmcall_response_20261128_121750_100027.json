@@ -1,8 +1,0 @@
-{
-  "run_id": "01a22104-68d2-7191-99e1-f94509d7cfc5",
-  "event": "response",
-  "texts": [
-    "This penetration test report for the Bludit application identifies several security vulnerabilities, primarily stemming from a misconfiguration and a potential remote code execution (RCE) risk. Notably, the .git configuration file is exposed, which represents a medium severity security misconfiguration that requires immediate remediation by restricting access. Additionally, high-severity risks were identified related to CVE-2026-126714, with confirmed preconditions for exploitation, although full execution was not achieved during the test. Remediation efforts should align with OWASP guidance to address these findings and strengthen the overall security posture."
-  ],
-  "timestamp": "2026-11-28T12:17:50.100027"
-}

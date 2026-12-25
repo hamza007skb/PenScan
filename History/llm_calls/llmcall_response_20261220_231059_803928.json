@@ -1,8 +1,0 @@
-{
-  "run_id": "01a294a6-50e5-7381-a3a5-32c5f4708763",
-  "event": "response",
-  "texts": [
-    "This penetration test report for the Juice Shop application identified several security misconfigurations, primarily revolving around unauthorized access to endpoints and the exposure of sensitive files, including the Prometheus metrics and the public Swagger API documentation. Notably, a critical vulnerability concerning the lack of authorization checks on product access could allow unauthorized users to retrieve sensitive product information. Recommendations include removing or restricting access to exposed endpoints, implementing standard security headers, and ensuring server-side verification of access controls to mitigate risk. Immediate remediation is essential to enhance the overall security posture of the application."
-  ],
-  "timestamp": "2026-12-20T23:10:59.803928"
-}

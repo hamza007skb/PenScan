@@ -1,9 +1,0 @@
-{
-  "technique": "access_control",
-  "target": "spring4shell-vuln",
-  "command": [
-    "python3",
-    "<idor_probe>"
-  ],
-  "result": "[{\"id\": 1, \"status\": 404, \"len\": 682, \"snippet\": \"<!doctype html><html lang=\\\"en\\\"><head><title>HTTP Status 404 \\u2013 Not Found</title\"}, {\"id\": 2, \"status\": 404, \"len\": 682, \"snippet\": \"<!doctype html><html lang=\\\"en\\\"><head><title>HTTP Status 404 \\u2013 Not Found</title\"}, {\"id\": 3, \"status\": 404, \"len\": 682, \"snippet\": \"<!doctype html><html lang=\\\"en\\\"><head><title>HTTP Status 404 \\u2013 Not Found</title\"}, {\"id\": 4, \"status\": 404, \"len\": 682, \"snippet\": \"<!doctype html><html lang=\\\"en\\\"><head><title>HTTP Status 404 \\u2013 Not Found</title\"}, {\"id\": 5, \"status\": 404, \"len\": 682, \"snippet\": \"<!doctype html><html lang=\\\"en\\\"><head><title>HTTP Status 404 \\u2013 Not Found</title\"}, {\"id\": 6, \"status\": 404, \"len\": 682, \"snippet\": \"<!doctype html><html lang=\\\"en\\\"><head><title>HTTP Status 404 \\u2013 Not Found</title\"}]\n"
-}

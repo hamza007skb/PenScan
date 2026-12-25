@@ -1,8 +1,0 @@
-{
-  "run_id": "01a22017-d99f-77a6-a339-d98aed3be519",
-  "event": "response",
-  "texts": [
-    "The penetration testing of the target \"bludit\" has been completed. Here\u2019s a summary of the findings:\n\n1. **CVE-2026-126714 (phpAfterShell)**:  \n   - **Type**: Session Vulnerability  \n   - **Impact**: Confirmed exploitable precondition for remote code execution via session.upload_progress.  \n   - **Evidence**: Attack primitives sent, successful request responses observed, but server-side execution was not confirmed.  \n   - **Severity**: High  \n\n2. **CVE-2024-4577 (PHP-CGI argument injection RCE)**:  \n   - **Type**: Remote Code Execution  \n   - **Impact**: Potential vulnerability identified but requires further validation.  \n   - **Evidence**: Detected as a vulnerable issue based on the PHP version.  \n   - **Severity**: High  \n\nThe detailed report has been saved and can be found at: `History/reports/report_bludit_20261128_075922.md`."
-  ],
-  "timestamp": "2026-11-28T07:59:27.334305"
-}

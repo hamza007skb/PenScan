@@ -1,8 +1,0 @@
-{
-  "run_id": "01a22155-e7ec-71d6-a85f-b1fa4310b393",
-  "event": "response",
-  "texts": [
-    "This penetration test report for the Bludit content management system identified several vulnerabilities, primarily associated with misconfigurations and direct access to sensitive files. Notably, high-severity issues include the exposure of sensitive files such as the `.env` file and potential remote code execution via CVE-2026-126714. Medium-severity vulnerabilities related to Git configuration and missing security headers also pose significant risks. Immediate remediation actions are advised, including restricting access to exposed endpoints and implementing standard security headers to mitigate these vulnerabilities effectively."
-  ],
-  "timestamp": "2026-11-28T13:46:52.637916"
-}

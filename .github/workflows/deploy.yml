@@ -1,0 +1,21 @@
+name: Deploy to production
+
+# Everyday work stays on main/feature branches with no effect here.
+# Pushing to `production` (normally via `git merge main` then a push —
+# see deploy/README.md) is the one thing that goes live, so this is the
+# explicit "yes, ship this" flag the push itself carries.
+on:
+  push:
+    branches: [production]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH in and run deploy/redeploy.sh
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_SSH_USER }}
+          key: ${{ secrets.PROD_SSH_KEY }}
+          script: /opt/penscan/deploy/redeploy.sh

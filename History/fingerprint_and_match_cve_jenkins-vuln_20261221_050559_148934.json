@@ -1,9 +1,0 @@
-{
-  "technique": "fingerprint_and_match_cve",
-  "target": "jenkins-vuln",
-  "command": [
-    "match_cve",
-    "http://jenkins-vuln:8080"
-  ],
-  "result": "Fingerprint: Jenkins 2.426.1 via Server header. Graph traversal: 6 CVE(s) affect Software matching 'Jenkins'; 1 have a parsed version range confirmed to cover 2.426.1, 5 have an unparseable/unlisted range (lower confidence). Strongest match: CVE-2024-23897 (Jenkins Command Line Interface (CLI) Path Traversal Vulnerability), weaknesses: ['CWE-27']."
-}

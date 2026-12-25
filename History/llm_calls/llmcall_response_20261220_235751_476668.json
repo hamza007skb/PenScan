@@ -1,8 +1,0 @@
-{
-  "run_id": "01a294d1-37fc-7007-89be-6692b37c83a9",
-  "event": "response",
-  "texts": [
-    "This penetration test report for the sgi-hr system identified one open port (8080) associated with the Microsoft Kestrel HTTP server. The assessment revealed several security misconfigurations, particularly around the exposed login endpoint, including indications of Wappalyzer technology detection, missing security headers, and form detection vulnerabilities. Although the vulnerabilities are categorized with \"info\" severity and were not exploitable at the time of testing, remediation steps are recommended, such as restricting access to sensitive endpoints and implementing standard security headers (CSP, X-Frame-Options, HSTS). These actions will enhance the overall security posture of the application."
-  ],
-  "timestamp": "2026-12-20T23:57:51.476668"
-}

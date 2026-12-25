@@ -1,8 +1,0 @@
-{
-  "run_id": "01a22119-16b3-75a1-8281-d661aacc92ac",
-  "event": "response",
-  "texts": [
-    "The penetration test conducted on the Bludit platform identified several critical and medium severity vulnerabilities. Notably, security misconfigurations were found, including exposed sensitive files and access to the Git configuration, both of which require immediate remediation to prevent unauthorized access. Additionally, a high-severity Remote Code Execution (RCE) vulnerability was confirmed, emphasizing the need for prompt action to mitigate risks associated with potential exploitation techniques. Recommendations include removing access to sensitive files, implementing strong security headers, and re-evaluating access controls to ensure a robust security posture."
-  ],
-  "timestamp": "2026-11-28T12:40:25.708610"
-}

@@ -1,8 +1,0 @@
-{
-  "run_id": "01a294d3-3d62-71f0-beb5-a5c16ba64412",
-  "event": "response",
-  "texts": [
-    "The penetration test conducted on the sgi-hr system revealed several security misconfigurations associated with the exposed HTTP service running on port 8080. Key vulnerabilities identified include the potential for technology detection and the absence of essential security headers, which may expose the system to various attacks. Remediation recommendations emphasize restricting access to vulnerable endpoints and implementing standard security headers, such as Content Security Policy (CSP) and HSTS, to enhance security posture. It is imperative to address these issues to mitigate risks and ensure the integrity of the application."
-  ],
-  "timestamp": "2026-12-21T00:00:04.185410"
-}

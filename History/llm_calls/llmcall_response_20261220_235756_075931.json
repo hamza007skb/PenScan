@@ -1,8 +1,0 @@
-{
-  "run_id": "01a294d1-4b7c-770a-9b03-53dbfb7fad45",
-  "event": "response",
-  "texts": [
-    "The penetration testing report for the target **sgi-hr** has been successfully generated and written. You can find the report in the following path: \n\n### [Download Report](History/reports/report_sgi-hr_20261220_235751.md) \n\nThis contains all the findings, recommendations, and details of the investigations conducted. If you need any further assistance or analysis, feel free to ask!"
-  ],
-  "timestamp": "2026-12-20T23:57:56.075931"
-}

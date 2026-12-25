@@ -1,8 +1,0 @@
-{
-  "run_id": "01a21fd6-aa43-726a-b338-8670fabcb4fd",
-  "event": "response",
-  "texts": [
-    "{\"dockerfile\":\"# Use the .NET SDK image as the build environment\\nFROM mcr.microsoft.com/dotnet/sdk:10.0 AS build\\n\\n# Set the working directory inside the container\\nWORKDIR /src\\n\\n# Copy all files into the container's src directory\\nCOPY . .\\n\\n# Restore the dependencies\\nRUN dotnet restore \\\"src/Hrms.Web/Hrms.Web.csproj\\\"\\n\\n# Publish the application to the /app/publish folder\\nRUN dotnet publish \\\"src/Hrms.Web/Hrms.Web.csproj\\\" -c Release -o /app/publish --no-restore\\n\\n# Use the .NET ASP.NET runtime image for the final container\\nFROM mcr.microsoft.com/dotnet/aspnet:10.0\\n\\nWORKDIR /app\\n\\n# Copy the published application from the build stage to the final image\\nCOPY --from=build /app/publish .\\n\\n# Set the environmental URL to listen on all interfaces at port 8080\\nENV ASPNETCORE_URLS=http://0.0.0.0:8080\\n\\n# Expose port 8080 to the outside\\nEXPOSE 8080\\n\\n# Set the command to run the web application\\nCMD [\\\"dotnet\\\", \\\"Hrms.Web.dll\\\"]\",\"port\":8080,\"env\":[{\"key\":\"ASPNETCORE_URLS\",\"value\":\"http://0.0.0.0:8080\"}],\"notes\":\"Detected .NET Core web application; configured to run on port 8080 and bind to 0.0.0.0.\"}"
-  ],
-  "timestamp": "2026-11-28T06:48:18.236466"
-}

@@ -5,6 +5,14 @@
 # not something to ship in the repo.
 scripts/users.json
 
+# Pentest run records, PDF reports, and raw LLM call logs — generated
+# fresh by every run, not source. (History/ pre-dates this entry and had
+# ~2200 old runs already tracked; those were removed in one cleanup
+# commit — see that commit's message — this just stops it recurring.)
+/History/*.json
+/History/reports/
+/History/llm_calls/
+
 # Python
 __pycache__/
 *.pyc

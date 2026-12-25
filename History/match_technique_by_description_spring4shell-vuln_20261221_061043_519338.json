@@ -1,9 +1,0 @@
-{
-  "technique": "match_technique_by_description",
-  "target": "spring4shell-vuln",
-  "command": [
-    "semantic_match",
-    "Tomcat verbose errors are enabled which reveal stack trace information."
-  ],
-  "result": "Best match: Upload a malicious WAR archive into the SysAid Tomcat webroot via path traversal (score 0.837)"
-}

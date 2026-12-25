@@ -1,8 +1,0 @@
-{
-  "run_id": "01a22155-8b52-7716-bb4b-4c40dd5ef5a3",
-  "event": "response",
-  "texts": [
-    "This penetration test report identifies several vulnerabilities affecting the Bludit application, primarily hosted on an Apache server (version 2.4.69). Key findings include medium severity issues such as misconfigured Git and exposed sensitive files\u2014including the .env file\u2014alongside a confirmed risk of remote code execution (RCE) related to CVE-2026-126714. Immediate actions are recommended to remediate these vulnerabilities, including restricting access to exposed endpoints, reviewing security configurations against OWASP guidelines, and implementing necessary security headers. A follow-up assessment is encouraged to ensure the effectiveness of the remediation efforts and to enhance overall security posture."
-  ],
-  "timestamp": "2026-11-28T13:46:29.290287"
-}

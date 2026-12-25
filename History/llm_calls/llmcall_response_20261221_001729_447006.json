@@ -1,8 +1,0 @@
-{
-  "run_id": "01a294e3-33f6-72ed-8e7c-ffb8113c77a2",
-  "event": "response",
-  "texts": [
-    "The penetration test conducted on the Jenkins instance running on port 8080, utilizing Jetty version 10.0.17, revealed no vulnerabilities. All services were assessed for potential security weaknesses, and findings indicate a secure configuration with respect to the tested parameters. Continuous monitoring and regular updates are recommended to maintain this security posture."
-  ],
-  "timestamp": "2026-12-21T00:17:29.447006"
-}

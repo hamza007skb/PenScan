@@ -1,9 +1,0 @@
-{
-  "technique": "authenticate",
-  "target": "jenkins-vuln",
-  "command": [
-    "python3",
-    "<login>"
-  ],
-  "result": "{\"ok\": false, \"status\": 403, \"token\": null, \"cookie\": null, \"body\": \"<html>\\n<head>\\n<meta http-equiv=\\\"Content-Type\\\" content=\\\"text/html;charset=ISO-8859-1\\\"/>\\n<title>Error 403 No valid crumb was included in the request</ti\"}\n"
-}
